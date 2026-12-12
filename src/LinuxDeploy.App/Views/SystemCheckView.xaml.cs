@@ -10,6 +10,8 @@ namespace LinuxDeploy.App.Views
 {
     public partial class SystemCheckView : UserControl, IWizardStep, IDynamicHeader
     {
+        private const double ItemRise = 10;
+
         private WizardState _state;
 
         public SystemCheckView()
@@ -92,6 +94,21 @@ namespace LinuxDeploy.App.Views
                 SetHeader("This PC is ready for Linux",
                     "All " + passed.Count + " checks passed. Nothing was changed.");
             }
+        }
+
+        // Cards rise in one after another, then the passed chips follow.
+        private void OnAttentionItemLoaded(object sender, RoutedEventArgs e)
+        {
+            var item = (FrameworkElement)sender;
+            int position = AttentionList.Items.IndexOf(item.DataContext);
+            Motion.Enter(item, 0, ItemRise, position * Motion.StaggerMs);
+        }
+
+        private void OnPassedItemLoaded(object sender, RoutedEventArgs e)
+        {
+            var item = (FrameworkElement)sender;
+            int position = AttentionList.Items.Count + PassedList.Items.IndexOf(item.DataContext);
+            Motion.Enter(item, 0, ItemRise, position * Motion.StaggerMs);
         }
 
         private void SetHeader(string title, string subtitle)

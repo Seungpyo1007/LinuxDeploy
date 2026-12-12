@@ -15,6 +15,9 @@ namespace LinuxDeploy.App
             "System check", "Distribution", "Setup", "Disk", "Review", "Install",
         };
 
+        private const double StepSlide = 28;
+        private const double StepRise = 12;
+
         private static readonly Brush StepLineBrush = new SolidColorBrush(Color.FromRgb(0xD6, 0xD6, 0xD6));
 
         private readonly WizardState _state = new WizardState();
@@ -57,6 +60,7 @@ namespace LinuxDeploy.App
             if (error != null)
             {
                 ErrorText.Text = error;
+                Motion.Enter(ErrorText, 0, 0, 0, 150);
                 return;
             }
 
@@ -73,6 +77,8 @@ namespace LinuxDeploy.App
 
         private void Show(int index)
         {
+            // Forward steps slide in from the right, earlier ones from the left.
+            double slide = index > _index ? StepSlide : index < _index ? -StepSlide : 0;
             _index = index;
             IWizardStep step = _steps[index];
             step.Enter(_state);
@@ -87,6 +93,8 @@ namespace LinuxDeploy.App
             NextButton.Content = index == _steps.Length - 2 ? "Install" : "Next";
 
             BuildStepper(index);
+            Motion.Enter(HeaderPanel, 0, 0);
+            Motion.Enter(StepHost, slide, slide == 0 ? StepRise : 0);
         }
 
         private void ShowHeader()

@@ -17,6 +17,7 @@
     <WarningLevel>4</WarningLevel>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\LinuxDeploy.ico</ApplicationIcon>
     <OutputPath>$(MSBuildThisFileDirectory)..\..\bin\$(Configuration)\</OutputPath>
     <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\..\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
     <IntermediateOutputPath>$(BaseIntermediateOutputPath)$(Configuration)\</IntermediateOutputPath>
@@ -101,6 +102,7 @@
     </Compile>
     <Compile Include="Wizard\DeviceInfo.cs" />
     <Compile Include="Wizard\IWizardStep.cs" />
+    <Compile Include="Wizard\Motion.cs" />
     <Compile Include="Wizard\WizardState.cs" />
     <Compile Include="Interop\NativeCore.cs" />
     <Compile Include="Preflight\PreflightCheck.cs" />
@@ -110,6 +112,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="app.manifest" />
+    <Resource Include="Assets\LinuxDeploy.ico" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

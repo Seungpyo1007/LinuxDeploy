@@ -7,7 +7,7 @@
       <ItemsControl x:Name="AttentionList" Focusable="False">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,6">
+            <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,6" Loaded="OnAttentionItemLoaded">
               <DockPanel>
                 <Ellipse x:Name="Dot" DockPanel.Dock="Left" Width="10" Height="10" Fill="#B26A00"
                          VerticalAlignment="Center" Margin="0,0,14,0" />
@@ -47,7 +47,8 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <Border Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
-                    CornerRadius="16" Padding="14,6" Margin="0,0,8,8" ToolTip="{Binding Detail}">
+                    CornerRadius="16" Padding="14,6" Margin="0,0,8,8" ToolTip="{Binding Detail}"
+                    Loaded="OnPassedItemLoaded">
               <TextBlock Text="{Binding Name}" FontSize="13" />
             </Border>
           </DataTemplate>

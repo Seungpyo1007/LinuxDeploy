@@ -212,6 +212,19 @@ Stages run in this order. Each stage reports progress and can fail.
 | NFR-5 | Keyboard accessible; all controls reachable with Tab and labelled for screen readers |
 | NFR-6 | The window stays responsive during long operations |
 
+### Motion
+
+Animation supports orientation and never delays input.
+
+| ID | Requirement |
+| --- | --- |
+| MOT-1 | Step change: content fades in over 220 ms while sliding 28 px, from the right going forward and from the left going back |
+| MOT-2 | First screen and list items rise 10 to 12 px while fading in; list items start 50 ms apart |
+| MOT-3 | Buttons cross-fade to their hover colour in 120 ms and shrink to 97% while pressed |
+| MOT-4 | Validation messages fade in over 150 ms |
+| MOT-5 | All movement uses ease-out; nothing loops or bounces |
+| MOT-6 | When animations are turned off in Windows, every element appears at once |
+
 ## 15. Command line
 
 | Option | Behaviour |

@@ -1,54 +1,379 @@
-# LinuxDeploy
+<p align="center">
+  <img src="docs/assets/icon.png" width="96" alt="LinuxDeploy icon: a penguin">
+</p>
 
-Install Linux from a running Windows system, without a USB drive and
-without setting up the bootloader by hand.
+<h1 align="center">LinuxDeploy</h1>
 
-Arch Linux is the first supported distribution. Distributions are plugged
-in as providers, so Debian and others can follow without touching the
-staging and boot logic.
+<p align="center">
+  Install Linux next to Windows, from Windows.<br>
+  No USB stick and no bootloader setup by hand.
+</p>
 
-> **Status: early development.** Nothing here touches your disk yet. Do not
-> use it on a machine you care about until a release says otherwise.
+<p align="center">
+  <b>English</b> | <a href="README.ko.md">한국어</a> | <a href="README.ja.md">日本語</a>
+</p>
 
-## How it will work
+> [!WARNING]
+> **Preview build.** The wizard, the system check and the introduction work.
+> Installation itself is not implemented yet, so nothing on your disk is
+> changed. Do not rely on it until a release says otherwise.
 
-1. **Preflight** – check firmware mode, Secure Boot, BitLocker, disk layout
-   and free space, and refuse to continue if anything is unsafe.
-2. **Payload** – download the distribution's official installer image and
-   verify its checksum and PGP signature.
-3. **Configure** – pick distribution, user, locale, desktop and disk size
-   in the GUI; the choices become an unattended installer configuration
-   (`archinstall` for Arch, preseed for Debian).
-4. **Stage** – shrink the Windows volume, copy the installer to a small
-   staging partition and register a one-shot UEFI boot entry.
-5. **Install** – reboot; the installer runs unattended and sets up the
-   bootloader for dual boot. If it fails, the machine boots back to Windows.
-6. **Roll back** – remove the boot entry and partitions and give the space
-   back to Windows.
+## What it does
 
-Device profiles add hardware-specific setup on top, starting with the
-ASUS ROG Flow Z13 (2025).
+- **No USB stick.** The installer is started from a small partition on the
+  same disk, through a one-time boot entry.
+- **Windows stays.** The Windows volume is only made smaller. Nothing is
+  deleted or formatted.
+- **It can be undone.** Every finished change is written to a journal, so a
+  cancelled or failed installation gives the space back to Windows.
 
-## Layout
+Arch Linux is the first distribution. Distributions are added as providers,
+so Debian and others can follow without touching the disk and boot logic.
 
-| Path | Contents |
+## How it works
+
+Solid boxes exist today. Dashed boxes are planned.
+
+```mermaid
+flowchart TD
+    classDef planned stroke-dasharray: 5 5
+
+    subgraph WIN["In Windows"]
+        intro["Introduction: language and mode"]
+        check{"System check"}
+        answers["Your answers: account, space, options"]
+        review["Review every change"]
+        image["Download and verify the image"]
+        fast["Turn off Fast Startup"]
+        shrink["Shrink the Windows volume"]
+        stage["Create partitions, copy the installer"]
+        entry["Add a one-time boot entry"]
+    end
+
+    subgraph BOOT["After restart"]
+        installer["Unattended installer"]
+        menu["Boot menu: Linux or Windows"]
+    end
+
+    journal[("Journal of finished changes")]
+    rollback["Roll back: Windows gets its space back"]
+    windows["PC starts Windows again"]
+
+    intro --> check
+    check -- "blocked: fix it, check again" --> check
+    check -- "ready" --> answers
+    answers --> review
+    review -- "Install" --> image
+    image --> fast
+    fast --> shrink
+    shrink --> stage
+    stage --> entry
+    entry -- "restart" --> installer
+    installer --> menu
+
+    fast -.-> journal
+    shrink -.-> journal
+    stage -.-> journal
+    entry -.-> journal
+    journal -- "cancel or failure" --> rollback
+    installer -- "cannot start or fails" --> windows
+    windows --> rollback
+
+    class image,fast,shrink,stage,entry,installer,menu,journal,rollback,windows planned
+```
+
+## Status
+
+| Area | State |
 | --- | --- |
-| `src/LinuxDeploy.Core` | Native C++ library: firmware, disk and boot-entry operations behind a C ABI |
-| `src/LinuxDeploy.App` | WPF front end (.NET Framework 4.8) |
-| `docs/` | Design notes |
+| System check: firmware, disk layout, Secure Boot, BitLocker, Fast Startup, free space, power | Done |
+| Introduction with simple and advanced modes | Done |
+| Interface in English, Korean and Japanese | Done |
+| Wizard: distribution, account, space, review | Done (collects answers only) |
+| Image download with SHA-256 and PGP verification | Planned |
+| Unattended installer configuration (`archinstall`) | Planned |
+| Volume shrink, partitions, one-time boot entry | Planned |
+| Journal and rollback | Planned |
+| Device profiles (ASUS ROG Flow Z13 first) | Planned |
+| More distributions (Debian first) | Planned |
+
+## Architecture
+
+The program is two binaries. The window, the wizard and all text live in a
+.NET Framework application. Everything that needs raw Win32 access lives in
+a native library behind a small C interface.
+
+Inside the application:
+
+```mermaid
+flowchart LR
+    classDef planned stroke-dasharray: 5 5
+
+    cli["App: window or command line"]
+
+    subgraph WIZ["Wizard"]
+        main["MainWindow"]
+        state["WizardState"]
+        motion["Motion"]
+        device["DeviceInfo"]
+    end
+
+    subgraph UI["Views"]
+        onboarding["OnboardingView"]
+        steps["SystemCheck, Distribution, Setup, Disk, Review, Install"]
+    end
+
+    subgraph PRE["Preflight"]
+        evaluator["PreflightEvaluator"]
+        formatter["PreflightReportFormatter"]
+    end
+
+    subgraph L10N["Localization"]
+        localizer["Localizer"]
+        strings["en.txt, ko.txt, ja.txt"]
+    end
+
+    subgraph NEXT["Planned"]
+        orchestrator["Install orchestrator and journal"]
+        providers["Providers: Arch, Debian"]
+        payload["Payload: download, SHA-256, PGP"]
+        unattended["Unattended configuration"]
+        profiles["Device profiles"]
+    end
+
+    interop["Interop: NativeCore"]
+
+    cli --> main
+    cli --> formatter
+    main --> onboarding
+    main --> steps
+    main --> state
+    onboarding --> motion
+    onboarding --> localizer
+    steps --> motion
+    steps --> device
+    steps --> evaluator
+    steps --> localizer
+    steps --> interop
+    formatter --> evaluator
+    evaluator --> localizer
+    localizer --> strings
+
+    steps -.-> orchestrator
+    orchestrator -.-> providers
+    orchestrator -.-> payload
+    orchestrator -.-> unattended
+    orchestrator -.-> profiles
+    orchestrator -.-> interop
+
+    class orchestrator,providers,payload,unattended,profiles planned
+```
+
+From the application down to the hardware:
+
+```mermaid
+flowchart LR
+    classDef planned stroke-dasharray: 5 5
+
+    interop["Interop: NativeCore"]
+
+    subgraph CORE["LinuxDeploy.Core.dll - C++20, C interface"]
+        corebase["core: ld_core_version, ld_firmware_get_type"]
+        preflight["preflight: ld_preflight_run"]
+        volume["volume: shrink"]
+        partition["partition: create, format"]
+        bootentry["bootentry: one-time entry"]
+    end
+
+    subgraph OS["Windows"]
+        fw["GetFirmwareType"]
+        reg["Registry: Secure Boot, Fast Startup"]
+        shell["Shell property: BitLocker state"]
+        power["GetSystemPowerStatus"]
+        ioctl["Disk and volume IOCTLs"]
+        vds["Volume and partition management"]
+        nvram["UEFI variable access"]
+    end
+
+    subgraph HW["This PC"]
+        firmware["UEFI firmware"]
+        disk["Disk: startup partition, Windows, Linux"]
+    end
+
+    interop -- "P/Invoke" --> corebase
+    interop -- "P/Invoke" --> preflight
+    interop -.-> volume
+    interop -.-> partition
+    interop -.-> bootentry
+
+    corebase --> fw
+    preflight --> fw
+    preflight --> reg
+    preflight --> shell
+    preflight --> power
+    preflight --> ioctl
+    volume -.-> vds
+    partition -.-> vds
+    bootentry -.-> nvram
+
+    fw --> firmware
+    nvram -.-> firmware
+    ioctl --> disk
+    vds -.-> disk
+
+    class volume,partition,bootentry,vds,nvram planned
+```
+
+| Part | Owns |
+| --- | --- |
+| `Views` | One screen each. A step implements `IWizardStep`: `Enter` shows it, `Leave` validates and stores its answers |
+| `Wizard` | `MainWindow` moves between steps, `WizardState` holds the answers, `Motion` holds the animations |
+| `Localization` | `Localizer` reads `key = text` files embedded in the executable and tells every screen when the language changes |
+| `Preflight` | `PreflightEvaluator` turns raw facts into pass, warning or blocked, with a plain explanation and steps to fix |
+| `Interop` | `NativeCore` is the only place that calls the native library |
+| `LinuxDeploy.Core` | Reads firmware, registry, disk and power state. It never decides anything and never shows text |
+
+### One step at run time
+
+The system check is the step that touches every layer.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Main as MainWindow
+    participant Step as SystemCheckView
+    participant Native as NativeCore
+    participant Core as LinuxDeploy.Core.dll
+    participant Win as Windows
+    participant Eval as PreflightEvaluator
+    participant Loc as Localizer
+
+    User->>Main: finish the introduction
+    Main->>Step: Enter(state)
+    Step->>Native: RunPreflight()
+    Native->>Core: ld_preflight_run(report)
+    Core->>Win: firmware, registry, disk and power queries
+    Win-->>Core: raw facts
+    Core-->>Native: ld_preflight_report
+    Native-->>Step: PreflightReport
+    Step->>Eval: Evaluate(report)
+    Eval->>Loc: text for each check
+    Eval-->>Step: checks: pass, warning or blocked
+    Step-->>Main: HeaderChanged
+
+    User->>Main: Next
+    Main->>Step: Leave(state)
+    alt a check is blocked
+        Step-->>Main: message to show
+    else nothing blocks
+        Step-->>Main: null
+        Main->>Main: Show(next step)
+    end
+
+    User->>Main: choose another language
+    Main->>Loc: set Language
+    Loc-->>Main: LanguageChanged
+    Main->>Step: Enter(state) again, texts are rebuilt
+```
+
+## Disk layout
+
+```mermaid
+flowchart LR
+    classDef temp stroke-dasharray: 5 5
+
+    subgraph BEFORE["Before"]
+        direction LR
+        b1["Startup partition"] --- b2["Windows"] --- b3["Other small partitions"]
+    end
+
+    subgraph AFTER["After"]
+        direction LR
+        a1["Startup partition"] --- a2["Windows, smaller"] --- a3["Linux startup, 1 GiB"] --- a4["Linux"] --- a5["Other small partitions"]
+    end
+
+    staging["Installer staging: removed after installing"]
+
+    BEFORE --> AFTER
+    staging -.-> a4
+
+    class staging temp
+```
+
+The separate Linux startup partition is only created when the existing
+startup partition (the EFI system partition) is smaller than 300 MiB, which
+is the case on most PCs that shipped with Windows.
+
+## Requirements
+
+| Requirement | Why |
+| --- | --- |
+| Windows 10 (1903 or later) or Windows 11, 64-bit | .NET Framework 4.8 is built in, so nothing has to be installed first |
+| UEFI firmware and a GPT disk | The one-time boot entry is a UEFI feature |
+| Secure Boot off | The Arch installer image is not signed for Secure Boot |
+| 51 GiB free on the Windows volume | 30 GiB smallest Linux, 1 GiB startup partition, 20 GiB left for Windows |
+| Charger connected (recommended) | Running on battery is a warning, with a stronger one below 30% |
+
+BitLocker and Fast Startup do not block: you are told to save the recovery
+key, and Fast Startup is turned off for you.
 
 ## Building
 
-Requirements: Visual Studio 2022 (or Build Tools) with the *Desktop
-development with C++* and *.NET desktop build tools* workloads and the
-.NET Framework 4.8 targeting pack.
+Visual Studio 2022 or the Build Tools, with the *Desktop development with
+C++* and *.NET desktop build tools* workloads and the .NET Framework 4.8
+targeting pack.
 
 ```powershell
 msbuild LinuxDeploy.sln /p:Configuration=Release /p:Platform=x64
 ```
 
-The executable is written to `bin\Release\LinuxDeploy.exe`.
+The result is `bin\Release\LinuxDeploy.exe` with `LinuxDeploy.Core.dll`
+beside it.
+
+## Running
+
+```powershell
+bin\Release\LinuxDeploy.exe
+```
+
+| Option | Effect |
+| --- | --- |
+| `--lang en`, `--lang ko`, `--lang ja` | Use this language instead of the Windows display language |
+| `--preflight-report <file>` | Write the system check to a text file without opening a window. Exit code 0 means ready, 1 means blocked |
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `src/LinuxDeploy.Core` | Native library. Public headers are in `include/linuxdeploy` |
+| `src/LinuxDeploy.App/Views` | Wizard screens and the introduction |
+| `src/LinuxDeploy.App/Wizard` | Step interface, shared state, animations |
+| `src/LinuxDeploy.App/Localization` | Language files and their loader |
+| `src/LinuxDeploy.App/Preflight` | Rules that judge the system check |
+| `src/LinuxDeploy.App/Interop` | P/Invoke declarations |
+| `tools` | `make-icon.ps1` draws the application icon |
+| `docs` | [Specification](docs/SPEC.md) and [architecture notes](docs/ARCHITECTURE.md) |
+
+## Roadmap
+
+| Phase | Scope | State |
+| --- | --- | --- |
+| 0 | Toolchain, repository, empty build | Done |
+| 1 | Read-only system check | Done |
+| 1.5 | Wizard, introduction, three languages | Done |
+| 2 | Provider interface, Arch image download and verification | Next |
+| 3 | Unattended installer configuration | Planned |
+| 4 | Staging partition and one-time boot entry, dry-run mode | Planned |
+| 5 | Device profiles | Planned |
+| 6 | Rollback | Planned |
+| 7 | CI builds and releases | Planned |
+| 8 | More distributions | Planned |
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Commits follow Conventional
+Commits; code, comments and documentation are written in English.
+
+## License
+
+[GPL-3.0](LICENSE)

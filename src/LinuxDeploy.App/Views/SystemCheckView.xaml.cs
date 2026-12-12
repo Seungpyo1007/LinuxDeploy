@@ -2,19 +2,14 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using LinuxDeploy.App.Interop;
 using LinuxDeploy.App.Preflight;
 using LinuxDeploy.App.Wizard;
 
 namespace LinuxDeploy.App.Views
 {
-    public partial class SystemCheckView : UserControl, IWizardStep
+    public partial class SystemCheckView : UserControl, IWizardStep, IDynamicHeader
     {
-        private static readonly Brush ReadyBrush = new SolidColorBrush(Color.FromRgb(0xE3, 0xF2, 0xE8));
-        private static readonly Brush ReviewBrush = new SolidColorBrush(Color.FromRgb(0xFB, 0xEB, 0xD0));
-        private static readonly Brush BlockedBrush = new SolidColorBrush(Color.FromRgb(0xFB, 0xE4, 0xE1));
-
         private WizardState _state;
 
         public SystemCheckView()
@@ -22,9 +17,11 @@ namespace LinuxDeploy.App.Views
             InitializeComponent();
         }
 
-        public string Title => "System check";
+        public event EventHandler HeaderChanged;
 
-        public string Subtitle => "Nothing is changed on this computer during the check.";
+        public string Title { get; private set; } = "System check";
+
+        public string Subtitle { get; private set; } = string.Empty;
 
         public void Enter(WizardState state)
         {
@@ -62,31 +59,46 @@ namespace LinuxDeploy.App.Views
             catch (Exception error)
             {
                 _state.Checks = null;
-                CheckList.ItemsSource = null;
-                SummaryBanner.Background = BlockedBrush;
-                SummaryText.Text = "The system could not be checked: " + error.Message;
+                AttentionPanel.Visibility = Visibility.Collapsed;
+                PassedPanel.Visibility = Visibility.Collapsed;
+                SetHeader("This PC could not be checked", error.Message);
                 return;
             }
 
-            CheckList.ItemsSource = _state.Checks;
+            var attention = _state.Checks
+                .Where(check => check.Status != CheckStatus.Pass)
+                .OrderByDescending(check => check.Status)
+                .ToList();
+            var passed = _state.Checks.Where(check => check.Status == CheckStatus.Pass).ToList();
 
-            int blocked = _state.Checks.Count(check => check.Status == CheckStatus.Blocked);
-            int warnings = _state.Checks.Count(check => check.Status == CheckStatus.Warning);
+            AttentionList.ItemsSource = attention;
+            PassedList.ItemsSource = passed;
+            AttentionPanel.Visibility = attention.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            PassedPanel.Visibility = passed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            int blocked = attention.Count(check => check.Status == CheckStatus.Blocked);
             if (blocked > 0)
             {
-                SummaryBanner.Background = BlockedBrush;
-                SummaryText.Text = blocked + " item(s) must be resolved before Linux can be installed.";
+                SetHeader("This PC is not ready yet",
+                    blocked + " item(s) must be resolved before Linux can be installed. Nothing was changed.");
             }
-            else if (warnings > 0)
+            else if (attention.Count > 0)
             {
-                SummaryBanner.Background = ReviewBrush;
-                SummaryText.Text = "This computer can be used, with " + warnings + " item(s) to review.";
+                SetHeader("This PC can run Linux",
+                    passed.Count + " checks passed and " + attention.Count + " need a quick look. Nothing was changed.");
             }
             else
             {
-                SummaryBanner.Background = ReadyBrush;
-                SummaryText.Text = "This computer is ready.";
+                SetHeader("This PC is ready for Linux",
+                    "All " + passed.Count + " checks passed. Nothing was changed.");
             }
+        }
+
+        private void SetHeader(string title, string subtitle)
+        {
+            Title = title;
+            Subtitle = subtitle;
+            HeaderChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 }

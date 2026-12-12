@@ -3,91 +3,44 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="LinuxDeploy"
         Width="1000" Height="760"
-        MinWidth="900" MinHeight="660"
+        MinWidth="820" MinHeight="620"
         Background="{StaticResource GroundBrush}"
         Foreground="{StaticResource TextBrush}"
-        FontFamily="Segoe UI" FontSize="14"
+        FontFamily="Segoe UI Variable, Segoe UI" FontSize="14"
         UseLayoutRounding="True"
         WindowStartupLocation="CenterScreen">
   <Grid>
-    <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="232" />
-      <ColumnDefinition Width="*" />
-    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="64" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="80" />
+    </Grid.RowDefinitions>
 
-    <Border Grid.Column="0" Background="{StaticResource InkBrush}" Padding="16,24">
-      <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="LinuxDeploy" FontSize="19" FontWeight="SemiBold"
-                   Foreground="White" Margin="8,0,0,24" />
-        <TextBlock DockPanel.Dock="Bottom" x:Name="CoreVersionText" FontSize="12" Margin="8,0,0,0"
-                   Foreground="{StaticResource SidebarTextBrush}" />
-        <ItemsControl x:Name="StepList" VerticalAlignment="Top" Focusable="False">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border x:Name="Row" CornerRadius="6" Padding="8,10" Margin="0,0,0,4">
-                <StackPanel Orientation="Horizontal">
-                  <Border x:Name="Dot" Width="22" Height="22" CornerRadius="11"
-                          BorderBrush="#6B7483" BorderThickness="1">
-                    <TextBlock x:Name="Number" Text="{Binding Number}" FontSize="12"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="{StaticResource SidebarTextBrush}" />
-                  </Border>
-                  <TextBlock x:Name="Label" Text="{Binding Label}" Margin="10,0,0,0"
-                             VerticalAlignment="Center" Foreground="{StaticResource SidebarTextBrush}" />
-                </StackPanel>
-              </Border>
-              <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding State}" Value="Done">
-                  <Setter TargetName="Dot" Property="Background" Value="#3B4252" />
-                  <Setter TargetName="Dot" Property="BorderThickness" Value="0" />
-                  <Setter TargetName="Number" Property="Foreground" Value="White" />
-                  <Setter TargetName="Label" Property="Foreground" Value="#D5DAE1" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="Active">
-                  <Setter TargetName="Row" Property="Background" Value="#262C38" />
-                  <Setter TargetName="Dot" Property="Background" Value="White" />
-                  <Setter TargetName="Dot" Property="BorderThickness" Value="0" />
-                  <Setter TargetName="Number" Property="Foreground" Value="#14171C" />
-                  <Setter TargetName="Number" Property="FontWeight" Value="SemiBold" />
-                  <Setter TargetName="Label" Property="Foreground" Value="White" />
-                </DataTrigger>
-              </DataTemplate.Triggers>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </DockPanel>
-    </Border>
+    <!-- Step indicator: labels joined by lines, filled in by code. -->
+    <DockPanel Grid.Row="0" Margin="40,0">
+      <TextBlock DockPanel.Dock="Left" Text="LinuxDeploy" FontSize="15" FontWeight="SemiBold"
+                 VerticalAlignment="Center" Margin="0,0,24,0" />
+      <Grid x:Name="Stepper" VerticalAlignment="Center" />
+    </DockPanel>
 
-    <Grid Grid.Column="1">
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="*" />
-        <RowDefinition Height="Auto" />
-      </Grid.RowDefinitions>
+    <StackPanel Grid.Row="1" MaxWidth="760" Margin="24,16,24,0">
+      <TextBlock x:Name="TitleText" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock x:Name="SubtitleText" Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}"
+                 TextWrapping="Wrap" />
+    </StackPanel>
 
-      <StackPanel Grid.Row="0" Margin="32,28,32,0">
-        <TextBlock x:Name="StepCountText" FontSize="12" FontWeight="SemiBold"
-                   Foreground="{StaticResource MutedBrush}" />
-        <TextBlock x:Name="TitleText" FontSize="26" FontWeight="SemiBold" Margin="0,4,0,4"
-                   Foreground="{StaticResource InkBrush}" />
-        <TextBlock x:Name="SubtitleText" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
-      </StackPanel>
+    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <ContentControl x:Name="StepHost" MaxWidth="760" Margin="24,20" Focusable="False" />
+    </ScrollViewer>
 
-      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
-        <ContentControl x:Name="StepHost" Margin="32,20" Focusable="False" />
-      </ScrollViewer>
-
-      <Border Grid.Row="2" Height="68" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0"
-              Padding="32,0">
-        <DockPanel LastChildFill="True">
-          <Button x:Name="BackButton" DockPanel.Dock="Left" Content="Back" VerticalAlignment="Center"
-                  Style="{StaticResource SecondaryButton}" Click="OnBack" />
-          <Button x:Name="NextButton" DockPanel.Dock="Right" Content="Next" VerticalAlignment="Center"
-                  Style="{StaticResource PrimaryButton}" Click="OnNext" />
-          <TextBlock x:Name="ErrorText" Margin="16,0" VerticalAlignment="Center" TextAlignment="Right"
-                     TextWrapping="Wrap" Foreground="#B42318" FontWeight="SemiBold" />
-        </DockPanel>
-      </Border>
-    </Grid>
+    <DockPanel Grid.Row="3" MaxWidth="760" Margin="24,0" LastChildFill="True">
+      <Button x:Name="BackButton" DockPanel.Dock="Left" Content="Back" VerticalAlignment="Center"
+              Style="{StaticResource SecondaryButton}" Click="OnBack" />
+      <Button x:Name="NextButton" DockPanel.Dock="Right" Content="Next" VerticalAlignment="Center"
+              Style="{StaticResource PrimaryButton}" Padding="32,0" Click="OnNext" />
+      <TextBlock x:Name="ErrorText" Margin="16,0" VerticalAlignment="Center" TextAlignment="Right"
+                 TextWrapping="Wrap" Foreground="#B42318" FontWeight="SemiBold" />
+    </DockPanel>
   </Grid>
 </Window>

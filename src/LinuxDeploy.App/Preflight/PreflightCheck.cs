@@ -15,11 +15,12 @@ namespace LinuxDeploy.App.Preflight
     /// <summary>One evaluated preflight requirement.</summary>
     public sealed class PreflightCheck
     {
-        public PreflightCheck(string name, CheckStatus status, string detail)
+        public PreflightCheck(string name, CheckStatus status, string detail, bool handledAutomatically = false)
         {
             Name = name;
             Status = status;
             Detail = detail;
+            HandledAutomatically = handledAutomatically;
         }
 
         public string Name { get; }
@@ -27,5 +28,28 @@ namespace LinuxDeploy.App.Preflight
         public CheckStatus Status { get; }
 
         public string Detail { get; }
+
+        /// <summary>
+        /// True for a warning the installer takes care of itself, as opposed
+        /// to one the user has to act on.
+        /// </summary>
+        public bool HandledAutomatically { get; }
+
+        /// <summary>Who has to do something about this check.</summary>
+        public string Responsibility
+        {
+            get
+            {
+                switch (Status)
+                {
+                    case CheckStatus.Pass:
+                        return "Passed";
+                    case CheckStatus.Blocked:
+                        return "Blocked";
+                    default:
+                        return HandledAutomatically ? "Handled for you" : "Your action";
+                }
+            }
+        }
     }
 }

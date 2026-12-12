@@ -118,7 +118,8 @@ namespace LinuxDeploy.App.Preflight
                 case TriState.Yes:
                     return new PreflightCheck(name, CheckStatus.Warning,
                         "Fast Startup is enabled. It leaves the Windows volume in a hibernated state that " +
-                        "is unsafe to access from Linux, so it has to be turned off for dual boot.");
+                        "is unsafe to access from Linux, so it is turned off during installation.",
+                        handledAutomatically: true);
                 default:
                     return new PreflightCheck(name, CheckStatus.Warning,
                         "The Fast Startup setting could not be read.");
@@ -160,7 +161,8 @@ namespace LinuxDeploy.App.Preflight
             {
                 return new PreflightCheck(name, CheckStatus.Warning,
                     "The EFI system partition is only " + size +
-                    ". A separate boot partition will be created for Linux instead of sharing it.");
+                    ". A separate boot partition will be created for Linux instead of sharing it.",
+                    handledAutomatically: true);
             }
 
             return new PreflightCheck(name, CheckStatus.Pass, "The EFI system partition is " + size + ".");
@@ -182,10 +184,13 @@ namespace LinuxDeploy.App.Preflight
             }
 
             string percent = report.BatteryPercent.ToString(CultureInfo.InvariantCulture) + "%";
+            // A low battery does not block the wizard: the charge is checked
+            // again right before the first change is made.
             if (report.BatteryPercent < LowBatteryPercent)
             {
-                return new PreflightCheck(name, CheckStatus.Blocked,
-                    "Running on battery at " + percent + ". Plug in the charger before installing.");
+                return new PreflightCheck(name, CheckStatus.Warning,
+                    "Running on battery at " + percent + ". Installation will not start below " +
+                    LowBatteryPercent.ToString(CultureInfo.InvariantCulture) + "% without the charger.");
             }
 
             return new PreflightCheck(name, CheckStatus.Warning,

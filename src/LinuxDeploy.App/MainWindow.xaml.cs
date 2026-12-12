@@ -1,6 +1,8 @@
-using System.Linq;
+using System;
 using System.Windows;
-using LinuxDeploy.App.Interop;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using LinuxDeploy.App.Views;
 using LinuxDeploy.App.Wizard;
 
@@ -13,6 +15,8 @@ namespace LinuxDeploy.App
             "System check", "Distribution", "Setup", "Disk", "Review", "Install",
         };
 
+        private static readonly Brush StepLineBrush = new SolidColorBrush(Color.FromRgb(0xD6, 0xD6, 0xD6));
+
         private readonly WizardState _state = new WizardState();
         private readonly IWizardStep[] _steps;
         private int _index;
@@ -21,7 +25,6 @@ namespace LinuxDeploy.App
         {
             InitializeComponent();
 
-            CoreVersionText.Text = "Core " + NativeCore.Version;
             _steps = new IWizardStep[]
             {
                 new SystemCheckView(),
@@ -31,6 +34,14 @@ namespace LinuxDeploy.App
                 new ReviewView(),
                 new InstallView(),
             };
+
+            foreach (IWizardStep step in _steps)
+            {
+                if (step is IDynamicHeader dynamic)
+                {
+                    dynamic.HeaderChanged += OnHeaderChanged;
+                }
+            }
 
             Show(0);
         }
@@ -52,6 +63,14 @@ namespace LinuxDeploy.App
             Show(_index + 1);
         }
 
+        private void OnHeaderChanged(object sender, EventArgs e)
+        {
+            if (ReferenceEquals(sender, _steps[_index]))
+            {
+                ShowHeader();
+            }
+        }
+
         private void Show(int index)
         {
             _index = index;
@@ -59,9 +78,7 @@ namespace LinuxDeploy.App
             step.Enter(_state);
 
             StepHost.Content = step;
-            StepCountText.Text = "STEP " + (index + 1) + " OF " + _steps.Length;
-            TitleText.Text = step.Title;
-            SubtitleText.Text = step.Subtitle;
+            ShowHeader();
             ErrorText.Text = string.Empty;
 
             bool isLast = index == _steps.Length - 1;
@@ -69,25 +86,50 @@ namespace LinuxDeploy.App
             NextButton.Visibility = isLast ? Visibility.Collapsed : Visibility.Visible;
             NextButton.Content = index == _steps.Length - 2 ? "Install" : "Next";
 
-            StepList.ItemsSource = StepLabels
-                .Select((label, i) => new StepItem(i + 1, label, i < index ? "Done" : i == index ? "Active" : "Pending"))
-                .ToList();
+            BuildStepper(index);
         }
 
-        private sealed class StepItem
+        private void ShowHeader()
         {
-            public StepItem(int number, string label, string state)
+            TitleText.Text = _steps[_index].Title;
+            SubtitleText.Text = _steps[_index].Subtitle;
+        }
+
+        // Lays out "label - line - label - ..." so the lines share the spare width.
+        private void BuildStepper(int active)
+        {
+            Stepper.Children.Clear();
+            Stepper.ColumnDefinitions.Clear();
+
+            for (int i = 0; i < StepLabels.Length; i++)
             {
-                Number = number;
-                Label = label;
-                State = state;
+                if (i > 0)
+                {
+                    Stepper.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    var line = new Rectangle
+                    {
+                        Height = 2,
+                        Fill = StepLineBrush,
+                        Margin = new Thickness(10, 0, 10, 0),
+                        VerticalAlignment = VerticalAlignment.Center,
+                    };
+                    Grid.SetColumn(line, Stepper.ColumnDefinitions.Count - 1);
+                    Stepper.Children.Add(line);
+                }
+
+                Stepper.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var label = new TextBlock
+                {
+                    Text = StepLabels[i],
+                    FontSize = 13,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    FontWeight = i == active ? FontWeights.SemiBold : FontWeights.Normal,
+                    Foreground = (Brush)FindResource(
+                        i == active ? "AccentBrush" : i < active ? "TextBrush" : "MutedBrush"),
+                };
+                Grid.SetColumn(label, Stepper.ColumnDefinitions.Count - 1);
+                Stepper.Children.Add(label);
             }
-
-            public int Number { get; }
-
-            public string Label { get; }
-
-            public string State { get; }
         }
     }
 }

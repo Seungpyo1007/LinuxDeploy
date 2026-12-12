@@ -1,3 +1,5 @@
+using System;
+
 namespace LinuxDeploy.App.Wizard
 {
     /// <summary>One screen of the install wizard.</summary>
@@ -15,5 +17,11 @@ namespace LinuxDeploy.App.Wizard
         /// when the wizard may move on, otherwise the message to show.
         /// </summary>
         string Leave(WizardState state);
+    }
+
+    /// <summary>A step whose title or subtitle can change while it is shown.</summary>
+    public interface IDynamicHeader
+    {
+        event EventHandler HeaderChanged;
     }
 }

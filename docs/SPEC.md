@@ -69,7 +69,7 @@ All checks are read-only and run without elevation.
 | PRE-5 | Must detect Fast Startup | Warning; turned off during install |
 | PRE-6 | Must require 51 GiB free on the Windows volume: the smallest Linux size, its boot partition and the space Windows keeps (DSK-2) | Blocked |
 | PRE-7 | Must report the EFI system partition size | Warning under 300 MiB |
-| PRE-8 | Must detect power source and battery level | Warning on battery, blocked under 30% |
+| PRE-8 | Must detect power source and battery level | Warning on battery; the hard limit is enforced by INS-11 |
 | PRE-9 | Must offer "Check again" without restarting the program | n/a |
 | PRE-10 | Must write the same results as text with `--preflight-report <file>` | n/a |
 | PRE-11 | Should detect pending Windows updates that require a restart | Warning |
@@ -157,6 +157,7 @@ Stages run in this order. Each stage reports progress and can fail.
 | INS-8 | Cancel | Must allow cancelling before INS-4; after that, cancelling runs rollback |
 | INS-9 | Journal | Must record every completed change in a journal file so rollback works after a crash |
 | INS-10 | Dry run | Must support `--dry-run`, which performs INS-1 and INS-2 and logs the rest |
+| INS-11 | Power | Must re-check power before INS-3 and refuse to continue on battery under 30% |
 
 ### Unattended installation (inside the installer)
 

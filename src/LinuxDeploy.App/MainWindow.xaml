@@ -2,13 +2,66 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="LinuxDeploy"
-        Width="640" Height="360"
+        Width="760" Height="620"
+        MinWidth="560" MinHeight="420"
         WindowStartupLocation="CenterScreen">
-    <StackPanel Margin="24">
-        <TextBlock Text="LinuxDeploy" FontSize="28" FontWeight="SemiBold" />
-        <TextBlock Text="Install Linux from Windows, without a USB drive."
-                   Margin="0,4,0,24" Foreground="Gray" />
-        <TextBlock x:Name="CoreVersionText" />
-        <TextBlock x:Name="FirmwareText" Margin="0,4,0,0" />
-    </StackPanel>
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="LinuxDeploy" FontSize="28" FontWeight="SemiBold" />
+        <TextBlock Grid.Row="1" Text="Install Linux from Windows, without a USB drive."
+                   Margin="0,4,0,20" Foreground="Gray" />
+        <TextBlock Grid.Row="2" x:Name="SummaryText" FontSize="15" FontWeight="SemiBold"
+                   Margin="0,0,0,12" TextWrapping="Wrap" />
+
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="CheckList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="84" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" VerticalAlignment="Top" HorizontalAlignment="Left"
+                                    CornerRadius="3" Padding="8,2" MinWidth="68">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="#2E7D32" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Status}" Value="Warning">
+                                                <Setter Property="Background" Value="#B26A00" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="Blocked">
+                                                <Setter Property="Background" Value="#C62828" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding Status}" Foreground="White" FontSize="12"
+                                           HorizontalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Foreground="#444444"
+                                           Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="4" Margin="0,12,0,0" LastChildFill="False">
+            <TextBlock x:Name="CoreVersionText" DockPanel.Dock="Left" Foreground="Gray"
+                       VerticalAlignment="Center" />
+            <Button DockPanel.Dock="Right" Content="Check again" Padding="16,6" Click="OnCheckAgain" />
+        </DockPanel>
+    </Grid>
 </Window>

@@ -58,6 +58,9 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Interop\NativeCore.cs" />
+    <Compile Include="Preflight\PreflightCheck.cs" />
+    <Compile Include="Preflight\PreflightEvaluator.cs" />
+    <Compile Include="Preflight\PreflightReportFormatter.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

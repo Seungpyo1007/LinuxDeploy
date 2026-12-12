@@ -1,0 +1,14 @@
+<Window x:Class="LinuxDeploy.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LinuxDeploy"
+        Width="640" Height="360"
+        WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="24">
+        <TextBlock Text="LinuxDeploy" FontSize="28" FontWeight="SemiBold" />
+        <TextBlock Text="Install Linux from Windows, without a USB drive."
+                   Margin="0,4,0,24" Foreground="Gray" />
+        <TextBlock x:Name="CoreVersionText" />
+        <TextBlock x:Name="FirmwareText" Margin="0,4,0,0" />
+    </StackPanel>
+</Window>

@@ -20,9 +20,8 @@ function New-RoundedRectangle([single]$x, [single]$y, [single]$width, [single]$h
     return $path
 }
 
-# The artwork is defined on a 256 unit grid and scaled to each size: a blue
-# tile, a white arrow pointing down, and a bar split in two like a disk that
-# holds two systems.
+# The artwork is defined on a 256 unit grid and scaled to each size: an
+# original flat penguin on a light blue tile.
 function New-IconFrame([int]$size) {
     $bitmap = New-Object System.Drawing.Bitmap($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bitmap)
@@ -31,24 +30,34 @@ function New-IconFrame([int]$size) {
     $g.Clear([System.Drawing.Color]::Transparent)
     $g.ScaleTransform($size / 256, $size / 256)
 
-    $tile = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(0x0B, 0x5C, 0xAD))
+    $tile = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(0xA9, 0xD4, 0xFA))
+    $black = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(0x1B, 0x1B, 0x1B))
     $white = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::White)
-    $faded = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(150, 255, 255, 255))
+    $orange = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(0xF5, 0x9E, 0x0B))
 
     $background = New-RoundedRectangle 8 8 240 240 56
     $g.FillPath($tile, $background)
 
-    $g.FillRectangle($white, 110, 48, 36, 78)
-    $head = [System.Drawing.PointF[]]@(
-        (New-Object System.Drawing.PointF(66, 112)),
-        (New-Object System.Drawing.PointF(190, 112)),
-        (New-Object System.Drawing.PointF(128, 176)))
-    $g.FillPolygon($white, $head)
+    # Feet first so the body overlaps them.
+    $g.FillEllipse($orange, 76, 204, 46, 24)
+    $g.FillEllipse($orange, 134, 204, 46, 24)
 
-    $left = New-RoundedRectangle 52 192 70 26 10
-    $right = New-RoundedRectangle 134 192 70 26 10
-    $g.FillPath($faded, $left)
-    $g.FillPath($white, $right)
+    # Flippers, body and belly.
+    $g.FillEllipse($black, 46, 108, 32, 84)
+    $g.FillEllipse($black, 178, 108, 32, 84)
+    $g.FillEllipse($black, 64, 40, 128, 180)
+    $g.FillEllipse($white, 88, 118, 80, 98)
+
+    # Eyes and beak.
+    $g.FillEllipse($white, 98, 70, 27, 34)
+    $g.FillEllipse($white, 131, 70, 27, 34)
+    $g.FillEllipse($black, 109, 84, 11, 13)
+    $g.FillEllipse($black, 136, 84, 11, 13)
+    $beak = [System.Drawing.PointF[]]@(
+        (New-Object System.Drawing.PointF(110, 104)),
+        (New-Object System.Drawing.PointF(146, 104)),
+        (New-Object System.Drawing.PointF(128, 128)))
+    $g.FillPolygon($orange, $beak)
 
     $g.Dispose()
     return $bitmap

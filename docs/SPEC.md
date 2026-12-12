@@ -56,6 +56,30 @@ writing. Each step maps to one screen in the design draft.
 A separate **Manage** view replaces the wizard when a LinuxDeploy
 installation or leftover staging data is detected (section 12).
 
+### Welcome and introduction
+
+Shown before step 1 on every start.
+
+| ID | Requirement |
+| --- | --- |
+| ONB-1 | Must ask for the display language first, pre-selected from the Windows display language |
+| ONB-2 | Must offer English, Korean and Japanese, and switch immediately without a restart |
+| ONB-3 | Must keep a language switcher reachable from every screen |
+| ONB-4 | Must show a three-part introduction: what the program does, that Windows and personal files stay, and that a failed install returns to Windows |
+| ONB-5 | Must let the user skip the introduction and open it again later |
+| ONB-6 | Must offer two modes: Simple, which asks only for account details and uses recommended values, and Advanced, which shows every step |
+| ONB-7 | Simple mode must still show the review step with every change before installing |
+
+### Plain language
+
+| ID | Requirement |
+| --- | --- |
+| TXT-1 | Screens must describe things by their effect; technical terms appear only under "Details" |
+| TXT-2 | Every choice must have a short explanation of what it means and who it suits |
+| TXT-3 | Every warning or blocked check must offer step-by-step help to resolve it |
+| TXT-4 | The review step must show what starting the computer will look like after installation |
+| TXT-5 | All user-visible text must come from the language files; none may be hard-coded |
+
 ## 5. System check (step 1)
 
 All checks are read-only and run without elevation.
@@ -207,7 +231,7 @@ Stages run in this order. Each stage reports progress and can fail.
 | --- | --- |
 | NFR-1 | Runs on .NET Framework 4.8 with no additional runtime |
 | NFR-2 | Single folder distribution: `LinuxDeploy.exe` and `LinuxDeploy.Core.dll` |
-| NFR-3 | User interface in English; Korean should follow |
+| NFR-3 | User interface in English, Korean and Japanese (ONB-2); code, comments and documentation stay in English |
 | NFR-4 | Log file under `%LOCALAPPDATA%\LinuxDeploy\logs`, without passwords or hashes |
 | NFR-5 | Keyboard accessible; all controls reachable with Tab and labelled for screen readers |
 | NFR-6 | The window stays responsive during long operations |
@@ -230,6 +254,7 @@ Animation supports orientation and never delays input.
 | Option | Behaviour |
 | --- | --- |
 | `--preflight-report <file>` | Write preflight results and exit: 0 ready, 1 blocked |
+| `--lang <en\|ko\|ja>` | Use this language instead of the Windows display language; reports default to English |
 | `--dry-run` | Run the wizard, log planned changes instead of making them |
 | `--rollback` | Later: run "Remove Linux" without the window |
 

@@ -1,0 +1,235 @@
+# Functional specification
+
+Status: draft. Requirement IDs are stable; reference them in commits and
+issues. "Must" is required for the first release (1.0), "should" is wanted
+but may slip, "later" is out of scope for 1.0.
+
+## 1. Purpose
+
+LinuxDeploy installs a Linux distribution next to Windows from inside a
+running Windows session. The user answers a short wizard; the program
+prepares the disk, restarts into the distribution's installer, and the
+installer runs unattended. No USB drive and no manual bootloader setup.
+
+## 2. Scope
+
+### In scope for 1.0
+
+- Dual boot on the disk that holds Windows.
+- Arch Linux as the only distribution provider.
+- 64-bit x86 computers with UEFI firmware and a GPT system disk.
+- Windows 10 22H2 and Windows 11.
+- Removing everything again from Windows (rollback).
+
+### Out of scope for 1.0
+
+- Replacing Windows, or installing to a second disk.
+- Legacy BIOS boot and MBR disks.
+- ARM64.
+- Booting the installer with Secure Boot enabled.
+- Resizing or moving existing Linux installations.
+
+## 3. Terms
+
+| Term | Meaning |
+| --- | --- |
+| Provider | Module that knows one distribution: image source, verification, boot parameters, unattended configuration |
+| Device profile | Optional hardware-specific additions applied after the base install |
+| Staging partition | Temporary FAT32 partition holding the installer files |
+| Plan | The complete, ordered list of changes derived from the wizard answers |
+| Dry run | Executing a plan with every write replaced by a log entry |
+
+## 4. User flow
+
+The wizard has six steps. Back is always available until step 6 starts
+writing. Each step maps to one screen in the design draft.
+
+| Step | Screen | Purpose | Leaves when |
+| --- | --- | --- | --- |
+| 1 | System check | Show preflight results | No check is blocked |
+| 2 | Distribution | Pick distribution and download mirror | A provider is selected |
+| 3 | Setup | Account, computer name, language, time zone, keyboard, desktop | All fields validate |
+| 4 | Disk | Choose how much space Linux gets | Size is within limits |
+| 5 | Review | Show the plan and ask for confirmation | Backup box ticked, Install pressed |
+| 6 | Install | Download, verify, stage, restart | Restart, or failure |
+
+A separate **Manage** view replaces the wizard when a LinuxDeploy
+installation or leftover staging data is detected (section 12).
+
+## 5. System check (step 1)
+
+All checks are read-only and run without elevation.
+
+| ID | Requirement | Result when not met |
+| --- | --- | --- |
+| PRE-1 | Must detect UEFI boot | Blocked |
+| PRE-2 | Must detect a GPT system disk | Blocked |
+| PRE-3 | Must detect Secure Boot state | Blocked if enabled, warning if unknown |
+| PRE-4 | Must detect BitLocker state of the Windows volume | Warning if on or suspended, blocked while converting |
+| PRE-5 | Must detect Fast Startup | Warning; turned off during install |
+| PRE-6 | Must require 40 GiB free on the Windows volume | Blocked |
+| PRE-7 | Must report the EFI system partition size | Warning under 300 MiB |
+| PRE-8 | Must detect power source and battery level | Warning on battery, blocked under 30% |
+| PRE-9 | Must offer "Check again" without restarting the program | n/a |
+| PRE-10 | Must write the same results as text with `--preflight-report <file>` | n/a |
+| PRE-11 | Should detect pending Windows updates that require a restart | Warning |
+| PRE-12 | Should detect an existing Linux installation or foreign boot entries | Warning |
+| PRE-13 | Should detect the computer model and match a device profile | Informational |
+
+PRE-1 to PRE-10 are implemented.
+
+## 6. Distribution (step 2)
+
+| ID | Requirement |
+| --- | --- |
+| DST-1 | Must list providers with name, short description and availability |
+| DST-2 | Must show providers that are planned but not available as disabled |
+| DST-3 | Must let the user pick a download mirror, defaulting to automatic selection |
+| DST-4 | Must show the image version and size before download |
+| DST-5 | Should reuse an already downloaded and verified image from the cache |
+
+### Provider contract
+
+A provider supplies:
+
+| ID | Requirement |
+| --- | --- |
+| PRV-1 | Image URL list (mirrors) and the expected file name |
+| PRV-2 | Verification data: checksum source and the signing key fingerprint, pinned in the program |
+| PRV-3 | Paths of kernel and initial ramdisk inside the image, and the kernel command line |
+| PRV-4 | A generator that turns the wizard answers into unattended installer input |
+| PRV-5 | The list of desktops and options it supports |
+| PRV-6 | A post-install hook point for device profiles |
+
+Preflight, staging, boot entries and rollback must not contain
+provider-specific code.
+
+## 7. Setup (step 3)
+
+| ID | Requirement |
+| --- | --- |
+| SET-1 | Must collect user name, password (entered twice) and computer name |
+| SET-2 | Must validate user name (lowercase, starts with a letter, at most 32 characters) and computer name (letters, digits, hyphen, at most 63 characters) |
+| SET-3 | Must never write the plain-text password to disk; only a salted hash leaves memory |
+| SET-4 | Must collect language, time zone and keyboard layout, pre-filled from Windows settings |
+| SET-5 | Must offer the desktops the provider supports, plus "no desktop" |
+| SET-6 | Must offer the matching device profile, enabled by default, when one exists |
+| SET-7 | Should offer to give the user administrator rights (sudo), enabled by default |
+| SET-8 | Later: additional package selection |
+
+## 8. Disk (step 4)
+
+| ID | Requirement |
+| --- | --- |
+| DSK-1 | Must show the current layout of the system disk |
+| DSK-2 | Must let the user choose the Linux size between 30 GiB and the largest size that leaves Windows 20 GiB free |
+| DSK-3 | Must show the resulting layout before anything is changed |
+| DSK-4 | Must only ever shrink the Windows volume; no existing partition is deleted, moved or formatted |
+| DSK-5 | Must create a dedicated Linux boot partition (1 GiB) when the EFI system partition is under 300 MiB |
+| DSK-6 | Must offer ext4 (default) and Btrfs for the root file system |
+| DSK-7 | Should offer encryption of the Linux root partition |
+| DSK-8 | Must explain when Windows cannot shrink as far as requested (unmovable files) and offer the achievable size |
+
+## 9. Review (step 5)
+
+| ID | Requirement |
+| --- | --- |
+| REV-1 | Must list every choice from steps 2 to 4 |
+| REV-2 | Must list every change that will be made to Windows (shrink, new partitions, boot entry, Fast Startup) |
+| REV-3 | Must require the user to confirm that important files are backed up |
+| REV-4 | Must show the BitLocker recovery-key reminder when BitLocker is on |
+| REV-5 | Must offer "Save plan" to export the plan as a text file |
+| REV-6 | Must request elevation only when Install is pressed |
+
+## 10. Install (step 6)
+
+Stages run in this order. Each stage reports progress and can fail.
+
+| ID | Stage | Requirement |
+| --- | --- | --- |
+| INS-1 | Download | Must resume interrupted downloads and fall back to another mirror |
+| INS-2 | Verify | Must check checksum and PGP signature; a mismatch stops the install and deletes the file |
+| INS-3 | Prepare Windows | Must turn off Fast Startup and suspend BitLocker for one restart when it is on |
+| INS-4 | Shrink | Must shrink the Windows volume by the chosen Linux size plus the Linux boot partition; the staging partition is taken from the Linux size |
+| INS-5 | Stage | Must create the staging partition and copy the installer files and unattended configuration |
+| INS-6 | Boot entry | Must register a one-shot boot entry, so a failed start returns to Windows |
+| INS-7 | Restart | Must ask before restarting and allow "Restart later" |
+| INS-8 | Cancel | Must allow cancelling before INS-4; after that, cancelling runs rollback |
+| INS-9 | Journal | Must record every completed change in a journal file so rollback works after a crash |
+| INS-10 | Dry run | Must support `--dry-run`, which performs INS-1 and INS-2 and logs the rest |
+
+### Unattended installation (inside the installer)
+
+| ID | Requirement |
+| --- | --- |
+| UNA-1 | Must install without any keyboard input |
+| UNA-2 | Must only write to the space freed in INS-4 |
+| UNA-3 | Must install a bootloader that offers both Linux and Windows |
+| UNA-4 | Must apply the device profile when one was selected |
+| UNA-5 | Must remove the staging partition contents after success and leave the space to Linux |
+| UNA-6 | Must write a result file that Windows can read, so the program can report success or failure on the next start |
+| UNA-7 | On failure, must leave Windows as the default boot target |
+
+## 11. Device profiles
+
+| ID | Requirement |
+| --- | --- |
+| DEV-1 | Must be data files (JSON) selected by computer manufacturer and model |
+| DEV-2 | Must be able to add package repositories, packages, services and kernel parameters |
+| DEV-3 | Must ship a profile for the ASUS ROG Flow Z13 (2025): ASUS control tools, power profiles, suspend settings |
+| DEV-4 | Must be optional; the base install works without any profile |
+
+## 12. Manage and rollback
+
+| ID | Requirement |
+| --- | --- |
+| RBK-1 | Must detect on start whether a LinuxDeploy journal exists |
+| RBK-2 | Must offer "Remove Linux": delete the Linux and staging partitions, remove boot entries, extend the Windows volume back |
+| RBK-3 | Must restore Windows as the default boot target before deleting anything |
+| RBK-4 | Must only delete partitions recorded in the journal |
+| RBK-5 | Must restore the Fast Startup setting recorded in the journal |
+| RBK-6 | Should report the result of the last unattended install (UNA-6) |
+
+## 13. Safety rules
+
+| ID | Requirement |
+| --- | --- |
+| SAF-1 | No write to disk, registry or firmware before the user presses Install |
+| SAF-2 | Every write path must be exercised in a virtual machine before release |
+| SAF-3 | Every destructive operation must re-read the disk layout and stop if it differs from the plan |
+| SAF-4 | The program must refuse to run two instances |
+| SAF-5 | Downloads must use HTTPS or be verified by signature before use |
+
+## 14. Non-functional requirements
+
+| ID | Requirement |
+| --- | --- |
+| NFR-1 | Runs on .NET Framework 4.8 with no additional runtime |
+| NFR-2 | Single folder distribution: `LinuxDeploy.exe` and `LinuxDeploy.Core.dll` |
+| NFR-3 | User interface in English; Korean should follow |
+| NFR-4 | Log file under `%LOCALAPPDATA%\LinuxDeploy\logs`, without passwords or hashes |
+| NFR-5 | Keyboard accessible; all controls reachable with Tab and labelled for screen readers |
+| NFR-6 | The window stays responsive during long operations |
+
+## 15. Command line
+
+| Option | Behaviour |
+| --- | --- |
+| `--preflight-report <file>` | Write preflight results and exit: 0 ready, 1 blocked |
+| `--dry-run` | Run the wizard, log planned changes instead of making them |
+| `--rollback` | Later: run "Remove Linux" without the window |
+
+## 16. Open questions
+
+1. **Unattended trigger.** How the Arch installer image picks up the
+   configuration at boot (cloud-init data on the staging partition versus
+   a boot script parameter) must be confirmed against the current image.
+2. **Bootloader layout.** Proposed: systemd-boot on the existing EFI
+   system partition with kernels on the separate Linux boot partition.
+   Needs testing with a 100 MiB EFI system partition.
+3. **Secure Boot.** Whether a signed boot path is worth supporting after
+   1.0.
+4. **Password hashing.** Which hash format the provider input accepts and
+   how to compute it on Windows.
+5. **Shrink limits.** How to present and work around unmovable Windows
+   files that limit the shrink size.

@@ -10,8 +10,11 @@ namespace LinuxDeploy.App.Preflight
         private const ulong Mebibyte = 1024UL * 1024UL;
         private const ulong Gibibyte = 1024UL * Mebibyte;
 
-        /// <summary>Free space needed for the staging partition plus a usable Linux root.</summary>
-        public const ulong MinimumFreeBytes = 40UL * Gibibyte;
+        /// <summary>
+        /// Smallest Linux installation (30 GiB) plus its boot partition (1 GiB)
+        /// plus the space Windows keeps free afterwards (20 GiB).
+        /// </summary>
+        public const ulong MinimumFreeBytes = 51UL * Gibibyte;
 
         /// <summary>Below this the existing ESP cannot also hold a Linux kernel and initramfs.</summary>
         public const ulong ComfortableEspBytes = 300UL * Mebibyte;

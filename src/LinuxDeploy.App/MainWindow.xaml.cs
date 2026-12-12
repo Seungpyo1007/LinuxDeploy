@@ -1,61 +1,93 @@
-using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using LinuxDeploy.App.Interop;
-using LinuxDeploy.App.Preflight;
+using LinuxDeploy.App.Views;
+using LinuxDeploy.App.Wizard;
 
 namespace LinuxDeploy.App
 {
     public partial class MainWindow : Window
     {
+        private static readonly string[] StepLabels =
+        {
+            "System check", "Distribution", "Setup", "Disk", "Review", "Install",
+        };
+
+        private readonly WizardState _state = new WizardState();
+        private readonly IWizardStep[] _steps;
+        private int _index;
+
         public MainWindow()
         {
             InitializeComponent();
 
             CoreVersionText.Text = "Core " + NativeCore.Version;
-            RunPreflight();
+            _steps = new IWizardStep[]
+            {
+                new SystemCheckView(),
+                new DistributionView(),
+                new SetupView(),
+                new DiskView(),
+                new ReviewView(),
+                new InstallView(),
+            };
+
+            Show(0);
         }
 
-        private void OnCheckAgain(object sender, RoutedEventArgs e)
+        private void OnBack(object sender, RoutedEventArgs e)
         {
-            RunPreflight();
+            Show(_index - 1);
         }
 
-        private void RunPreflight()
+        private void OnNext(object sender, RoutedEventArgs e)
         {
-            IReadOnlyList<PreflightCheck> checks;
-            try
+            string error = _steps[_index].Leave(_state);
+            if (error != null)
             {
-                checks = PreflightEvaluator.Evaluate(NativeCore.RunPreflight());
-            }
-            catch (Exception error)
-            {
-                CheckList.ItemsSource = null;
-                SummaryText.Text = "The system could not be checked: " + error.Message;
+                ErrorText.Text = error;
                 return;
             }
 
-            CheckList.ItemsSource = checks;
-            SummaryText.Text = Summarize(checks);
+            Show(_index + 1);
         }
 
-        private static string Summarize(IReadOnlyList<PreflightCheck> checks)
+        private void Show(int index)
         {
-            int blocked = checks.Count(check => check.Status == CheckStatus.Blocked);
-            int warnings = checks.Count(check => check.Status == CheckStatus.Warning);
+            _index = index;
+            IWizardStep step = _steps[index];
+            step.Enter(_state);
 
-            if (blocked > 0)
+            StepHost.Content = step;
+            StepCountText.Text = "STEP " + (index + 1) + " OF " + _steps.Length;
+            TitleText.Text = step.Title;
+            SubtitleText.Text = step.Subtitle;
+            ErrorText.Text = string.Empty;
+
+            bool isLast = index == _steps.Length - 1;
+            BackButton.Visibility = index == 0 ? Visibility.Hidden : Visibility.Visible;
+            NextButton.Visibility = isLast ? Visibility.Collapsed : Visibility.Visible;
+            NextButton.Content = index == _steps.Length - 2 ? "Install" : "Next";
+
+            StepList.ItemsSource = StepLabels
+                .Select((label, i) => new StepItem(i + 1, label, i < index ? "Done" : i == index ? "Active" : "Pending"))
+                .ToList();
+        }
+
+        private sealed class StepItem
+        {
+            public StepItem(int number, string label, string state)
             {
-                return blocked + " item(s) must be resolved before Linux can be installed.";
+                Number = number;
+                Label = label;
+                State = state;
             }
 
-            if (warnings > 0)
-            {
-                return "This computer can be used, with " + warnings + " item(s) to review.";
-            }
+            public int Number { get; }
 
-            return "This computer is ready.";
+            public string Label { get; }
+
+            public string State { get; }
         }
     }
 }

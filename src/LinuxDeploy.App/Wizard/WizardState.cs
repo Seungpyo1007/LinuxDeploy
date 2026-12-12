@@ -1,0 +1,53 @@
+using System.Collections.Generic;
+using LinuxDeploy.App.Interop;
+using LinuxDeploy.App.Preflight;
+
+namespace LinuxDeploy.App.Wizard
+{
+    /// <summary>Answers collected across the wizard steps.</summary>
+    public sealed class WizardState
+    {
+        public const int MinimumLinuxGib = 30;
+
+        /// <summary>Free space Windows keeps after shrinking.</summary>
+        public const int WindowsReserveGib = 20;
+
+        public const int LinuxBootGib = 1;
+
+        public PreflightReport Report { get; set; }
+
+        public IReadOnlyList<PreflightCheck> Checks { get; set; }
+
+        public string Distribution { get; set; } = "Arch Linux";
+
+        public string Mirror { get; set; } = "Automatic (nearest)";
+
+        public string UserName { get; set; }
+
+        public string ComputerName { get; set; }
+
+        public string Language { get; set; }
+
+        public string TimeZone { get; set; }
+
+        public string Keyboard { get; set; }
+
+        public string Desktop { get; set; } = "KDE Plasma";
+
+        /// <summary>Name of the device profile to apply, or null for none.</summary>
+        public string DeviceProfile { get; set; }
+
+        public int LinuxSizeGib { get; set; }
+
+        public string FileSystem { get; set; } = "ext4";
+
+        public bool Encrypt { get; set; }
+
+        /// <summary>
+        /// True when the existing EFI system partition is too small to share,
+        /// so Linux gets a boot partition of its own.
+        /// </summary>
+        public bool NeedsLinuxBootPartition =>
+            Report.EspSizeBytes < PreflightEvaluator.ComfortableEspBytes;
+    }
+}

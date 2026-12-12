@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Windows.Controls;
 using LinuxDeploy.App.Interop;
+using LinuxDeploy.App.Localization;
 using LinuxDeploy.App.Wizard;
 
 namespace LinuxDeploy.App.Views
@@ -12,27 +13,27 @@ namespace LinuxDeploy.App.Views
             InitializeComponent();
         }
 
-        public string Title => "Preparing the installer";
+        public string Title => L.T("Install_Title");
 
-        public string Subtitle => "These are the stages the installation will run through.";
+        public string Subtitle => L.T("Install_Subtitle");
 
         public void Enter(WizardState state)
         {
             var stages = new List<string>
             {
-                "Download the installer image",
-                "Verify checksum and signature",
+                L.T("Stage_Download"),
+                L.T("Stage_Verify"),
             };
 
             if (state.Report.FastStartup == TriState.Yes)
             {
-                stages.Add("Prepare Windows: turn off Fast Startup");
+                stages.Add(L.T("Stage_FastStartup"));
             }
 
-            stages.Add("Shrink the Windows volume");
-            stages.Add("Create partitions and copy the installer");
-            stages.Add("Add the one-time boot entry");
-            stages.Add("Restart into the installer");
+            stages.Add(L.T("Stage_Shrink"));
+            stages.Add(L.T("Stage_Partitions"));
+            stages.Add(L.T("Stage_BootEntry"));
+            stages.Add(L.T("Stage_Restart"));
             StageList.ItemsSource = stages;
         }
 

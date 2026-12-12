@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using LinuxDeploy.App.Localization;
 using LinuxDeploy.App.Views;
 using LinuxDeploy.App.Wizard;
 
@@ -10,9 +12,9 @@ namespace LinuxDeploy.App
 {
     public partial class MainWindow : Window
     {
-        private static readonly string[] StepLabels =
+        private static readonly string[] StepLabelKeys =
         {
-            "System check", "Distribution", "Setup", "Disk", "Review", "Install",
+            "Step_Check", "Step_Distribution", "Step_Setup", "Step_Disk", "Step_Review", "Step_Install",
         };
 
         private const double StepSlide = 28;
@@ -46,6 +48,12 @@ namespace LinuxDeploy.App
                 }
             }
 
+            LanguageBox.ItemsSource = Localizer.Languages;
+            LanguageBox.SelectedItem = Localizer.Languages
+                .First(option => option.Code == Localizer.Instance.Language);
+            LanguageBox.SelectionChanged += OnLanguageSelected;
+            Localizer.Instance.LanguageChanged += OnLanguageChanged;
+
             Show(0);
         }
 
@@ -75,6 +83,21 @@ namespace LinuxDeploy.App
             }
         }
 
+        private void OnLanguageSelected(object sender, SelectionChangedEventArgs e)
+        {
+            if (LanguageBox.SelectedItem is LanguageOption option)
+            {
+                Localizer.Instance.Language = option.Code;
+            }
+        }
+
+        // Text bound in XAML follows the language by itself; text built in
+        // code is produced again by showing the current step once more.
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            Show(_index);
+        }
+
         private void Show(int index)
         {
             // Forward steps slide in from the right, earlier ones from the left.
@@ -90,7 +113,7 @@ namespace LinuxDeploy.App
             bool isLast = index == _steps.Length - 1;
             BackButton.Visibility = index == 0 ? Visibility.Hidden : Visibility.Visible;
             NextButton.Visibility = isLast ? Visibility.Collapsed : Visibility.Visible;
-            NextButton.Content = index == _steps.Length - 2 ? "Install" : "Next";
+            NextButton.Content = L.T(index == _steps.Length - 2 ? "Button_Install" : "Button_Next");
 
             BuildStepper(index);
             Motion.Enter(HeaderPanel, 0, 0);
@@ -109,7 +132,7 @@ namespace LinuxDeploy.App
             Stepper.Children.Clear();
             Stepper.ColumnDefinitions.Clear();
 
-            for (int i = 0; i < StepLabels.Length; i++)
+            for (int i = 0; i < StepLabelKeys.Length; i++)
             {
                 if (i > 0)
                 {
@@ -128,7 +151,7 @@ namespace LinuxDeploy.App
                 Stepper.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var label = new TextBlock
                 {
-                    Text = StepLabels[i],
+                    Text = L.T(StepLabelKeys[i]),
                     FontSize = 13,
                     VerticalAlignment = VerticalAlignment.Center,
                     FontWeight = i == active ? FontWeights.SemiBold : FontWeights.Normal,

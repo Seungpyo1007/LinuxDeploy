@@ -1,3 +1,5 @@
+using LinuxDeploy.App.Localization;
+
 namespace LinuxDeploy.App.Preflight
 {
     public enum CheckStatus
@@ -43,11 +45,11 @@ namespace LinuxDeploy.App.Preflight
                 switch (Status)
                 {
                     case CheckStatus.Pass:
-                        return "Passed";
+                        return L.T("Check_Who_Passed");
                     case CheckStatus.Blocked:
-                        return "Blocked";
+                        return L.T("Check_Who_Blocked");
                     default:
-                        return HandledAutomatically ? "Handled for you" : "Your action";
+                        return L.T(HandledAutomatically ? "Check_Who_Handled" : "Check_Who_You");
                 }
             }
         }

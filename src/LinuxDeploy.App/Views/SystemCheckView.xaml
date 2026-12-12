@@ -1,9 +1,10 @@
 <UserControl x:Class="LinuxDeploy.App.Views.SystemCheckView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:LinuxDeploy.App.Localization">
   <StackPanel>
     <StackPanel x:Name="AttentionPanel">
-      <TextBlock Text="Needs a look" FontWeight="SemiBold" Margin="0,0,0,8" />
+      <TextBlock Text="{l:T Check_NeedsLook}" FontWeight="SemiBold" Margin="0,0,0,8" />
       <ItemsControl x:Name="AttentionList" Focusable="False">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
@@ -37,7 +38,7 @@
     </StackPanel>
 
     <StackPanel x:Name="PassedPanel" Margin="0,14,0,0">
-      <TextBlock Text="Passed" FontWeight="SemiBold" Margin="0,0,0,10" />
+      <TextBlock Text="{l:T Check_Passed}" FontWeight="SemiBold" Margin="0,0,0,10" />
       <ItemsControl x:Name="PassedList" Focusable="False" Margin="0,0,0,-8">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
@@ -56,7 +57,7 @@
       </ItemsControl>
     </StackPanel>
 
-    <Button Content="Check again" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
+    <Button Content="{l:T Button_CheckAgain}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
             Margin="0,24,0,0" Click="OnCheckAgain" />
   </StackPanel>
 </UserControl>

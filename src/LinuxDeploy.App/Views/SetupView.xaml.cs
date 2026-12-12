@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using LinuxDeploy.App.Localization;
 using LinuxDeploy.App.Wizard;
 
 namespace LinuxDeploy.App.Views
@@ -22,32 +23,23 @@ namespace LinuxDeploy.App.Views
             InitializeComponent();
         }
 
-        public string Title => "Set up your system";
+        public string Title => L.T("Setup_Title");
 
-        public string Subtitle => "These answers replace the questions the installer would ask.";
+        public string Subtitle => L.T("Setup_Subtitle");
 
         public void Enter(WizardState state)
         {
-            if (_prefilled)
+            if (!_prefilled)
             {
-                return;
+                _prefilled = true;
+                Prefill();
             }
 
-            _prefilled = true;
-            UserBox.Text = Sanitize(Environment.UserName, "_-");
-            HostBox.Text = Sanitize(Environment.MachineName, "-");
-            LanguageBox.SelectedIndex =
-                CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ko" ? 1 : 0;
-            TimeZoneBox.SelectedIndex = TimeZoneInfo.Local.Id == "Korea Standard Time" ? 0 : 1;
-
-            _profile = DeviceInfo.FindProfile();
-            if (_profile == null)
+            L.Refresh(LanguageBox);
+            L.Refresh(KeyboardBox);
+            if (_profile != null)
             {
-                ProfilePanel.Visibility = Visibility.Collapsed;
-            }
-            else
-            {
-                ProfileCheck.Content = "Apply the device profile for " + _profile;
+                ProfileCheck.Content = L.F("Setup_Profile", _profile);
             }
         }
 
@@ -55,41 +47,56 @@ namespace LinuxDeploy.App.Views
         {
             if (!UserNamePattern.IsMatch(UserBox.Text))
             {
-                return "User name: lowercase letters, digits, - and _, starting with a letter.";
+                return L.T("Setup_Error_User");
             }
 
             if (!ComputerNamePattern.IsMatch(HostBox.Text))
             {
-                return "Computer name: letters, digits and hyphens only.";
+                return L.T("Setup_Error_Host");
             }
 
             if (PasswordInput.SecurePassword.Length == 0)
             {
-                return "Enter a password.";
+                return L.T("Setup_Error_Password");
             }
 
             // The password stays in the input controls; only a hash will ever
             // be handed to the installer.
             if (PasswordInput.Password != ConfirmInput.Password)
             {
-                return "The passwords do not match.";
+                return L.T("Setup_Error_Mismatch");
             }
 
             state.UserName = UserBox.Text;
             state.ComputerName = HostBox.Text;
-            state.Language = Selected(LanguageBox);
-            state.TimeZone = Selected(TimeZoneBox);
-            state.Keyboard = Selected(KeyboardBox);
-            state.Desktop = DesktopGnome.IsChecked == true ? "GNOME"
-                : DesktopNone.IsChecked == true ? "No desktop"
-                : "KDE Plasma";
+            state.Language = L.SelectedId(LanguageBox);
+            state.TimeZone = L.SelectedId(TimeZoneBox);
+            state.Keyboard = L.SelectedId(KeyboardBox);
+            state.Desktop = DesktopGnome.IsChecked == true ? "gnome"
+                : DesktopNone.IsChecked == true ? "none"
+                : "plasma";
             state.DeviceProfile = _profile != null && ProfileCheck.IsChecked == true ? _profile : null;
             return null;
         }
 
-        private static string Selected(ComboBox box)
+        // Starts from what Windows is set to: names, language and time zone.
+        private void Prefill()
         {
-            return (string)((ComboBoxItem)box.SelectedItem).Content;
+            UserBox.Text = Sanitize(Environment.UserName, "_-");
+            HostBox.Text = Sanitize(Environment.MachineName, "-");
+
+            string language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+            LanguageBox.SelectedIndex = language == "ko" ? 1 : language == "ja" ? 2 : 0;
+            KeyboardBox.SelectedIndex = LanguageBox.SelectedIndex;
+
+            string zone = TimeZoneInfo.Local.Id;
+            TimeZoneBox.SelectedIndex = zone == "Korea Standard Time" ? 0 : zone == "Tokyo Standard Time" ? 1 : 2;
+
+            _profile = DeviceInfo.FindProfile();
+            if (_profile == null)
+            {
+                ProfilePanel.Visibility = Visibility.Collapsed;
+            }
         }
 
         // Reduces a Windows name to characters valid in a Linux user or host name.

@@ -20,7 +20,9 @@ namespace LinuxDeploy.App.Wizard
 
         public string Distribution { get; set; } = "Arch Linux";
 
-        public string Mirror { get; set; } = "Automatic (nearest)";
+        // Choices from a fixed list are kept as ids ("auto", "en_US", "us",
+        // "plasma") and turned into text only where they are shown.
+        public string Mirror { get; set; } = "auto";
 
         public string UserName { get; set; }
 
@@ -32,7 +34,7 @@ namespace LinuxDeploy.App.Wizard
 
         public string Keyboard { get; set; }
 
-        public string Desktop { get; set; } = "KDE Plasma";
+        public string Desktop { get; set; } = "plasma";
 
         /// <summary>Name of the device profile to apply, or null for none.</summary>
         public string DeviceProfile { get; set; }

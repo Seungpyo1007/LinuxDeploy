@@ -1,6 +1,7 @@
 <Window x:Class="LinuxDeploy.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:LinuxDeploy.App.Localization"
         Title="LinuxDeploy"
         Icon="Assets/LinuxDeploy.ico"
         Width="1000" Height="760"
@@ -22,6 +23,9 @@
     <DockPanel Grid.Row="0" Margin="40,0">
       <TextBlock DockPanel.Dock="Left" Text="LinuxDeploy" FontSize="15" FontWeight="SemiBold"
                  VerticalAlignment="Center" Margin="0,0,24,0" />
+      <ComboBox x:Name="LanguageBox" DockPanel.Dock="Right" Width="112" Margin="24,0,0,0"
+                VerticalAlignment="Center" DisplayMemberPath="NativeName"
+                AutomationProperties.Name="{l:T Language_Label}" ToolTip="{l:T Language_Label}" />
       <Grid x:Name="Stepper" VerticalAlignment="Center" />
     </DockPanel>
 
@@ -36,9 +40,9 @@
     </ScrollViewer>
 
     <DockPanel Grid.Row="3" MaxWidth="760" Margin="24,0" LastChildFill="True">
-      <Button x:Name="BackButton" DockPanel.Dock="Left" Content="Back" VerticalAlignment="Center"
+      <Button x:Name="BackButton" DockPanel.Dock="Left" Content="{l:T Button_Back}" VerticalAlignment="Center"
               Style="{StaticResource SecondaryButton}" Click="OnBack" />
-      <Button x:Name="NextButton" DockPanel.Dock="Right" Content="Next" VerticalAlignment="Center"
+      <Button x:Name="NextButton" DockPanel.Dock="Right" Content="{l:T Button_Next}" VerticalAlignment="Center"
               Style="{StaticResource PrimaryButton}" Padding="32,0" Click="OnNext" />
       <TextBlock x:Name="ErrorText" Margin="16,0" VerticalAlignment="Center" TextAlignment="Right"
                  TextWrapping="Wrap" Foreground="#B42318" FontWeight="SemiBold" />

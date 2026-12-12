@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using LinuxDeploy.App.Interop;
+using LinuxDeploy.App.Localization;
 
 namespace LinuxDeploy.App.Preflight
 {
@@ -38,169 +39,135 @@ namespace LinuxDeploy.App.Preflight
 
         private static PreflightCheck EvaluateFirmware(PreflightReport report)
         {
-            const string name = "UEFI firmware";
+            string name = L.T("Pre_Firmware");
             switch (report.Firmware)
             {
                 case FirmwareType.Uefi:
-                    return new PreflightCheck(name, CheckStatus.Pass, "Windows was booted in UEFI mode.");
+                    return new PreflightCheck(name, CheckStatus.Pass, L.T("Pre_Firmware_Pass"));
                 case FirmwareType.Bios:
-                    return new PreflightCheck(name, CheckStatus.Blocked,
-                        "Windows was booted in legacy BIOS mode. Only UEFI systems are supported.");
+                    return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_Firmware_Bios"));
                 default:
-                    return new PreflightCheck(name, CheckStatus.Blocked, "The firmware type could not be determined.");
+                    return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_Firmware_Unknown"));
             }
         }
 
         private static PreflightCheck EvaluateDiskStyle(PreflightReport report)
         {
-            const string name = "GPT system disk";
+            string name = L.T("Pre_Disk");
             switch (report.SystemDiskStyle)
             {
                 case PartitionStyle.Gpt:
-                    return new PreflightCheck(name, CheckStatus.Pass, "The system disk uses a GPT partition table.");
+                    return new PreflightCheck(name, CheckStatus.Pass, L.T("Pre_Disk_Pass"));
                 case PartitionStyle.Mbr:
-                    return new PreflightCheck(name, CheckStatus.Blocked,
-                        "The system disk uses an MBR partition table. Only GPT disks are supported.");
+                    return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_Disk_Mbr"));
                 default:
-                    return new PreflightCheck(name, CheckStatus.Blocked,
-                        "The partition table of the system disk could not be read.");
+                    return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_Disk_Unknown"));
             }
         }
 
         private static PreflightCheck EvaluateSecureBoot(PreflightReport report)
         {
-            const string name = "Secure Boot";
+            string name = L.T("Pre_SecureBoot");
             switch (report.SecureBoot)
             {
                 case TriState.No:
-                    return new PreflightCheck(name, CheckStatus.Pass, "Secure Boot is disabled.");
+                    return new PreflightCheck(name, CheckStatus.Pass, L.T("Pre_SecureBoot_Pass"));
                 case TriState.Yes:
-                    return new PreflightCheck(name, CheckStatus.Blocked,
-                        "Secure Boot is enabled and the installer cannot boot with it. " +
-                        "Disable it in the firmware setup before installing.");
+                    return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_SecureBoot_On"));
                 default:
-                    return new PreflightCheck(name, CheckStatus.Warning,
-                        "The Secure Boot state could not be determined. Make sure it is disabled in the firmware setup.");
+                    return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_SecureBoot_Unknown"));
             }
         }
 
         private static PreflightCheck EvaluateBitLocker(PreflightReport report)
         {
-            const string name = "BitLocker";
+            string name = L.T("Pre_BitLocker");
             switch (report.BitLocker)
             {
                 case BitLockerState.Off:
-                    return new PreflightCheck(name, CheckStatus.Pass, "The Windows volume is not encrypted.");
+                    return new PreflightCheck(name, CheckStatus.Pass, L.T("Pre_BitLocker_Pass"));
                 case BitLockerState.On:
-                    return new PreflightCheck(name, CheckStatus.Warning,
-                        "The Windows volume is encrypted. Back up the recovery key first: changing boot " +
-                        "settings makes Windows ask for it on the next start.");
+                    return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_BitLocker_On"));
                 case BitLockerState.Suspended:
-                    return new PreflightCheck(name, CheckStatus.Warning,
-                        "BitLocker protection is suspended. Keep the recovery key at hand.");
+                    return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_BitLocker_Suspended"));
                 case BitLockerState.Converting:
-                    return new PreflightCheck(name, CheckStatus.Blocked,
-                        "The Windows volume is still being encrypted or decrypted. Wait until that finishes.");
+                    return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_BitLocker_Converting"));
                 default:
-                    return new PreflightCheck(name, CheckStatus.Warning,
-                        "The BitLocker state could not be determined. If the volume is encrypted, " +
-                        "back up the recovery key first.");
+                    return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_BitLocker_Unknown"));
             }
         }
 
         private static PreflightCheck EvaluateFastStartup(PreflightReport report)
         {
-            const string name = "Fast Startup";
+            string name = L.T("Pre_FastStartup");
             switch (report.FastStartup)
             {
                 case TriState.No:
-                    return new PreflightCheck(name, CheckStatus.Pass, "Fast Startup is disabled.");
+                    return new PreflightCheck(name, CheckStatus.Pass, L.T("Pre_FastStartup_Pass"));
                 case TriState.Yes:
-                    return new PreflightCheck(name, CheckStatus.Warning,
-                        "Fast Startup is enabled. It leaves the Windows volume in a hibernated state that " +
-                        "is unsafe to access from Linux, so it is turned off during installation.",
+                    return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_FastStartup_On"),
                         handledAutomatically: true);
                 default:
-                    return new PreflightCheck(name, CheckStatus.Warning,
-                        "The Fast Startup setting could not be read.");
+                    return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_FastStartup_Unknown"));
             }
         }
 
         private static PreflightCheck EvaluateFreeSpace(PreflightReport report)
         {
-            const string name = "Free disk space";
+            string name = L.T("Pre_Space");
             if (report.SystemVolumeTotalBytes == 0)
             {
-                return new PreflightCheck(name, CheckStatus.Blocked,
-                    "The free space on the Windows volume could not be read.");
+                return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_Space_Unknown"));
             }
 
             string free = FormatGibibytes(report.SystemVolumeFreeBytes);
             string required = FormatGibibytes(MinimumFreeBytes);
-            if (report.SystemVolumeFreeBytes < MinimumFreeBytes)
-            {
-                return new PreflightCheck(name, CheckStatus.Blocked,
-                    free + " free on the Windows volume; at least " + required + " is required.");
-            }
-
-            return new PreflightCheck(name, CheckStatus.Pass,
-                free + " free on the Windows volume (" + required + " required).");
+            return report.SystemVolumeFreeBytes < MinimumFreeBytes
+                ? new PreflightCheck(name, CheckStatus.Blocked, L.F("Pre_Space_Low", free, required))
+                : new PreflightCheck(name, CheckStatus.Pass, L.F("Pre_Space_Pass", free, required));
         }
 
         private static PreflightCheck EvaluateEsp(PreflightReport report)
         {
-            const string name = "EFI system partition";
+            string name = L.T("Pre_Esp");
             if (report.EspSizeBytes == 0)
             {
-                return new PreflightCheck(name, CheckStatus.Warning,
-                    "No EFI system partition was found on the system disk.");
+                return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_Esp_Missing"));
             }
 
-            string size = (report.EspSizeBytes / Mebibyte).ToString(CultureInfo.InvariantCulture) + " MiB";
-            if (report.EspSizeBytes < ComfortableEspBytes)
-            {
-                return new PreflightCheck(name, CheckStatus.Warning,
-                    "The EFI system partition is only " + size +
-                    ". A separate boot partition will be created for Linux instead of sharing it.",
-                    handledAutomatically: true);
-            }
-
-            return new PreflightCheck(name, CheckStatus.Pass, "The EFI system partition is " + size + ".");
+            string size = (report.EspSizeBytes / Mebibyte).ToString(CultureInfo.InvariantCulture);
+            return report.EspSizeBytes < ComfortableEspBytes
+                ? new PreflightCheck(name, CheckStatus.Warning, L.F("Pre_Esp_Small", size),
+                    handledAutomatically: true)
+                : new PreflightCheck(name, CheckStatus.Pass, L.F("Pre_Esp_Pass", size));
         }
 
         private static PreflightCheck EvaluatePower(PreflightReport report)
         {
-            const string name = "Power";
+            string name = L.T("Pre_Power");
             if (report.OnAcPower == TriState.Yes)
             {
-                return new PreflightCheck(name, CheckStatus.Pass, "The computer is plugged in.");
+                return new PreflightCheck(name, CheckStatus.Pass, L.T("Pre_Power_Pass"));
             }
 
             if (report.BatteryPercent < 0)
             {
-                return report.OnAcPower == TriState.Unknown
-                    ? new PreflightCheck(name, CheckStatus.Warning, "The power source could not be determined.")
-                    : new PreflightCheck(name, CheckStatus.Warning, "The computer is not on AC power.");
+                return new PreflightCheck(name, CheckStatus.Warning,
+                    L.T(report.OnAcPower == TriState.Unknown ? "Pre_Power_Unknown" : "Pre_Power_NoAc"));
             }
 
-            string percent = report.BatteryPercent.ToString(CultureInfo.InvariantCulture) + "%";
             // A low battery does not block the wizard: the charge is checked
             // again right before the first change is made.
-            if (report.BatteryPercent < LowBatteryPercent)
-            {
-                return new PreflightCheck(name, CheckStatus.Warning,
-                    "Running on battery at " + percent + ". Installation will not start below " +
-                    LowBatteryPercent.ToString(CultureInfo.InvariantCulture) + "% without the charger.");
-            }
-
-            return new PreflightCheck(name, CheckStatus.Warning,
-                "Running on battery at " + percent + ". Plug in the charger before installing.");
+            return report.BatteryPercent < LowBatteryPercent
+                ? new PreflightCheck(name, CheckStatus.Warning,
+                    L.F("Pre_Power_Low", report.BatteryPercent, LowBatteryPercent))
+                : new PreflightCheck(name, CheckStatus.Warning, L.F("Pre_Power_Battery", report.BatteryPercent));
         }
 
         private static string FormatGibibytes(ulong bytes)
         {
             double gibibytes = bytes / (double)Gibibyte;
-            return gibibytes.ToString("0.#", CultureInfo.InvariantCulture) + " GiB";
+            return gibibytes.ToString("0.#", CultureInfo.InvariantCulture);
         }
     }
 }

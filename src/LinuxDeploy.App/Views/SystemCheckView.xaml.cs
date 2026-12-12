@@ -3,6 +3,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using LinuxDeploy.App.Interop;
+using LinuxDeploy.App.Localization;
 using LinuxDeploy.App.Preflight;
 using LinuxDeploy.App.Wizard;
 
@@ -21,7 +22,7 @@ namespace LinuxDeploy.App.Views
 
         public event EventHandler HeaderChanged;
 
-        public string Title { get; private set; } = "System check";
+        public string Title { get; private set; } = string.Empty;
 
         public string Subtitle { get; private set; } = string.Empty;
 
@@ -32,17 +33,22 @@ namespace LinuxDeploy.App.Views
             {
                 RunChecks();
             }
+            else
+            {
+                // The check texts depend on the language, so build them again.
+                ShowChecks();
+            }
         }
 
         public string Leave(WizardState state)
         {
             if (state.Checks == null)
             {
-                return "The system could not be checked.";
+                return L.T("Check_Error_Failed");
             }
 
             return state.Checks.Any(check => check.Status == CheckStatus.Blocked)
-                ? "Resolve the blocked items, then check again."
+                ? L.T("Check_Error_Blocked")
                 : null;
         }
 
@@ -56,17 +62,22 @@ namespace LinuxDeploy.App.Views
             try
             {
                 _state.Report = NativeCore.RunPreflight();
-                _state.Checks = PreflightEvaluator.Evaluate(_state.Report);
             }
             catch (Exception error)
             {
                 _state.Checks = null;
                 AttentionPanel.Visibility = Visibility.Collapsed;
                 PassedPanel.Visibility = Visibility.Collapsed;
-                SetHeader("This PC could not be checked", error.Message);
+                SetHeader(L.T("Check_Title_Failed"), error.Message);
                 return;
             }
 
+            ShowChecks();
+        }
+
+        private void ShowChecks()
+        {
+            _state.Checks = PreflightEvaluator.Evaluate(_state.Report);
             var attention = _state.Checks
                 .Where(check => check.Status != CheckStatus.Pass)
                 .OrderByDescending(check => check.Status)
@@ -81,18 +92,15 @@ namespace LinuxDeploy.App.Views
             int blocked = attention.Count(check => check.Status == CheckStatus.Blocked);
             if (blocked > 0)
             {
-                SetHeader("This PC is not ready yet",
-                    blocked + " item(s) must be resolved before Linux can be installed. Nothing was changed.");
+                SetHeader(L.T("Check_Title_Blocked"), L.F("Check_Sub_Blocked", blocked));
             }
             else if (attention.Count > 0)
             {
-                SetHeader("This PC can run Linux",
-                    passed.Count + " checks passed and " + attention.Count + " need a quick look. Nothing was changed.");
+                SetHeader(L.T("Check_Title_Usable"), L.F("Check_Sub_Usable", passed.Count, attention.Count));
             }
             else
             {
-                SetHeader("This PC is ready for Linux",
-                    "All " + passed.Count + " checks passed. Nothing was changed.");
+                SetHeader(L.T("Check_Title_Ready"), L.F("Check_Sub_Ready", passed.Count));
             }
         }
 

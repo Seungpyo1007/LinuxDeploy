@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using System.Windows.Controls;
 using LinuxDeploy.App.Interop;
+using LinuxDeploy.App.Localization;
 using LinuxDeploy.App.Wizard;
 
 namespace LinuxDeploy.App.Views
@@ -16,23 +17,24 @@ namespace LinuxDeploy.App.Views
             InitializeComponent();
         }
 
-        public string Title => "Review the plan";
+        public string Title => L.T("Review_Title");
 
-        public string Subtitle => "Nothing has been changed yet. Changes start when you press Install.";
+        public string Subtitle => L.T("Review_Subtitle");
 
         public void Enter(WizardState state)
         {
             ChoiceList.ItemsSource = new[]
             {
-                Row("Distribution", state.Distribution),
-                Row("Mirror", state.Mirror),
-                Row("Desktop", state.Desktop),
-                Row("User", state.UserName),
-                Row("Computer name", state.ComputerName),
-                Row("Region", state.Language + ", " + state.TimeZone + ", " + state.Keyboard + " keyboard"),
-                Row("Linux size", state.LinuxSizeGib + " GiB, " + state.FileSystem
-                    + (state.Encrypt ? ", encrypted" : ", not encrypted")),
-                Row("Device profile", state.DeviceProfile ?? "None"),
+                Row(L.T("Row_Distribution"), state.Distribution),
+                Row(L.T("Row_Mirror"), L.T("Mirror_" + state.Mirror)),
+                Row(L.T("Row_Desktop"), L.T("Desktop_" + state.Desktop)),
+                Row(L.T("Row_User"), state.UserName),
+                Row(L.T("Row_ComputerName"), state.ComputerName),
+                Row(L.T("Row_Region"), L.F("Review_Region",
+                    L.T("Lang_" + state.Language), state.TimeZone, L.T("Kbd_" + state.Keyboard))),
+                Row(L.T("Row_LinuxSize"), L.F("Review_Size", state.LinuxSizeGib, state.FileSystem,
+                    L.T(state.Encrypt ? "Review_Encrypted" : "Review_NotEncrypted"))),
+                Row(L.T("Row_Profile"), state.DeviceProfile ?? L.T("Review_None")),
             };
 
             ChangeList.ItemsSource = DescribeChanges(state)
@@ -42,7 +44,7 @@ namespace LinuxDeploy.App.Views
 
         public string Leave(WizardState state)
         {
-            return BackupCheck.IsChecked == true ? null : "Confirm that you have a backup first.";
+            return BackupCheck.IsChecked == true ? null : L.T("Review_Error_Backup");
         }
 
         private static IEnumerable<string> DescribeChanges(WizardState state)
@@ -53,15 +55,13 @@ namespace LinuxDeploy.App.Views
 
             if (state.Report.FastStartup == TriState.Yes)
             {
-                yield return "Turn off Windows Fast Startup.";
+                yield return L.T("Change_FastStartup");
             }
 
-            yield return "Shrink the Windows volume from " + Format(before) + " GiB to " + Format(after) + " GiB.";
-            yield return boot > 0
-                ? "Create a " + boot + " GiB Linux boot partition and a temporary installer partition in the freed space."
-                : "Create a temporary installer partition in the freed space.";
-            yield return "Add a one-time boot entry for the installer.";
-            yield return "Restart. The installer runs without questions and sets up a boot menu with Linux and Windows.";
+            yield return L.F("Change_Shrink", Format(before), Format(after));
+            yield return boot > 0 ? L.F("Change_Partitions_Boot", boot) : L.T("Change_Partitions");
+            yield return L.T("Change_BootEntry");
+            yield return L.T("Change_Restart");
         }
 
         private static KeyValuePair<string, string> Row(string key, string value)

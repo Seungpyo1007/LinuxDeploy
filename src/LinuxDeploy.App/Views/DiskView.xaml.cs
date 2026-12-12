@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using LinuxDeploy.App.Localization;
 using LinuxDeploy.App.Wizard;
 
 namespace LinuxDeploy.App.Views
@@ -27,9 +28,9 @@ namespace LinuxDeploy.App.Views
             InitializeComponent();
         }
 
-        public string Title => "Make room for Linux";
+        public string Title => L.T("Disk_Title");
 
-        public string Subtitle => "Windows is only made smaller. No existing partition is deleted or formatted.";
+        public string Subtitle => L.T("Disk_Subtitle");
 
         public void Enter(WizardState state)
         {
@@ -48,13 +49,13 @@ namespace LinuxDeploy.App.Views
                 SizeSlider.Value = Math.Min(DefaultLinuxGib, maximum);
             }
 
-            NowWindowsText.Text = "Windows · " + Format(_windowsGib) + " GiB, " + Format(_freeGib) + " free";
-            MinimumText.Text = WizardState.MinimumLinuxGib + " GiB minimum";
-            MaximumText.Text = maximum + " GiB maximum";
+            NowWindowsText.Text = L.F("Disk_Windows_Now", Format(_windowsGib), Format(_freeGib));
+            MinimumText.Text = L.F("Disk_Min", WizardState.MinimumLinuxGib);
+            MaximumText.Text = L.F("Disk_Max", maximum);
 
             string esp = (state.Report.EspSizeBytes / Mebibyte).ToString("0", CultureInfo.InvariantCulture);
-            LegendText.Text = "Grey: EFI system partition (" + esp + " MiB) and other small partitions, unchanged."
-                + (_bootGib > 0 ? " Dark grey: new " + _bootGib + " GiB Linux boot partition." : string.Empty);
+            LegendText.Text = L.F("Disk_Legend", esp)
+                + (_bootGib > 0 ? " " + L.F("Disk_Legend_Boot", _bootGib) : string.Empty);
 
             UpdateLayoutPreview();
         }
@@ -64,8 +65,7 @@ namespace LinuxDeploy.App.Views
             int size = (int)SizeSlider.Value;
             if (_freeGib - _bootGib - size < WizardState.WindowsReserveGib)
             {
-                return "There is not enough free space to keep " + WizardState.WindowsReserveGib
-                    + " GiB free for Windows.";
+                return L.F("Disk_Error_Space", WizardState.WindowsReserveGib);
             }
 
             state.LinuxSizeGib = size;
@@ -95,9 +95,9 @@ namespace LinuxDeploy.App.Views
             AfterLinuxColumn.Width = new GridLength(linuxShare, GridUnitType.Star);
 
             SizeText.Text = size + " GiB";
-            AfterLinuxText.Text = "Linux · " + size + " GiB";
-            AfterWindowsText.Text = "Windows · " + Format(_windowsGib - _bootGib - size) + " GiB";
-            WindowsFreeText.Text = "Windows keeps " + Format(_freeGib - _bootGib - size) + " GiB free";
+            AfterLinuxText.Text = L.F("Disk_Linux", size);
+            AfterWindowsText.Text = L.F("Disk_Windows_After", Format(_windowsGib - _bootGib - size));
+            WindowsFreeText.Text = L.F("Disk_WindowsFree", Format(_freeGib - _bootGib - size));
         }
 
         private static string Format(double gibibytes)

@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using LinuxDeploy.App.Localization;
 using LinuxDeploy.App.Wizard;
 
 namespace LinuxDeploy.App.Views
@@ -10,19 +11,19 @@ namespace LinuxDeploy.App.Views
             InitializeComponent();
         }
 
-        public string Title => "Choose a distribution";
+        public string Title => L.T("Dist_Title");
 
-        public string Subtitle =>
-            "The official installer image is downloaded and verified before anything is changed.";
+        public string Subtitle => L.T("Dist_Subtitle");
 
         public void Enter(WizardState state)
         {
+            L.Refresh(MirrorBox);
         }
 
         public string Leave(WizardState state)
         {
             state.Distribution = "Arch Linux";
-            state.Mirror = (string)((ComboBoxItem)MirrorBox.SelectedItem).Content;
+            state.Mirror = L.SelectedId(MirrorBox);
             return null;
         }
     }

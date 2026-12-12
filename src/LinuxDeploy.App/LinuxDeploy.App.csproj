@@ -105,6 +105,9 @@
     <Compile Include="Wizard\Motion.cs" />
     <Compile Include="Wizard\WizardState.cs" />
     <Compile Include="Interop\NativeCore.cs" />
+    <Compile Include="Localization\L.cs" />
+    <Compile Include="Localization\Localizer.cs" />
+    <Compile Include="Localization\TExtension.cs" />
     <Compile Include="Preflight\PreflightCheck.cs" />
     <Compile Include="Preflight\PreflightEvaluator.cs" />
     <Compile Include="Preflight\PreflightReportFormatter.cs" />
@@ -113,6 +116,15 @@
   <ItemGroup>
     <None Include="app.manifest" />
     <Resource Include="Assets\LinuxDeploy.ico" />
+    <EmbeddedResource Include="Localization\Strings\en.txt">
+      <LogicalName>LinuxDeploy.App.Localization.Strings.en.txt</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Localization\Strings\ko.txt">
+      <LogicalName>LinuxDeploy.App.Localization.Strings.ko.txt</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Localization\Strings\ja.txt">
+      <LogicalName>LinuxDeploy.App.Localization.Strings.ja.txt</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

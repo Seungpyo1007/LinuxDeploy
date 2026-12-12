@@ -4,6 +4,8 @@
 // types only, no exceptions crossing the boundary.
 #pragma once
 
+#include <stdint.h>
+
 #ifdef LINUXDEPLOY_CORE_EXPORTS
 #define LD_API __declspec(dllexport)
 #else
@@ -13,6 +15,20 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+// Result of a core operation.
+typedef enum ld_status {
+    LD_OK = 0,
+    LD_ERROR_INVALID_ARGUMENT = 1,
+    LD_ERROR_INTERNAL = 2,
+} ld_status;
+
+// A yes/no answer that may be impossible to determine.
+typedef enum ld_tristate {
+    LD_UNKNOWN = 0,
+    LD_NO = 1,
+    LD_YES = 2,
+} ld_tristate;
 
 // Firmware interface the running system was booted with.
 typedef enum ld_firmware_type {

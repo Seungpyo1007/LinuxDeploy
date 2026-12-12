@@ -67,7 +67,7 @@ All checks are read-only and run without elevation.
 | PRE-3 | Must detect Secure Boot state | Blocked if enabled, warning if unknown |
 | PRE-4 | Must detect BitLocker state of the Windows volume | Warning if on or suspended, blocked while converting |
 | PRE-5 | Must detect Fast Startup | Warning; turned off during install |
-| PRE-6 | Must require 40 GiB free on the Windows volume | Blocked |
+| PRE-6 | Must require 51 GiB free on the Windows volume: the smallest Linux size, its boot partition and the space Windows keeps (DSK-2) | Blocked |
 | PRE-7 | Must report the EFI system partition size | Warning under 300 MiB |
 | PRE-8 | Must detect power source and battery level | Warning on battery, blocked under 30% |
 | PRE-9 | Must offer "Check again" without restarting the program | n/a |

@@ -1,0 +1,280 @@
+<UserControl x:Class="LinuxDeploy.App.Views.OnboardingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:LinuxDeploy.App.Localization"
+             KeyboardNavigation.TabNavigation="Cycle" Focusable="False">
+  <UserControl.Resources>
+    <Style x:Key="PageTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="34" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="PageText" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="LineHeight" Value="25" />
+      <Setter Property="Margin" Value="0,12,0,0" />
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="ArtCard" TargetType="Border">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="28,24" />
+      <Setter Property="Margin" Value="0,0,0,32" />
+    </Style>
+    <Style x:Key="ArtLabel" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+    </Style>
+    <Style x:Key="StepNumber" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Resources>
+
+  <Grid Background="#F4F7FB" ClipToBounds="True">
+    <!-- Soft colour fields that drift slowly behind the content. -->
+    <Canvas IsHitTestVisible="False">
+      <Ellipse x:Name="BlobBlue" Width="680" Height="680" Canvas.Left="-200" Canvas.Top="-260">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#C0A9D4FA" Offset="0" />
+            <GradientStop Color="#00A9D4FA" Offset="1" />
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse x:Name="BlobPeach" Width="620" Height="620" Canvas.Right="-220" Canvas.Bottom="-280">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#A0FFD7A8" Offset="0" />
+            <GradientStop Color="#00FFD7A8" Offset="1" />
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse x:Name="BlobViolet" Width="460" Height="460" Canvas.Right="40" Canvas.Top="-200">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#70CFC8FF" Offset="0" />
+            <GradientStop Color="#00CFC8FF" Offset="1" />
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+    </Canvas>
+
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="64" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="96" />
+      </Grid.RowDefinitions>
+
+      <DockPanel Grid.Row="0" Margin="40,0">
+        <Button x:Name="IntroSkipButton" DockPanel.Dock="Right" Style="{StaticResource LinkButton}"
+                Content="{l:T Intro_Skip}" VerticalAlignment="Center" Click="OnSkip" />
+        <TextBlock Text="LinuxDeploy" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </DockPanel>
+
+      <Grid Grid.Row="1" Margin="40,0">
+        <!-- Welcome: language -->
+        <StackPanel x:Name="Page0" MaxWidth="640" VerticalAlignment="Center" Visibility="Collapsed">
+          <Grid Width="128" Height="128" Margin="0,0,0,28">
+            <Grid>
+              <Grid.RenderTransform>
+                <TranslateTransform x:Name="PenguinBob" />
+              </Grid.RenderTransform>
+              <Control x:Name="PenguinMark" Template="{StaticResource PenguinArt}" Focusable="False" />
+            </Grid>
+          </Grid>
+          <TextBlock Style="{StaticResource PageTitle}" FontSize="40" Text="{l:T Welcome_Title}" />
+          <TextBlock Style="{StaticResource PageText}" Text="{l:T Welcome_Sub}" />
+          <StackPanel x:Name="LanguagePanel" Orientation="Horizontal" HorizontalAlignment="Center"
+                      Margin="0,32,0,0">
+            <RadioButton Style="{StaticResource ChoiceChip}" GroupName="IntroLanguage" Tag="en"
+                         Content="English" Checked="OnLanguageChecked" />
+            <RadioButton Style="{StaticResource ChoiceChip}" GroupName="IntroLanguage" Tag="ko"
+                         Content="한국어" Checked="OnLanguageChecked" />
+            <RadioButton Style="{StaticResource ChoiceChip}" GroupName="IntroLanguage" Tag="ja"
+                         Content="日本語" Checked="OnLanguageChecked" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Two systems on one PC -->
+        <StackPanel x:Name="Page1" MaxWidth="640" VerticalAlignment="Center" Visibility="Collapsed">
+          <Border Style="{StaticResource ArtCard}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource ArtLabel}" Text="{l:T Intro1_Label}" Margin="0,0,0,14" />
+              <UniformGrid Columns="2" Margin="-7,0">
+                <Grid Margin="7,0">
+                  <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="12" />
+                  <Border x:Name="RingLinux" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2"
+                          CornerRadius="12" />
+                  <DockPanel Margin="18">
+                    <Control DockPanel.Dock="Left" Width="52" Height="52" Margin="0,0,14,0"
+                             Template="{StaticResource PenguinArt}" Focusable="False" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="Linux" FontSize="17" FontWeight="SemiBold" />
+                      <TextBlock Text="{l:T Intro1_Linux}" FontSize="13" TextWrapping="Wrap"
+                                 Foreground="{StaticResource MutedBrush}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Grid>
+                <Grid Margin="7,0">
+                  <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="12" />
+                  <Border x:Name="RingWindows" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2"
+                          CornerRadius="12" Opacity="0" />
+                  <DockPanel Margin="18">
+                    <Border DockPanel.Dock="Left" Width="52" Height="52" Margin="0,0,14,0" CornerRadius="11"
+                            Background="#9DB8F2" Padding="12">
+                      <UniformGrid Rows="2" Columns="2">
+                        <Rectangle Fill="White" Margin="0,0,2,2" />
+                        <Rectangle Fill="White" Margin="2,0,0,2" />
+                        <Rectangle Fill="White" Margin="0,2,2,0" />
+                        <Rectangle Fill="White" Margin="2,2,0,0" />
+                      </UniformGrid>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="Windows" FontSize="17" FontWeight="SemiBold" />
+                      <TextBlock Text="{l:T Intro1_Windows}" FontSize="13" TextWrapping="Wrap"
+                                 Foreground="{StaticResource MutedBrush}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Grid>
+              </UniformGrid>
+            </StackPanel>
+          </Border>
+          <TextBlock Style="{StaticResource PageTitle}" Text="{l:T Intro1_Title}" />
+          <TextBlock Style="{StaticResource PageText}" Text="{l:T Intro1_Text}" />
+        </StackPanel>
+
+        <!-- Windows and your files stay -->
+        <StackPanel x:Name="Page2" MaxWidth="640" VerticalAlignment="Center" Visibility="Collapsed">
+          <Border Style="{StaticResource ArtCard}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource ArtLabel}" Text="{l:T Intro2_Now}" Margin="0,0,0,8" />
+              <Border Height="48" CornerRadius="8" Background="#9DB8F2" Padding="16,0">
+                <TextBlock Text="{l:T Intro2_Windows}" FontSize="13.5" FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+              </Border>
+              <TextBlock Style="{StaticResource ArtLabel}" Text="{l:T Intro2_After}" Margin="0,18,0,8" />
+              <Grid Height="48">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="7*" />
+                  <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.ColumnSpan="2" CornerRadius="8" Background="#9DB8F2" Padding="16,0">
+                  <TextBlock Text="{l:T Intro2_Windows}" FontSize="13.5" FontWeight="SemiBold"
+                             VerticalAlignment="Center" />
+                </Border>
+                <!-- Grows from the right edge to show the space Linux takes. -->
+                <Border Grid.Column="1" CornerRadius="0,8,8,0" Background="{StaticResource InkBrush}"
+                        RenderTransformOrigin="1,0.5">
+                  <Border.RenderTransform>
+                    <ScaleTransform x:Name="LinuxGrow" />
+                  </Border.RenderTransform>
+                </Border>
+                <TextBlock x:Name="LinuxLabel" Grid.Column="1" Text="Linux" Foreground="White" FontSize="13.5"
+                           FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0" />
+              </Grid>
+            </StackPanel>
+          </Border>
+          <TextBlock Style="{StaticResource PageTitle}" Text="{l:T Intro2_Title}" />
+          <TextBlock Style="{StaticResource PageText}" Text="{l:T Intro2_Text}" />
+        </StackPanel>
+
+        <!-- You can always go back -->
+        <StackPanel x:Name="Page3" MaxWidth="640" VerticalAlignment="Center" Visibility="Collapsed">
+          <Border Style="{StaticResource ArtCard}">
+            <StackPanel>
+              <DockPanel x:Name="StepRow1" Margin="0,0,0,14">
+                <Grid DockPanel.Dock="Left" Width="30" Height="30" Margin="0,0,14,0" VerticalAlignment="Top">
+                  <Ellipse Fill="{StaticResource AccentBrush}" />
+                  <TextBlock Style="{StaticResource StepNumber}" Text="1" />
+                </Grid>
+                <StackPanel>
+                  <TextBlock Text="{l:T Intro3_Step1}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{l:T Intro3_Step1_Detail}" FontSize="13" TextWrapping="Wrap"
+                             Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+              </DockPanel>
+              <DockPanel x:Name="StepRow2" Margin="0,0,0,14">
+                <Grid DockPanel.Dock="Left" Width="30" Height="30" Margin="0,0,14,0" VerticalAlignment="Top">
+                  <Ellipse Fill="{StaticResource AccentBrush}" />
+                  <TextBlock Style="{StaticResource StepNumber}" Text="2" />
+                </Grid>
+                <StackPanel>
+                  <TextBlock Text="{l:T Intro3_Step2}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{l:T Intro3_Step2_Detail}" FontSize="13" TextWrapping="Wrap"
+                             Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+              </DockPanel>
+              <DockPanel x:Name="StepRow3" Margin="0,0,0,16">
+                <Grid DockPanel.Dock="Left" Width="30" Height="30" Margin="0,0,14,0" VerticalAlignment="Top">
+                  <Ellipse Fill="{StaticResource AccentBrush}" />
+                  <TextBlock Style="{StaticResource StepNumber}" Text="3" />
+                </Grid>
+                <StackPanel>
+                  <TextBlock Text="{l:T Intro3_Step3}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{l:T Intro3_Step3_Detail}" FontSize="13" TextWrapping="Wrap"
+                             Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+              </DockPanel>
+              <Border x:Name="StepNotice" Background="#EAF2FB" CornerRadius="8" Padding="14,12">
+                <TextBlock Text="{l:T Intro3_Notice}" FontSize="13" TextWrapping="Wrap" />
+              </Border>
+            </StackPanel>
+          </Border>
+          <TextBlock Style="{StaticResource PageTitle}" Text="{l:T Intro3_Title}" />
+          <TextBlock Style="{StaticResource PageText}" Text="{l:T Intro3_Text}" />
+        </StackPanel>
+
+        <!-- Simple or advanced -->
+        <StackPanel x:Name="Page4" MaxWidth="640" VerticalAlignment="Center" Visibility="Collapsed">
+          <TextBlock Style="{StaticResource PageTitle}" Text="{l:T Mode_Title}" />
+          <TextBlock Style="{StaticResource PageText}" Text="{l:T Mode_Sub}" />
+          <UniformGrid Columns="2" Margin="-7,32,-7,0">
+            <RadioButton x:Name="ModeSimple" Style="{StaticResource ChoiceCard}" GroupName="IntroMode"
+                         Margin="7,0" IsChecked="True">
+              <StackPanel>
+                <DockPanel>
+                  <Border DockPanel.Dock="Right" Background="{StaticResource AccentBrush}" CornerRadius="4"
+                          Padding="8,3" VerticalAlignment="Center">
+                    <TextBlock Text="{l:T Mode_Recommended}" FontSize="12" FontWeight="SemiBold"
+                               Foreground="White" />
+                  </Border>
+                  <TextBlock Text="{l:T Mode_Simple}" FontSize="18" FontWeight="SemiBold" />
+                </DockPanel>
+                <TextBlock Text="{l:T Mode_Simple_Desc}" FontSize="13.5" LineHeight="21" TextWrapping="Wrap"
+                           Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" />
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="ModeAdvanced" Style="{StaticResource ChoiceCard}" GroupName="IntroMode"
+                         Margin="7,0">
+              <StackPanel>
+                <TextBlock Text="{l:T Mode_Advanced}" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock Text="{l:T Mode_Advanced_Desc}" FontSize="13.5" LineHeight="21" TextWrapping="Wrap"
+                           Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" />
+              </StackPanel>
+            </RadioButton>
+          </UniformGrid>
+        </StackPanel>
+      </Grid>
+
+      <Grid Grid.Row="2" MaxWidth="640" Margin="40,0">
+        <Button x:Name="IntroBackButton" Style="{StaticResource SecondaryButton}" Content="{l:T Button_Back}"
+                HorizontalAlignment="Left" VerticalAlignment="Center" Click="OnBack" />
+        <StackPanel x:Name="Dots" Orientation="Horizontal" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" />
+        <Button x:Name="IntroNextButton" Style="{StaticResource PrimaryButton}" Padding="32,0"
+                HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnNext" />
+      </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

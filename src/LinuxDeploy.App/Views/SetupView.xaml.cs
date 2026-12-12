@@ -35,6 +35,12 @@ namespace LinuxDeploy.App.Views
                 Prefill();
             }
 
+            // Simple mode keeps the region, desktop and device profile at
+            // their recommended values and does not ask about them.
+            Visibility optional = state.SimpleMode ? Visibility.Collapsed : Visibility.Visible;
+            RegionCard.Visibility = optional;
+            DesktopCard.Visibility = optional;
+
             L.Refresh(LanguageBox);
             L.Refresh(KeyboardBox);
             if (_profile != null)

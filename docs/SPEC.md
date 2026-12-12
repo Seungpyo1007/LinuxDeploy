@@ -66,8 +66,8 @@ Shown before step 1 on every start.
 | ONB-2 | Must offer English, Korean and Japanese, and switch immediately without a restart |
 | ONB-3 | Must keep a language switcher reachable from every screen |
 | ONB-4 | Must show a three-part introduction: what the program does, that Windows and personal files stay, and that a failed install returns to Windows |
-| ONB-5 | Must let the user skip the introduction and open it again later |
-| ONB-6 | Must offer two modes: Simple, which asks only for account details and uses recommended values, and Advanced, which shows every step |
+| ONB-5 | Must let the user skip the introduction and open it again later with the "?" button; skipping still stops at the mode choice |
+| ONB-6 | Must offer two modes on the last introduction page: Simple, which asks only for account details and the Linux size and uses recommended values, and Advanced, which shows every step and option |
 | ONB-7 | Simple mode must still show the review step with every change before installing |
 
 ### Plain language
@@ -246,7 +246,9 @@ Animation supports orientation and never delays input.
 | MOT-2 | First screen and list items rise 10 to 12 px while fading in; list items start 50 ms apart |
 | MOT-3 | Buttons cross-fade to their hover colour in 120 ms and shrink to 97% while pressed |
 | MOT-4 | Validation messages fade in over 150 ms |
-| MOT-5 | All movement uses ease-out; nothing loops or bounces |
+| MOT-5 | In the wizard all movement uses ease-out; nothing loops or bounces |
+| MOT-7 | The introduction is livelier: page parts enter 70 ms apart, the mark pops in and sways, illustrations act out their message, and soft colour fields drift in the background |
+| MOT-8 | Repeating animations run only while the introduction is visible |
 | MOT-6 | When animations are turned off in Windows, every element appears at once |
 
 ## 15. Command line

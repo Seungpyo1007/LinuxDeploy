@@ -14,6 +14,12 @@ namespace LinuxDeploy.App.Wizard
 
         public const int LinuxBootGib = 1;
 
+        /// <summary>
+        /// True when only the essential questions are asked and everything
+        /// else keeps its recommended value.
+        /// </summary>
+        public bool SimpleMode { get; set; } = true;
+
         public PreflightReport Report { get; set; }
 
         public IReadOnlyList<PreflightCheck> Checks { get; set; }

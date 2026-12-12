@@ -34,6 +34,7 @@ namespace LinuxDeploy.App.Views
 
         public void Enter(WizardState state)
         {
+            OptionsCard.Visibility = state.SimpleMode ? Visibility.Collapsed : Visibility.Visible;
             _windowsGib = state.Report.SystemVolumeTotalBytes / Gibibyte;
             _freeGib = state.Report.SystemVolumeFreeBytes / Gibibyte;
             _bootGib = state.NeedsLinuxBootPartition ? WizardState.LinuxBootGib : 0;

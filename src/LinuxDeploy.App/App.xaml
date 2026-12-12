@@ -164,5 +164,104 @@
         </Setter.Value>
       </Setter>
     </Style>
+
+    <!-- The application mark, drawn on a 256 unit grid like tools/make-icon.ps1. -->
+    <ControlTemplate x:Key="PenguinArt" TargetType="Control">
+      <Viewbox>
+        <Canvas Width="256" Height="256">
+          <Rectangle Canvas.Left="8" Canvas.Top="8" Width="240" Height="240" RadiusX="56" RadiusY="56"
+                     Fill="#A9D4FA" />
+          <Ellipse Canvas.Left="76" Canvas.Top="204" Width="46" Height="24" Fill="#F59E0B" />
+          <Ellipse Canvas.Left="134" Canvas.Top="204" Width="46" Height="24" Fill="#F59E0B" />
+          <Ellipse Canvas.Left="46" Canvas.Top="108" Width="32" Height="84" Fill="#1B1B1B" />
+          <Ellipse Canvas.Left="178" Canvas.Top="108" Width="32" Height="84" Fill="#1B1B1B" />
+          <Ellipse Canvas.Left="64" Canvas.Top="40" Width="128" Height="180" Fill="#1B1B1B" />
+          <Ellipse Canvas.Left="88" Canvas.Top="118" Width="80" Height="98" Fill="White" />
+          <Ellipse Canvas.Left="98" Canvas.Top="70" Width="27" Height="34" Fill="White" />
+          <Ellipse Canvas.Left="131" Canvas.Top="70" Width="27" Height="34" Fill="White" />
+          <Ellipse Canvas.Left="109" Canvas.Top="84" Width="11" Height="13" Fill="#1B1B1B" />
+          <Ellipse Canvas.Left="136" Canvas.Top="84" Width="11" Height="13" Fill="#1B1B1B" />
+          <Polygon Points="110,104 146,104 128,128" Fill="#F59E0B" />
+        </Canvas>
+      </Viewbox>
+    </ControlTemplate>
+
+    <!-- One of a few choices shown side by side, as a pill. -->
+    <Style x:Key="ChoiceChip" TargetType="RadioButton">
+      <Setter Property="Height" Value="40" />
+      <Setter Property="MinWidth" Value="96" />
+      <Setter Property="Margin" Value="5,0" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Grid>
+              <Border x:Name="Chrome" Background="White" BorderBrush="{StaticResource FieldBorderBrush}"
+                      BorderThickness="1" CornerRadius="20" />
+              <Border x:Name="Ring" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2"
+                      CornerRadius="20" Opacity="0" />
+              <ContentPresenter Margin="20,0" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="#EEF5FC" />
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- One of a few choices that needs a description, as a card. -->
+    <Style x:Key="ChoiceCard" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Grid>
+              <Border x:Name="Chrome" Background="White" BorderBrush="{StaticResource LineBrush}"
+                      BorderThickness="1" CornerRadius="12" />
+              <Border x:Name="Ring" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2"
+                      CornerRadius="12" Opacity="0" />
+              <ContentPresenter Margin="20,18" />
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="#F7FAFE" />
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Ring" Property="Opacity" Value="1" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="LinkButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="Transparent" Padding="6,8">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Application.Resources>
 </Application>

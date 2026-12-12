@@ -59,7 +59,7 @@
       </StackPanel>
     </Border>
 
-    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+    <Border x:Name="OptionsCard" Style="{StaticResource Card}" Margin="0,12,0,0">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />

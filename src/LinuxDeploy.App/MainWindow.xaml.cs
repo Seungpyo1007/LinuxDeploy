@@ -12,7 +12,7 @@ namespace LinuxDeploy.App
 {
     public partial class MainWindow : Window
     {
-        private static readonly string[] StepLabelKeys =
+        private static readonly string[] AllStepLabelKeys =
         {
             "Step_Check", "Step_Distribution", "Step_Setup", "Step_Disk", "Step_Review", "Step_Install",
         };
@@ -23,14 +23,18 @@ namespace LinuxDeploy.App
         private static readonly Brush StepLineBrush = new SolidColorBrush(Color.FromRgb(0xD6, 0xD6, 0xD6));
 
         private readonly WizardState _state = new WizardState();
-        private readonly IWizardStep[] _steps;
+        private readonly IWizardStep[] _allSteps;
+
+        // The steps of the current mode and their labels.
+        private IWizardStep[] _steps;
+        private string[] _stepLabelKeys;
         private int _index;
 
         public MainWindow()
         {
             InitializeComponent();
 
-            _steps = new IWizardStep[]
+            _allSteps = new IWizardStep[]
             {
                 new SystemCheckView(),
                 new DistributionView(),
@@ -40,7 +44,7 @@ namespace LinuxDeploy.App
                 new InstallView(),
             };
 
-            foreach (IWizardStep step in _steps)
+            foreach (IWizardStep step in _allSteps)
             {
                 if (step is IDynamicHeader dynamic)
                 {
@@ -53,8 +57,41 @@ namespace LinuxDeploy.App
                 .First(option => option.Code == Localizer.Instance.Language);
             LanguageBox.SelectionChanged += OnLanguageSelected;
             Localizer.Instance.LanguageChanged += OnLanguageChanged;
+            Onboarding.Finished += OnOnboardingFinished;
 
+            ApplyMode();
             Show(0);
+            Onboarding.Open(_state.SimpleMode);
+        }
+
+        // Simple mode leaves out the steps that only offer optional choices.
+        private void ApplyMode()
+        {
+            var keep = Enumerable.Range(0, _allSteps.Length)
+                .Where(i => !_state.SimpleMode || !(_allSteps[i] is DistributionView))
+                .ToArray();
+            _steps = keep.Select(i => _allSteps[i]).ToArray();
+            _stepLabelKeys = keep.Select(i => AllStepLabelKeys[i]).ToArray();
+        }
+
+        private void OnIntro(object sender, RoutedEventArgs e)
+        {
+            Onboarding.Open(_state.SimpleMode);
+        }
+
+        private void OnOnboardingFinished(object sender, EventArgs e)
+        {
+            if (_state.SimpleMode != Onboarding.SimpleMode)
+            {
+                _state.SimpleMode = Onboarding.SimpleMode;
+                ApplyMode();
+                Show(0);
+            }
+            else
+            {
+                // Plays the step's entrance again as the introduction fades away.
+                Show(_index);
+            }
         }
 
         private void OnBack(object sender, RoutedEventArgs e)
@@ -95,6 +132,8 @@ namespace LinuxDeploy.App
         // code is produced again by showing the current step once more.
         private void OnLanguageChanged(object sender, EventArgs e)
         {
+            LanguageBox.SelectedItem = Localizer.Languages
+                .First(option => option.Code == Localizer.Instance.Language);
             Show(_index);
         }
 
@@ -132,7 +171,7 @@ namespace LinuxDeploy.App
             Stepper.Children.Clear();
             Stepper.ColumnDefinitions.Clear();
 
-            for (int i = 0; i < StepLabelKeys.Length; i++)
+            for (int i = 0; i < _stepLabelKeys.Length; i++)
             {
                 if (i > 0)
                 {
@@ -151,7 +190,7 @@ namespace LinuxDeploy.App
                 Stepper.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var label = new TextBlock
                 {
-                    Text = L.T(StepLabelKeys[i]),
+                    Text = L.T(_stepLabelKeys[i]),
                     FontSize = 13,
                     VerticalAlignment = VerticalAlignment.Center,
                     FontWeight = i == active ? FontWeights.SemiBold : FontWeights.Normal,

@@ -19,7 +19,7 @@
           <TextBlock Text="{l:T Dist_Arch_Image}" FontSize="12.5" />
         </StackPanel>
       </Border>
-      <Border Style="{StaticResource Card}" Margin="6,0" Padding="17" Background="#EEF0F3">
+      <Border Style="{StaticResource Card}" Margin="6,0" Padding="17" Background="#99FFFFFF">
         <StackPanel>
           <DockPanel>
             <Border DockPanel.Dock="Right" BorderBrush="#8A93A0" BorderThickness="1" CornerRadius="4"
@@ -32,7 +32,7 @@
                      Text="{l:T Dist_Debian_Desc}" />
         </StackPanel>
       </Border>
-      <Border Style="{StaticResource Card}" Margin="6,0" Padding="17" Background="#EEF0F3">
+      <Border Style="{StaticResource Card}" Margin="6,0" Padding="17" Background="#99FFFFFF">
         <StackPanel>
           <DockPanel>
             <Border DockPanel.Dock="Right" BorderBrush="#8A93A0" BorderThickness="1" CornerRadius="4"

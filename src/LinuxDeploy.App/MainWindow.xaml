@@ -20,6 +20,35 @@
       <RowDefinition Height="80" />
     </Grid.RowDefinitions>
 
+    <!-- The same soft colour fields as the introduction, at rest, so the
+         wizard looks like a continuation of it. -->
+    <Canvas Grid.RowSpan="4" IsHitTestVisible="False" ClipToBounds="True">
+      <Ellipse Width="680" Height="680" Canvas.Left="-200" Canvas.Top="-260">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#C0A9D4FA" Offset="0" />
+            <GradientStop Color="#00A9D4FA" Offset="1" />
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse Width="620" Height="620" Canvas.Right="-220" Canvas.Bottom="-280">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#A0FFD7A8" Offset="0" />
+            <GradientStop Color="#00FFD7A8" Offset="1" />
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse Width="460" Height="460" Canvas.Right="40" Canvas.Top="-200">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#70CFC8FF" Offset="0" />
+            <GradientStop Color="#00CFC8FF" Offset="1" />
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+    </Canvas>
+
     <!-- Step indicator: labels joined by lines, filled in by code. -->
     <DockPanel Grid.Row="0" Margin="40,0">
       <TextBlock DockPanel.Dock="Left" Text="LinuxDeploy" FontSize="15" FontWeight="SemiBold"

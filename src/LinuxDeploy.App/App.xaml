@@ -244,6 +244,37 @@
       </Setter>
     </Style>
 
+    <!-- A text link that opens and closes more detail below it. -->
+    <Style x:Key="LinkToggle" TargetType="ToggleButton">
+      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <StackPanel Orientation="Horizontal" Background="Transparent">
+              <ContentPresenter VerticalAlignment="Center" />
+              <Path x:Name="Arrow" Data="M0,0 L4,4 L8,0" Stroke="{TemplateBinding Foreground}"
+                    StrokeThickness="1.5" Margin="6,2,0,0" VerticalAlignment="Center"
+                    RenderTransformOrigin="0.5,0.5" />
+            </StackPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Arrow" Property="RenderTransform">
+                  <Setter.Value>
+                    <RotateTransform Angle="180" />
+                  </Setter.Value>
+                </Setter>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style x:Key="LinkButton" TargetType="Button">
       <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
       <Setter Property="FontSize" Value="14" />

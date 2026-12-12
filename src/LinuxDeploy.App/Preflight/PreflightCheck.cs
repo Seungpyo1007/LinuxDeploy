@@ -17,25 +17,37 @@ namespace LinuxDeploy.App.Preflight
     /// <summary>One evaluated preflight requirement.</summary>
     public sealed class PreflightCheck
     {
-        public PreflightCheck(string name, CheckStatus status, string detail, bool handledAutomatically = false)
+        public PreflightCheck(string name, string term, CheckStatus status, string detail,
+            string help = null, bool handledAutomatically = false)
         {
             Name = name;
+            Term = term;
             Status = status;
             Detail = detail;
+            Help = help;
             HandledAutomatically = handledAutomatically;
         }
 
+        /// <summary>What is checked, in everyday words.</summary>
         public string Name { get; }
+
+        /// <summary>The technical name of what is checked.</summary>
+        public string Term { get; }
 
         public CheckStatus Status { get; }
 
         public string Detail { get; }
+
+        /// <summary>Steps the user can follow to resolve the check, or null.</summary>
+        public string Help { get; }
 
         /// <summary>
         /// True for a warning the installer takes care of itself, as opposed
         /// to one the user has to act on.
         /// </summary>
         public bool HandledAutomatically { get; }
+
+        public string TermLine => L.F("Check_Term", Term);
 
         /// <summary>Who has to do something about this check.</summary>
         public string Responsibility

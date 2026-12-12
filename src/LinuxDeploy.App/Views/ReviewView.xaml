@@ -47,6 +47,27 @@
       </Border>
     </Grid>
 
+    <!-- A small picture of the boot menu the installation leaves behind. -->
+    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+      <DockPanel>
+        <Border DockPanel.Dock="Left" Width="220" Background="{StaticResource InkBrush}" CornerRadius="8"
+                Padding="12" Margin="0,0,18,0" VerticalAlignment="Center">
+          <StackPanel>
+            <Border Background="White" CornerRadius="4" Padding="10,5">
+              <TextBlock x:Name="BootLinuxText" FontSize="12.5" FontWeight="SemiBold"
+                         Foreground="{StaticResource InkBrush}" />
+            </Border>
+            <TextBlock Text="Windows" FontSize="12.5" Foreground="#C8C8C8" Margin="10,7,0,2" />
+          </StackPanel>
+        </Border>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="{l:T Review_Boot_Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Text="{l:T Review_Boot_Text}" Style="{StaticResource Hint}" TextWrapping="Wrap"
+                     Margin="0,4,0,0" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
     <Border Style="{StaticResource Notice}" Margin="0,12,0,0">
       <TextBlock FontSize="13" TextWrapping="Wrap"
                  Text="{l:T Review_Notice}" />

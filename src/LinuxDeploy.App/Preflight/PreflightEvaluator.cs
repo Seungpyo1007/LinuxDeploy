@@ -39,129 +39,143 @@ namespace LinuxDeploy.App.Preflight
 
         private static PreflightCheck EvaluateFirmware(PreflightReport report)
         {
-            string name = L.T("Pre_Firmware");
             switch (report.Firmware)
             {
                 case FirmwareType.Uefi:
-                    return new PreflightCheck(name, CheckStatus.Pass, L.T("Pre_Firmware_Pass"));
+                    return Pass("Firmware", L.T("Pre_Firmware_Pass"));
                 case FirmwareType.Bios:
-                    return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_Firmware_Bios"));
+                    return Blocked("Firmware", L.T("Pre_Firmware_Bios"), "Help_Legacy");
                 default:
-                    return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_Firmware_Unknown"));
+                    return Blocked("Firmware", L.T("Pre_Firmware_Unknown"));
             }
         }
 
         private static PreflightCheck EvaluateDiskStyle(PreflightReport report)
         {
-            string name = L.T("Pre_Disk");
             switch (report.SystemDiskStyle)
             {
                 case PartitionStyle.Gpt:
-                    return new PreflightCheck(name, CheckStatus.Pass, L.T("Pre_Disk_Pass"));
+                    return Pass("Disk", L.T("Pre_Disk_Pass"));
                 case PartitionStyle.Mbr:
-                    return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_Disk_Mbr"));
+                    return Blocked("Disk", L.T("Pre_Disk_Mbr"), "Help_Legacy");
                 default:
-                    return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_Disk_Unknown"));
+                    return Blocked("Disk", L.T("Pre_Disk_Unknown"));
             }
         }
 
         private static PreflightCheck EvaluateSecureBoot(PreflightReport report)
         {
-            string name = L.T("Pre_SecureBoot");
             switch (report.SecureBoot)
             {
                 case TriState.No:
-                    return new PreflightCheck(name, CheckStatus.Pass, L.T("Pre_SecureBoot_Pass"));
+                    return Pass("SecureBoot", L.T("Pre_SecureBoot_Pass"));
                 case TriState.Yes:
-                    return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_SecureBoot_On"));
+                    return Blocked("SecureBoot", L.T("Pre_SecureBoot_On"), "Help_SecureBoot");
                 default:
-                    return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_SecureBoot_Unknown"));
+                    return Warning("SecureBoot", L.T("Pre_SecureBoot_Unknown"), "Help_SecureBoot");
             }
         }
 
         private static PreflightCheck EvaluateBitLocker(PreflightReport report)
         {
-            string name = L.T("Pre_BitLocker");
             switch (report.BitLocker)
             {
                 case BitLockerState.Off:
-                    return new PreflightCheck(name, CheckStatus.Pass, L.T("Pre_BitLocker_Pass"));
+                    return Pass("BitLocker", L.T("Pre_BitLocker_Pass"));
                 case BitLockerState.On:
-                    return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_BitLocker_On"));
+                    return Warning("BitLocker", L.T("Pre_BitLocker_On"), "Help_BitLocker");
                 case BitLockerState.Suspended:
-                    return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_BitLocker_Suspended"));
+                    return Warning("BitLocker", L.T("Pre_BitLocker_Suspended"), "Help_BitLocker");
                 case BitLockerState.Converting:
-                    return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_BitLocker_Converting"));
+                    return Blocked("BitLocker", L.T("Pre_BitLocker_Converting"), "Help_BitLockerWait");
                 default:
-                    return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_BitLocker_Unknown"));
+                    return Warning("BitLocker", L.T("Pre_BitLocker_Unknown"), "Help_BitLocker");
             }
         }
 
         private static PreflightCheck EvaluateFastStartup(PreflightReport report)
         {
-            string name = L.T("Pre_FastStartup");
             switch (report.FastStartup)
             {
                 case TriState.No:
-                    return new PreflightCheck(name, CheckStatus.Pass, L.T("Pre_FastStartup_Pass"));
+                    return Pass("FastStartup", L.T("Pre_FastStartup_Pass"));
                 case TriState.Yes:
-                    return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_FastStartup_On"),
-                        handledAutomatically: true);
+                    return Warning("FastStartup", L.T("Pre_FastStartup_On"), handled: true);
                 default:
-                    return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_FastStartup_Unknown"));
+                    return Warning("FastStartup", L.T("Pre_FastStartup_Unknown"));
             }
         }
 
         private static PreflightCheck EvaluateFreeSpace(PreflightReport report)
         {
-            string name = L.T("Pre_Space");
             if (report.SystemVolumeTotalBytes == 0)
             {
-                return new PreflightCheck(name, CheckStatus.Blocked, L.T("Pre_Space_Unknown"));
+                return Blocked("Space", L.T("Pre_Space_Unknown"));
             }
 
             string free = FormatGibibytes(report.SystemVolumeFreeBytes);
             string required = FormatGibibytes(MinimumFreeBytes);
             return report.SystemVolumeFreeBytes < MinimumFreeBytes
-                ? new PreflightCheck(name, CheckStatus.Blocked, L.F("Pre_Space_Low", free, required))
-                : new PreflightCheck(name, CheckStatus.Pass, L.F("Pre_Space_Pass", free, required));
+                ? Blocked("Space", L.F("Pre_Space_Low", free, required), "Help_Space")
+                : Pass("Space", L.F("Pre_Space_Pass", free, required));
         }
 
         private static PreflightCheck EvaluateEsp(PreflightReport report)
         {
-            string name = L.T("Pre_Esp");
             if (report.EspSizeBytes == 0)
             {
-                return new PreflightCheck(name, CheckStatus.Warning, L.T("Pre_Esp_Missing"));
+                return Warning("Esp", L.T("Pre_Esp_Missing"));
             }
 
             string size = (report.EspSizeBytes / Mebibyte).ToString(CultureInfo.InvariantCulture);
             return report.EspSizeBytes < ComfortableEspBytes
-                ? new PreflightCheck(name, CheckStatus.Warning, L.F("Pre_Esp_Small", size),
-                    handledAutomatically: true)
-                : new PreflightCheck(name, CheckStatus.Pass, L.F("Pre_Esp_Pass", size));
+                ? Warning("Esp", L.F("Pre_Esp_Small", size), handled: true)
+                : Pass("Esp", L.F("Pre_Esp_Pass", size));
         }
 
         private static PreflightCheck EvaluatePower(PreflightReport report)
         {
-            string name = L.T("Pre_Power");
             if (report.OnAcPower == TriState.Yes)
             {
-                return new PreflightCheck(name, CheckStatus.Pass, L.T("Pre_Power_Pass"));
+                return Pass("Power", L.T("Pre_Power_Pass"));
             }
 
             if (report.BatteryPercent < 0)
             {
-                return new PreflightCheck(name, CheckStatus.Warning,
-                    L.T(report.OnAcPower == TriState.Unknown ? "Pre_Power_Unknown" : "Pre_Power_NoAc"));
+                return Warning("Power",
+                    L.T(report.OnAcPower == TriState.Unknown ? "Pre_Power_Unknown" : "Pre_Power_NoAc"),
+                    "Help_Power");
             }
 
             // A low battery does not block the wizard: the charge is checked
             // again right before the first change is made.
             return report.BatteryPercent < LowBatteryPercent
-                ? new PreflightCheck(name, CheckStatus.Warning,
-                    L.F("Pre_Power_Low", report.BatteryPercent, LowBatteryPercent))
-                : new PreflightCheck(name, CheckStatus.Warning, L.F("Pre_Power_Battery", report.BatteryPercent));
+                ? Warning("Power", L.F("Pre_Power_Low", report.BatteryPercent, LowBatteryPercent), "Help_Power")
+                : Warning("Power", L.F("Pre_Power_Battery", report.BatteryPercent), "Help_Power");
+        }
+
+        // The id selects the everyday name ("Pre_<id>") and the technical
+        // name ("Pre_<id>_Term") of a check.
+        private static PreflightCheck Pass(string id, string detail)
+        {
+            return Create(id, CheckStatus.Pass, detail, null, false);
+        }
+
+        private static PreflightCheck Warning(string id, string detail, string helpKey = null, bool handled = false)
+        {
+            return Create(id, CheckStatus.Warning, detail, helpKey, handled);
+        }
+
+        private static PreflightCheck Blocked(string id, string detail, string helpKey = null)
+        {
+            return Create(id, CheckStatus.Blocked, detail, helpKey, false);
+        }
+
+        private static PreflightCheck Create(string id, CheckStatus status, string detail, string helpKey,
+            bool handled)
+        {
+            return new PreflightCheck(L.T("Pre_" + id), L.T("Pre_" + id + "_Term"), status, detail,
+                helpKey == null ? null : L.T(helpKey), handled);
         }
 
         private static string FormatGibibytes(ulong bytes)

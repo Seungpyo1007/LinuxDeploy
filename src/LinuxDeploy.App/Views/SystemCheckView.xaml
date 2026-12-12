@@ -19,10 +19,24 @@
                   <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                   <TextBlock Text="{Binding Detail}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0"
                              Foreground="{StaticResource MutedBrush}" />
+                  <ToggleButton x:Name="More" Style="{StaticResource LinkToggle}" Content="{l:T Check_Details}"
+                                HorizontalAlignment="Left" Margin="0,4,0,0" />
+                  <StackPanel x:Name="MorePanel" Visibility="Collapsed" Margin="0,4,0,2">
+                    <TextBlock x:Name="HelpText" Text="{Binding Help}" FontSize="13" LineHeight="21"
+                               TextWrapping="Wrap" Margin="0,0,0,6" />
+                    <TextBlock Text="{Binding TermLine}" FontSize="12.5" TextWrapping="Wrap"
+                               Foreground="{StaticResource MutedBrush}" />
+                  </StackPanel>
                 </StackPanel>
               </DockPanel>
             </Border>
             <DataTemplate.Triggers>
+              <Trigger SourceName="More" Property="IsChecked" Value="True">
+                <Setter TargetName="MorePanel" Property="Visibility" Value="Visible" />
+              </Trigger>
+              <DataTrigger Binding="{Binding Help}" Value="{x:Null}">
+                <Setter TargetName="HelpText" Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
               <DataTrigger Binding="{Binding HandledAutomatically}" Value="True">
                 <Setter TargetName="Who" Property="FontWeight" Value="Normal" />
                 <Setter TargetName="Who" Property="Foreground" Value="{StaticResource MutedBrush}" />
@@ -48,8 +62,16 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <Border Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
-                    CornerRadius="16" Padding="14,6" Margin="0,0,8,8" ToolTip="{Binding Detail}"
+                    CornerRadius="16" Padding="14,6" Margin="0,0,8,8"
+                    ToolTipService.InitialShowDelay="200"
                     Loaded="OnPassedItemLoaded">
+              <Border.ToolTip>
+                <StackPanel MaxWidth="320">
+                  <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding TermLine}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                             Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+              </Border.ToolTip>
               <TextBlock Text="{Binding Name}" FontSize="13" />
             </Border>
           </DataTemplate>

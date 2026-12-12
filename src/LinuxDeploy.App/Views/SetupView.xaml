@@ -66,14 +66,32 @@
     <Border x:Name="DesktopCard" Style="{StaticResource Card}" Margin="0,12,0,0">
       <StackPanel>
         <TextBlock Text="{l:T Setup_Desktop}" Style="{StaticResource FieldLabel}" />
-        <StackPanel Orientation="Horizontal">
-          <RadioButton x:Name="DesktopPlasma" GroupName="Desktop" Content="{l:T Desktop_plasma}" IsChecked="True"
-                       Margin="0,4,24,4" VerticalContentAlignment="Center" />
-          <RadioButton x:Name="DesktopGnome" GroupName="Desktop" Content="{l:T Desktop_gnome}"
-                       Margin="0,4,24,4" VerticalContentAlignment="Center" />
-          <RadioButton x:Name="DesktopNone" GroupName="Desktop" Content="{l:T Desktop_none}"
-                       Margin="0,4,24,4" VerticalContentAlignment="Center" />
-        </StackPanel>
+        <UniformGrid Columns="3" Margin="-5,0">
+          <RadioButton x:Name="DesktopPlasma" GroupName="Desktop" Style="{StaticResource ChoiceCard}"
+                       Margin="5,0" IsChecked="True" AutomationProperties.Name="{l:T Desktop_plasma}">
+            <StackPanel>
+              <TextBlock Text="{l:T Desktop_plasma}" FontWeight="SemiBold" />
+              <TextBlock Text="{l:T Desktop_plasma_Desc}" Style="{StaticResource Hint}" TextWrapping="Wrap"
+                         Margin="0,4,0,0" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton x:Name="DesktopGnome" GroupName="Desktop" Style="{StaticResource ChoiceCard}"
+                       Margin="5,0" AutomationProperties.Name="{l:T Desktop_gnome}">
+            <StackPanel>
+              <TextBlock Text="{l:T Desktop_gnome}" FontWeight="SemiBold" />
+              <TextBlock Text="{l:T Desktop_gnome_Desc}" Style="{StaticResource Hint}" TextWrapping="Wrap"
+                         Margin="0,4,0,0" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton x:Name="DesktopNone" GroupName="Desktop" Style="{StaticResource ChoiceCard}"
+                       Margin="5,0" AutomationProperties.Name="{l:T Desktop_none}">
+            <StackPanel>
+              <TextBlock Text="{l:T Desktop_none}" FontWeight="SemiBold" />
+              <TextBlock Text="{l:T Desktop_none_Desc}" Style="{StaticResource Hint}" TextWrapping="Wrap"
+                         Margin="0,4,0,0" />
+            </StackPanel>
+          </RadioButton>
+        </UniformGrid>
         <StackPanel x:Name="ProfilePanel" Margin="0,10,0,0">
           <CheckBox x:Name="ProfileCheck" IsChecked="True" VerticalContentAlignment="Center" />
           <TextBlock Style="{StaticResource Hint}" Margin="20,2,0,0"

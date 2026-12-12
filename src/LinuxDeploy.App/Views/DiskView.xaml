@@ -72,9 +72,15 @@
             <ComboBoxItem Content="ext4" />
             <ComboBoxItem Content="Btrfs" />
           </ComboBox>
+          <TextBlock Style="{StaticResource Hint}" Text="{l:T Disk_FileSystem_Hint}" TextWrapping="Wrap"
+                     Margin="0,6,0,0" />
         </StackPanel>
-        <CheckBox x:Name="EncryptCheck" Grid.Column="2" Content="{l:T Disk_Encrypt}"
-                  VerticalAlignment="Bottom" Margin="0,0,0,9" VerticalContentAlignment="Center" />
+        <StackPanel Grid.Column="2" Margin="0,25,0,0">
+          <CheckBox x:Name="EncryptCheck" Content="{l:T Disk_Encrypt}" Margin="0,9,0,0"
+                    VerticalContentAlignment="Center" />
+          <TextBlock Style="{StaticResource Hint}" Text="{l:T Disk_Encrypt_Hint}" TextWrapping="Wrap"
+                     Margin="20,8,0,0" />
+        </StackPanel>
       </Grid>
     </Border>
   </StackPanel>

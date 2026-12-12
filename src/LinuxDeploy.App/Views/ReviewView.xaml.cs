@@ -37,6 +37,7 @@ namespace LinuxDeploy.App.Views
                 Row(L.T("Row_Profile"), state.DeviceProfile ?? L.T("Review_None")),
             };
 
+            BootLinuxText.Text = state.Distribution;
             ChangeList.ItemsSource = DescribeChanges(state)
                 .Select((text, i) => Row((i + 1) + ".", text))
                 .ToList();

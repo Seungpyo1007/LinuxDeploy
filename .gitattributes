@@ -3,3 +3,4 @@
 *.vcxproj text eol=crlf
 *.csproj text eol=crlf
 *.sh text eol=lf
+*.png binary

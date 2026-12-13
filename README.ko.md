@@ -13,6 +13,12 @@
   <a href="README.md">English</a> | <b>한국어</b> | <a href="README.ja.md">日本語</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/Seungpyo1007/LinuxDeploy/actions/workflows/build.yml"><img src="https://github.com/Seungpyo1007/LinuxDeploy/actions/workflows/build.yml/badge.svg?branch=develop" alt="Build"></a>
+  <a href="https://github.com/Seungpyo1007/LinuxDeploy/releases"><img src="https://img.shields.io/github/v/release/Seungpyo1007/LinuxDeploy?include_prereleases&amp;label=release" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Seungpyo1007/LinuxDeploy" alt="License: GPL-3.0"></a>
+</p>
+
 > [!WARNING]
 > **미리보기 버전이에요.** 마법사, PC 점검, 소개 화면은 동작해요.
 > 실제 설치는 아직 구현되지 않아서 디스크는 전혀 바뀌지 않아요.

@@ -13,6 +13,12 @@
   <a href="README.md">English</a> | <a href="README.ko.md">한국어</a> | <b>日本語</b>
 </p>
 
+<p align="center">
+  <a href="https://github.com/Seungpyo1007/LinuxDeploy/actions/workflows/build.yml"><img src="https://github.com/Seungpyo1007/LinuxDeploy/actions/workflows/build.yml/badge.svg?branch=develop" alt="Build"></a>
+  <a href="https://github.com/Seungpyo1007/LinuxDeploy/releases"><img src="https://img.shields.io/github/v/release/Seungpyo1007/LinuxDeploy?include_prereleases&amp;label=release" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Seungpyo1007/LinuxDeploy" alt="License: GPL-3.0"></a>
+</p>
+
 > [!WARNING]
 > **プレビュー版です。** ウィザード、PC のチェック、紹介画面は動作します。
 > インストール本体はまだ実装されていないため、ディスクは一切変更されません。

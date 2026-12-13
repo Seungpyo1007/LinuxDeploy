@@ -135,8 +135,14 @@ ReadResult ReadVariable(const wchar_t* name, std::vector<uint8_t>& value) {
     const DWORD size = GetFirmwareEnvironmentVariableW(name, kGlobalVariable, value.data(),
                                                        static_cast<DWORD>(value.size()));
     if (size == 0) {
+        const DWORD error = GetLastError();
         value.clear();
-        return GetLastError() == ERROR_ENVVAR_NOT_FOUND ? ReadResult::kMissing : ReadResult::kFailed;
+        if (error == ERROR_ENVVAR_NOT_FOUND) {
+            return ReadResult::kMissing;
+        }
+        // Larger than anything read here: it exists, which is all the
+        // callers need to know, and its content is treated as unknown.
+        return error == ERROR_INSUFFICIENT_BUFFER ? ReadResult::kFound : ReadResult::kFailed;
     }
 
     value.resize(size);
@@ -288,8 +294,19 @@ ld_status __cdecl ld_boot_entry_create(const wchar_t* description,
             return LD_ERROR_ACCESS_DENIED;
         }
 
+        // A number the boot order names is never taken, even when no option
+        // has it any more: the installer would become a permanent choice.
+        std::vector<uint16_t> order;
+        if (!ReadBootOrder(order)) {
+            return LD_ERROR_INTERNAL;
+        }
+
         std::vector<uint8_t> existing;
         for (uint16_t candidate = 0; candidate < kScanLimit; ++candidate) {
+            if (std::find(order.begin(), order.end(), candidate) != order.end()) {
+                continue;
+            }
+
             wchar_t name[9];
             OptionName(candidate, name);
             const ReadResult result = ReadVariable(name, existing);

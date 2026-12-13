@@ -464,6 +464,18 @@ namespace LinuxDeploy.Tests
                     Check.Equal(@"\EFI\BOOT\BOOTx64.EFI", content.BootLoaderPath, "loader path");
                     Check.True(content.Files.ContainsKey("linuxdeploy/install.sh"), "script");
                     Check.True(content.Files.ContainsKey("linuxdeploy/config.env"), "config");
+                    Check.True(!content.Files.Keys.Any(key => key.StartsWith("linuxdeploy/home/", StringComparison.Ordinal)),
+                        "settings files for a desktop that needs none");
+
+                    request.Plan.Desktop = "hyprland";
+                    StagingContent hyprland = new ArchProvider(url => null).BuildStaging(request);
+                    Check.Equal("fuzzel/fuzzel.ini,hypr/hypridle.conf,hypr/hyprland.lua,hypr/hyprlock.conf,kitty/kitty.conf,waybar/config.jsonc,waybar/style.css",
+                        string.Join(",", hyprland.Files.Keys
+                            .Where(key => key.StartsWith("linuxdeploy/home/", StringComparison.Ordinal))
+                            .Select(key => key.Substring("linuxdeploy/home/".Length))
+                            .OrderBy(key => key, StringComparer.Ordinal)), "Hyprland settings files");
+                    Check.True(!Encoding.UTF8.GetString(hyprland.Files["linuxdeploy/home/hypr/hyprland.lua"]).Contains("\r"),
+                        "line endings");
                     Check.True(Encoding.ASCII.GetString(content.Files["loader/entries/01-archiso-x86_64-linux.conf"])
                         .Contains(" script=/run/archiso/bootmnt/linuxdeploy/install.sh"), "boot entry");
                     Check.True(Encoding.ASCII.GetString(content.Files["loader/loader.conf"]).StartsWith("timeout 0\n", StringComparison.Ordinal),

@@ -1,0 +1,34 @@
+// The bar at the top of the screen.
+{
+    "layer": "top",
+    "position": "top",
+    "height": 32,
+    "spacing": 8,
+    "modules-left": ["hyprland/workspaces", "hyprland/window"],
+    "modules-center": ["clock"],
+    "modules-right": ["tray", "pulseaudio", "network", "battery"],
+
+    "hyprland/window": { "max-length": 60 },
+    "clock": {
+        "format": "{:%H:%M}",
+        "format-alt": "{:%Y-%m-%d %a}",
+        "tooltip-format": "<tt>{calendar}</tt>"
+    },
+    "pulseaudio": {
+        "format": "VOL {volume}%",
+        "format-muted": "VOL off",
+        "on-click": "pavucontrol"
+    },
+    "network": {
+        "format-wifi": "{essid} {signalStrength}%",
+        "format-ethernet": "Wired",
+        "format-disconnected": "Offline",
+        "tooltip-format": "{ifname} {ipaddr}"
+    },
+    "battery": {
+        "format": "BAT {capacity}%",
+        "format-charging": "CHG {capacity}%",
+        "states": { "warning": 25, "critical": 10 }
+    },
+    "tray": { "spacing": 8 }
+}

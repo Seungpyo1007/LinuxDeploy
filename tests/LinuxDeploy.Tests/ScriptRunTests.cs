@@ -117,6 +117,11 @@ echo $? > ""$SB/exit.txt""
             Write("install.sh", ArchProvider.LoadScript());
             Write("media/linuxdeploy/config.env", ArchProvider.BuildConfig(request));
             Write("cpuinfo", "vendor_id : AuthenticAMD\n");
+            foreach (KeyValuePair<string, string> file in ArchProvider.LoadHomeFiles(request.Plan.Desktop))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(PathOf("media/linuxdeploy/home/" + file.Key)));
+                Write("media/linuxdeploy/home/" + file.Key, file.Value);
+            }
 
             AddPartition(request.LinuxBoot);
             AddPartition(request.LinuxRoot);
@@ -280,6 +285,57 @@ echo $? > ""$SB/exit.txt""
                 Check.True(box.Calls.Any(call => call.StartsWith("pacstrap", StringComparison.Ordinal)
                     && call.Contains(" amd-ucode") && call.Contains(" plasma-meta") && !call.Contains("btrfs-progs")),
                     "package list");
+            }
+        }
+
+        public static void HyprlandComesWithItsSettingsInTheNewHomeFolder()
+        {
+            StagingRequest request = Samples.Request();
+            request.Plan.Desktop = "hyprland";
+            using (ScriptSandbox box = Open(request))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+                Check.Equal(0, box.ExitCode, "exit code: " + box.Output);
+
+                string install = box.Calls.First(call => call.StartsWith("pacstrap", StringComparison.Ordinal));
+                foreach (string package in new[] { "hyprland", "sddm", "waybar", "fuzzel", "kitty", "hyprlock", "fcitx5-hangul" })
+                {
+                    Check.True((install + " ").Contains(" " + package + " "), "package " + package + ": " + install);
+                }
+
+                Check.True(!install.Contains("plasma-meta") && !install.Contains("fcitx5-mozc"), "packages of another choice");
+
+                // The files are in place before the account is made, which copies them.
+                string settings = "target/etc/skel/.config/";
+                Check.True(box.Read(settings + "hypr/hyprland.lua").Contains("require(\"linuxdeploy\")"),
+                    "main settings");
+                Check.True(box.Read(settings + "waybar/config.jsonc") != null && box.Read(settings + "hypr/hyprlock.conf") != null,
+                    "bar and lock screen settings");
+                string chosen = box.Read(settings + "hypr/linuxdeploy.lua");
+                Check.True(chosen.Contains("kb_layout = \"kr\"") && chosen.Contains("hl.exec_cmd(\"fcitx5 -d\")"), "choices: " + chosen);
+                Check.True(box.Read(settings + "fcitx5/profile").Contains("DefaultIM=hangul\n"), "input method");
+                Check.True(box.Calls.Any(call => call.Contains(" systemctl enable sddm.service")), "login screen");
+            }
+        }
+
+        public static void OtherDesktopsGetNoSettingsFiles()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+                Check.Equal(0, box.ExitCode, "exit code: " + box.Output);
+                Check.Equal(0, box.Files("target/etc/skel/.config/hypr").Length, "Hyprland settings");
+                Check.True(!box.Calls.Any(call => call.Contains("fcitx5")), "input method packages");
             }
         }
 

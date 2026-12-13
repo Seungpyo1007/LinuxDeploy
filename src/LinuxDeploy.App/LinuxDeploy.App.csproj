@@ -159,6 +159,27 @@
     <EmbeddedResource Include="Providers\Arch\install.sh">
       <LogicalName>LinuxDeploy.App.Providers.Arch.install.sh</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\fuzzel\fuzzel.ini">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/fuzzel/fuzzel.ini</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\hypr\hyprland.lua">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/hypr/hyprland.lua</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\hypr\hypridle.conf">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/hypr/hypridle.conf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\hypr\hyprlock.conf">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/hypr/hyprlock.conf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\kitty\kitty.conf">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/kitty/kitty.conf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\waybar\config.jsonc">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/waybar/config.jsonc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\waybar\style.css">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/waybar/style.css</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Profiles\asus-rog-flow-z13-2025.json">
       <LogicalName>LinuxDeploy.App.Profiles.asus-rog-flow-z13-2025.json</LogicalName>
     </EmbeddedResource>

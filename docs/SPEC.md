@@ -138,6 +138,7 @@ provider-specific code.
 | SET-3 | Must never write the plain-text password to disk; only a salted hash leaves memory |
 | SET-4 | Must collect language, time zone and keyboard layout, pre-filled from Windows settings |
 | SET-5 | Must offer the desktops the provider supports, plus "no desktop" |
+| SET-6 | A desktop that is only a window manager (Hyprland) must be installed ready to use: a bar, a program launcher, a terminal, a lock screen, notifications, sound, a login screen, and an input method when the language is Korean or Japanese. Its settings are plain files in the new user's home folder |
 | SET-6 | Must offer the matching device profile, enabled by default, when one exists |
 | SET-7 | Should offer to give the user administrator rights (sudo), enabled by default |
 | SET-8 | Later: additional package selection |
@@ -285,7 +286,7 @@ Animation supports orientation and never delays input.
    `script=` boot parameter pointing at a file on the staging partition.
    Settled: in a virtual machine (`tools/vm-test`, QEMU with UEFI
    firmware) a one-time boot entry started the installer from the staging
-   partition, the script installed Arch Linux with and without a desktop,
+   partition, the script installed Arch Linux with and without a desktop (KDE Plasma and Hyprland were started and used),
    the boot menu offered Linux and Windows, and the first start removed
    the staging partition and grew the root partition. Without a network
    the script stopped before formatting anything and left the boot order

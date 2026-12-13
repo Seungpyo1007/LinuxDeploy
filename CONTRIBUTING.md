@@ -175,6 +175,10 @@ tools\vm-test\screen.ps1 -Command '{"execute":"quit"}'               # stop it
 tools\vm-test\run.ps1 -Mode helper -Script inspect.sh -Log inspect.log   # what is on the disk now
 ```
 
+`-Desktop` takes `none`, `plasma`, `gnome` or `hyprland`. With a desktop,
+log in on the login screen with `keys.ps1 -Text <password>`; a key chord
+such as Super + Return is `keys.ps1 -Combo meta_l,ret`.
+
 `prep.log` must end with `PREP-DONE` and no `PREP-FAILED`; `inspect.log`
 lists the partitions, the firmware's boot entries, the install log and
 errors of the last start. `-NoNet` on the install run exercises the

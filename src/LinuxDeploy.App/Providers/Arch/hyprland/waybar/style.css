@@ -1,0 +1,38 @@
+* {
+    font-family: "Noto Sans", "Noto Sans CJK KR", "Noto Sans CJK JP", sans-serif;
+    font-size: 13px;
+    min-height: 0;
+}
+
+window#waybar {
+    background: rgba(46, 52, 64, 0.92);
+    color: #eceff4;
+}
+
+#workspaces button {
+    padding: 0 8px;
+    color: #d8dee9;
+    border-radius: 0;
+}
+
+#workspaces button.active {
+    background: #88c0d0;
+    color: #2e3440;
+}
+
+#window,
+#clock,
+#pulseaudio,
+#network,
+#battery,
+#tray {
+    padding: 0 10px;
+}
+
+#battery.warning {
+    color: #ebcb8b;
+}
+
+#battery.critical {
+    color: #bf616a;
+}

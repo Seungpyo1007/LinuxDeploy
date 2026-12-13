@@ -123,6 +123,35 @@ without any personal data. Security problems are reported privately, see
 
 ## Safety
 
-Any change that writes to a disk, partition table or UEFI variable must
-support dry-run mode and be exercised in a virtual machine before it is
-merged.
+Any change that writes to a disk, partition table, registry or UEFI
+variable must go through the services in `Platform`, so that it has a
+practice version, must record itself in the journal, and must be exercised
+in a virtual machine before it is merged.
+
+Real changes are locked. Without options the program only makes practice
+runs. To test the real path, use a virtual machine you can throw away
+(Hyper-V generation 2, with Windows installed in it) and start the program
+there with:
+
+```
+LinuxDeploy.exe --unlock-disk-writes
+```
+
+Never use this switch on a computer whose data matters. The same switch is
+needed to really remove what a real run changed; without it the manage
+screen only simulates the removal.
+
+## Tests
+
+`tests/LinuxDeploy.Tests` is a console program without dependencies. Every
+public static method without parameters in a class whose name ends in
+`Tests` is a test. The build puts it next to the application:
+
+```
+bin\Debug\LinuxDeploy.Tests.exe            # all tests
+bin\Debug\LinuxDeploy.Tests.exe Pipeline   # only tests whose name contains "Pipeline"
+```
+
+The exit code is the number of failed tests. Tests never write to a real
+disk: they use a made-up disk layout, a made-up image and a web server on
+this computer.

@@ -407,7 +407,7 @@ namespace LinuxDeploy.Tests
             string changed = ArchProvider.AddScriptParameter(Samples.LoaderEntry);
 
             Check.True(changed.Contains(
-                "options  archisobasedir=arch archisosearchuuid=2026-12-01-12-00-00-00 script=/run/archiso/bootmnt/linuxdeploy/install.sh\n"),
+                "options  archisobasedir=arch archisosearchuuid=2026-12-01-12-00-00-00 copytoram=n script=/run/archiso/bootmnt/linuxdeploy/install.sh\n"),
                 "parameter added");
             Check.True(ReferenceEquals(changed, ArchProvider.AddScriptParameter(changed)), "added twice");
         }

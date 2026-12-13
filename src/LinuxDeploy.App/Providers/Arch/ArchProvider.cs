@@ -27,7 +27,10 @@ namespace LinuxDeploy.App.Providers.Arch
         private const string BootLoader = "EFI/BOOT/BOOTx64.EFI";
 
         // Where the live image mounts the partition it started from.
-        private const string ScriptParameter = "script=/run/archiso/bootmnt/" + ScriptPath;
+        // The script and its settings are read from that partition while the
+        // installer runs, so the image must not be copied to memory and the
+        // partition let go.
+        private const string ScriptParameter = "copytoram=n script=/run/archiso/bootmnt/" + ScriptPath;
 
         private static readonly Regex LoaderEntry = new Regex(@"^loader/entries/[^/]+\.conf$", RegexOptions.IgnoreCase);
         private static readonly Regex UserPattern = new Regex("^[a-z][a-z0-9_-]{0,31}$");

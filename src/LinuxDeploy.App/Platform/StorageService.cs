@@ -106,12 +106,17 @@ namespace LinuxDeploy.App.Platform
                 }
             }
 
-            // Windows would otherwise give the partition a drive letter at the next start.
-            using (ManagementObject partition = FindPartition(created))
-            using (ManagementBaseObject parameters = partition.GetMethodParameters("SetAttributes"))
+            // Windows would otherwise give the partition a drive letter at the
+            // next start. Only this type ever gets one, and the attribute may
+            // not be accepted on the others.
+            if (type == PartitionTypes.BasicData)
             {
-                parameters["NoDefaultDriveLetter"] = true;
-                Invoke(partition, "SetAttributes", parameters).Dispose();
+                using (ManagementObject partition = FindPartition(created))
+                using (ManagementBaseObject parameters = partition.GetMethodParameters("SetAttributes"))
+                {
+                    parameters["NoDefaultDriveLetter"] = true;
+                    Invoke(partition, "SetAttributes", parameters).Dispose();
+                }
             }
 
             PartitionInfo info = ReadLayout().Find(created);
@@ -127,7 +132,7 @@ namespace LinuxDeploy.App.Platform
         {
             using (ManagementObject target = FindPartition(partition))
             {
-                RefuseWindowsPartitions(target);
+                RequireOwnKind(target);
                 using (ManagementObjectCollection volumes = target.GetRelated("MSFT_Volume"))
                 {
                     foreach (ManagementObject volume in volumes)
@@ -168,10 +173,17 @@ namespace LinuxDeploy.App.Platform
         {
             string folder = MountFolder(partition);
             using (ManagementObject target = FindPartition(partition))
-            using (ManagementBaseObject parameters = target.GetMethodParameters("RemoveAccessPath"))
             {
-                parameters["AccessPath"] = folder;
-                Invoke(target, "RemoveAccessPath", parameters).Dispose();
+                // Windows lists the path with a backslash at its end; which
+                // spelling it wants back is not documented.
+                try
+                {
+                    RemoveAccessPath(target, folder + Path.DirectorySeparatorChar);
+                }
+                catch (InvalidOperationException)
+                {
+                    RemoveAccessPath(target, folder);
+                }
             }
 
             // Not recursive: the folder is only removed once it is an empty
@@ -181,10 +193,40 @@ namespace LinuxDeploy.App.Platform
 
         public void DeletePartition(Guid partition)
         {
+            Guid type;
             using (ManagementObject target = FindPartition(partition))
             {
-                RefuseWindowsPartitions(target);
+                RequireOwnKind(target);
+                type = ParseGuid(target["GptType"] as string);
+                try
+                {
+                    Invoke(target, "DeleteObject", null).Dispose();
+                    return;
+                }
+                catch (InvalidOperationException) when (type == PartitionTypes.EfiSystem)
+                {
+                    // Windows guards partitions of this type. Ours passed the
+                    // check above, so it is given a plain type and tried again.
+                    using (ManagementBaseObject parameters = target.GetMethodParameters("SetAttributes"))
+                    {
+                        parameters["GptType"] = PartitionTypes.LinuxFileSystem.ToString("B");
+                        Invoke(target, "SetAttributes", parameters).Dispose();
+                    }
+                }
+            }
+
+            using (ManagementObject target = FindPartition(partition))
+            {
                 Invoke(target, "DeleteObject", null).Dispose();
+            }
+        }
+
+        private static void RemoveAccessPath(ManagementObject target, string path)
+        {
+            using (ManagementBaseObject parameters = target.GetMethodParameters("RemoveAccessPath"))
+            {
+                parameters["AccessPath"] = path;
+                Invoke(target, "RemoveAccessPath", parameters).Dispose();
             }
         }
 
@@ -193,15 +235,28 @@ namespace LinuxDeploy.App.Platform
             return Path.Combine(AppPaths.Mounts, partition.ToString("N"));
         }
 
-        // Last line of defence: whatever the caller asks, the partitions
-        // Windows starts from and lives on are never formatted or deleted.
-        private void RefuseWindowsPartitions(ManagementBaseObject partition)
+        // Last line of defence: whatever the caller or the journal asks, only
+        // a partition that can be one of ours is formatted or deleted. Ours
+        // lie on the Windows disk behind the Windows partition, have one of
+        // three types and no drive letter. That leaves out the partition
+        // Windows starts from, Windows itself, its recovery partition, every
+        // other disk and every data partition the user can see.
+        private void RequireOwnKind(ManagementBaseObject partition)
         {
-            bool isSystem = partition["IsSystem"] is bool system && system;
+            DiskLayout layout = ReadLayout();
+            PartitionInfo windows = layout.Windows;
+            Guid type = ParseGuid(partition["GptType"] as string);
             bool isBoot = partition["IsBoot"] is bool boot && boot;
-            if (isSystem || isBoot || LetterOf(partition) == _windowsLetter)
+            bool ours = windows != null
+                && Convert.ToInt32(partition["DiskNumber"], CultureInfo.InvariantCulture) == layout.DiskNumber
+                && (long)Convert.ToUInt64(partition["Offset"], CultureInfo.InvariantCulture) >= windows.End
+                && LetterOf(partition) == '\0'
+                && !isBoot
+                && (type == PartitionTypes.EfiSystem || type == PartitionTypes.LinuxFileSystem
+                    || type == PartitionTypes.BasicData);
+            if (!ours)
             {
-                throw new InvalidOperationException("Refusing to change a partition that belongs to Windows.");
+                throw new InvalidOperationException("Refusing to change a partition this program cannot have made.");
             }
         }
 

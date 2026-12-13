@@ -156,6 +156,13 @@ namespace LinuxDeploy.App.Install.Stages
 
         private static void Create(InstallContext context, string key, string role, long offset, long size, Guid type)
         {
+            // Where it will be goes in first: if anything fails between the
+            // partition appearing and its identifier being written down,
+            // rollback still finds it by its place.
+            context.Journal.Append(JournalEntry.PartitionPlanned,
+                "role", role,
+                "offset", offset.ToString(CultureInfo.InvariantCulture),
+                "size", size.ToString(CultureInfo.InvariantCulture));
             PartitionInfo created = context.Storage.CreatePartition(offset, size, type);
             context.Journal.Append(JournalEntry.Partition,
                 "role", role,
@@ -232,6 +239,7 @@ namespace LinuxDeploy.App.Install.Stages
                 context.Storage.FormatFat32(staging.Id, label);
 
                 string root = context.Storage.Mount(staging.Id);
+                bool copied = false;
                 try
                 {
                     if (context.DryRun)
@@ -247,10 +255,20 @@ namespace LinuxDeploy.App.Install.Stages
                         File.WriteAllBytes(target, file.Value);
                         context.Log("wrote " + file.Key + " (" + file.Value.Length + " bytes)");
                     }
+
+                    copied = true;
                 }
                 finally
                 {
-                    context.Storage.Unmount(staging.Id);
+                    try
+                    {
+                        context.Storage.Unmount(staging.Id);
+                    }
+                    catch (Exception error) when (!copied)
+                    {
+                        // The copy already failed; that is the error to report.
+                        context.Log("unmounting failed as well: " + error.Message);
+                    }
                 }
             }
 

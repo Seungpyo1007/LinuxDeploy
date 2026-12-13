@@ -146,8 +146,10 @@ namespace LinuxDeploy.App.Install
                     {
                         reader.ReadLine();
                     }
-                    catch (IOException)
+                    catch (Exception)
                     {
+                        // Closing the pipe at the end ends this read in one
+                        // of several ways; none of them may end the process.
                     }
 
                     try
@@ -186,6 +188,16 @@ namespace LinuxDeploy.App.Install
 
                 TryWrite(writer, Join("result", ((int)result.Outcome).ToString(CultureInfo.InvariantCulture),
                     result.Message ?? string.Empty));
+                try
+                {
+                    // The window must have read the result before the pipe closes.
+                    pipe.WaitForPipeDrain();
+                }
+                catch (Exception error) when (error is IOException || error is ObjectDisposedException)
+                {
+                    // The window is gone.
+                }
+
                 return result.Outcome == InstallOutcome.Completed || (rollback && result.Outcome == InstallOutcome.RolledBack) ? 0 : 1;
             }
         }

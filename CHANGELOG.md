@@ -25,11 +25,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Device profile for the ASUS ROG Flow Z13 (2025).
 - `--dry-run` option. Downloads and logs are kept under
   `%ProgramData%\LinuxDeploy`.
-- Tests, run by the build check.
+- Tests, run by the build check. They include running the install script
+  and its first-start script in a sandbox with stand-in programs.
 - Issue forms, a pull request template, a security policy and a code of
   conduct.
 - Build check for every pull request and a workflow that builds a release
   from a tag.
+
+### Fixed
+
+- Rollback finds a partition that was created but not yet recorded, never
+  deletes one that is not where it was created, and says so instead of
+  reporting success when Windows did not get its space back.
+- Only partitions that can be the program's own are ever formatted or
+  deleted, whatever the journal names.
+- The installer's boot entry never takes a number the boot order still
+  names, and is removed once Linux is installed.
+- The installer is told to keep its partition mounted.
 
 ### Changed
 

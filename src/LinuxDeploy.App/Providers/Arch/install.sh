@@ -150,6 +150,7 @@ run mount --mkdir -o umask=0077 "$BOOT_DEV" "$TARGET/boot"
 # --------------------------------------------------------------------------
 step "Install the system"
 
+INPUT_METHOD=
 packages=(base linux linux-firmware sudo networkmanager grub efibootmgr parted cloud-guest-utils nano)
 if grep -q AuthenticAMD /proc/cpuinfo; then packages+=(amd-ucode); fi
 if grep -q GenuineIntel /proc/cpuinfo; then packages+=(intel-ucode); fi
@@ -158,6 +159,19 @@ if [ "$LD_FS" = btrfs ]; then packages+=(btrfs-progs); fi
 case "$LD_DESKTOP" in
     plasma) packages+=(plasma-meta sddm konsole dolphin firefox noto-fonts noto-fonts-cjk) ;;
     gnome) packages+=(gnome gdm firefox noto-fonts noto-fonts-cjk) ;;
+    hyprland)
+        # Hyprland is only a window manager; everything a desktop needs
+        # around it is chosen here and set up by the files in $STATE/home.
+        packages+=(hyprland sddm xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent
+            hyprlock hypridle waybar fuzzel mako kitty thunar gvfs firefox
+            pipewire pipewire-pulse wireplumber pavucontrol network-manager-applet
+            brightnessctl playerctl grim slurp wl-clipboard qt5-wayland qt6-wayland
+            noto-fonts noto-fonts-cjk noto-fonts-emoji ttf-jetbrains-mono)
+        case "$LD_LOCALE" in
+            ko_KR) INPUT_METHOD=hangul; packages+=(fcitx5 fcitx5-gtk fcitx5-qt fcitx5-configtool fcitx5-hangul) ;;
+            ja_JP) INPUT_METHOD=mozc; packages+=(fcitx5 fcitx5-gtk fcitx5-qt fcitx5-configtool fcitx5-mozc) ;;
+        esac
+        ;;
     none) ;;
     *) fail "Unknown desktop: $LD_DESKTOP" ;;
 esac
@@ -195,6 +209,54 @@ EndSection
 EOF
 fi
 
+# Settings a desktop is installed with go where every new user's home
+# folder is copied from, so the account made below gets them as its own.
+if [ -d "$STATE/home" ]; then
+    skel="$TARGET/etc/skel/.config"
+    run mkdir -p "$skel"
+    run cp -r "$STATE/home/." "$skel/"
+fi
+
+if [ "$LD_DESKTOP" = hyprland ]; then
+    run mkdir -p "$skel/hypr"
+    {
+        printf -- '-- Written during installation from the choices made in LinuxDeploy.\n'
+        printf 'hl.config({ input = { kb_layout = "%s" } })\n' "$LD_XKB"
+        if [ -n "$INPUT_METHOD" ]; then
+            printf '\nhl.env("XMODIFIERS", "@im=fcitx")\nhl.env("QT_IM_MODULE", "fcitx")\n'
+            printf 'hl.on("hyprland.start", function()\n    hl.exec_cmd("fcitx5 -d")\nend)\n'
+        fi
+    } > "$skel/hypr/linuxdeploy.lua"
+
+    if [ -n "$INPUT_METHOD" ]; then
+        # Ctrl+Space switches between the keyboard and the input method.
+        run mkdir -p "$skel/fcitx5"
+        cat > "$skel/fcitx5/profile" <<EOF
+[Groups/0]
+Name=Default
+Default Layout=us
+DefaultIM=$INPUT_METHOD
+
+[Groups/0/Items/0]
+Name=keyboard-us
+Layout=
+
+[Groups/0/Items/1]
+Name=$INPUT_METHOD
+Layout=
+
+[GroupOrder]
+0=Default
+EOF
+    fi
+fi
+
+if [ -d "$TARGET/etc/skel/.config" ]; then
+    # The installer's partition has no file permissions to copy.
+    find "$TARGET/etc/skel/.config" -type d -exec chmod 755 {} +
+    find "$TARGET/etc/skel/.config" -type f -exec chmod 644 {} +
+fi
+
 in_target useradd -m -G wheel -s /bin/bash "$LD_USER"
 printf '%s:%s\n' "$LD_USER" "$LD_HASH" | arch-chroot "$TARGET" chpasswd -e || fail "Could not set the password."
 in_target passwd -l root
@@ -203,7 +265,7 @@ run chmod 440 "$TARGET/etc/sudoers.d/10-wheel"
 
 in_target systemctl enable NetworkManager.service
 case "$LD_DESKTOP" in
-    plasma) in_target systemctl enable sddm.service ;;
+    plasma | hyprland) in_target systemctl enable sddm.service ;;
     gnome) in_target systemctl enable gdm.service ;;
 esac
 

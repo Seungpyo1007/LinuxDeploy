@@ -20,10 +20,14 @@ namespace LinuxDeploy.App.Providers.Arch
         public const string ScriptPath = "linuxdeploy/install.sh";
         public const string ConfigPath = "linuxdeploy/config.env";
 
+        /// <summary>Settings files for a new user's home folder, when the desktop needs any.</summary>
+        public const string HomePath = "linuxdeploy/home/";
+
         /// <summary>Placeholder written instead of a secret in a dry run.</summary>
         public const string Redacted = "REDACTED";
 
         private const string ScriptResource = "LinuxDeploy.App.Providers.Arch.install.sh";
+        private const string HomeResources = "LinuxDeploy.App.Providers.Arch.";
         private const string BootLoader = "EFI/BOOT/BOOTx64.EFI";
 
         // Where the live image mounts the partition it started from.
@@ -39,7 +43,7 @@ namespace LinuxDeploy.App.Providers.Arch
         private static readonly Regex TimeZonePattern = new Regex("^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}$");
 
         private static readonly HashSet<string> Locales = new HashSet<string> { "en_US", "ko_KR", "ja_JP" };
-        private static readonly HashSet<string> Desktops = new HashSet<string> { "plasma", "gnome", "none" };
+        private static readonly HashSet<string> Desktops = new HashSet<string> { "plasma", "gnome", "hyprland", "none" };
         private static readonly HashSet<string> FileSystems = new HashSet<string> { "ext4", "btrfs" };
 
         // Wizard keyboard id to console keymap and X11 layout.
@@ -119,6 +123,11 @@ namespace LinuxDeploy.App.Providers.Arch
 
             content.Files[ScriptPath] = new UTF8Encoding(false).GetBytes(LoadScript());
             content.Files[ConfigPath] = new UTF8Encoding(false).GetBytes(BuildConfig(request));
+            foreach (KeyValuePair<string, string> file in LoadHomeFiles(request.Plan.Desktop))
+            {
+                content.Files[HomePath + file.Key] = new UTF8Encoding(false).GetBytes(file.Value);
+            }
+
             return content;
         }
 
@@ -228,6 +237,36 @@ namespace LinuxDeploy.App.Providers.Arch
             {
                 return reader.ReadToEnd().Replace("\r\n", "\n");
             }
+        }
+
+        /// <summary>
+        /// The settings a desktop is installed with, by path below the
+        /// user's settings folder. Empty for desktops that set themselves up.
+        /// </summary>
+        public static IDictionary<string, string> LoadHomeFiles(string desktop)
+        {
+            var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            if (string.IsNullOrEmpty(desktop))
+            {
+                return files;
+            }
+
+            Assembly assembly = typeof(ArchProvider).Assembly;
+            string prefix = HomeResources + desktop + "/";
+            foreach (string name in assembly.GetManifestResourceNames())
+            {
+                if (!name.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                using (var reader = new StreamReader(assembly.GetManifestResourceStream(name), Encoding.UTF8))
+                {
+                    files[name.Substring(prefix.Length)] = reader.ReadToEnd().Replace("\r\n", "\n");
+                }
+            }
+
+            return files;
         }
 
         /// <summary>Single-quotes a value for a POSIX shell.</summary>

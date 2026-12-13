@@ -79,6 +79,7 @@ namespace LinuxDeploy.App.Views
             state.TimeZone = L.SelectedId(TimeZoneBox);
             state.Keyboard = L.SelectedId(KeyboardBox);
             state.Desktop = DesktopGnome.IsChecked == true ? "gnome"
+                : DesktopHyprland.IsChecked == true ? "hyprland"
                 : DesktopNone.IsChecked == true ? "none"
                 : "plasma";
             bool useProfile = _profile != null && ProfileCheck.IsChecked == true;

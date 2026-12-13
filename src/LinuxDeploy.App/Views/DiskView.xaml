@@ -76,8 +76,9 @@
                      Margin="0,6,0,0" />
         </StackPanel>
         <StackPanel Grid.Column="2" Margin="0,25,0,0">
+          <!-- Needs the passphrase in clear text at install time: not offered yet. -->
           <CheckBox x:Name="EncryptCheck" Content="{l:T Disk_Encrypt}" Margin="0,9,0,0"
-                    VerticalContentAlignment="Center" />
+                    VerticalContentAlignment="Center" IsEnabled="False" />
           <TextBlock Style="{StaticResource Hint}" Text="{l:T Disk_Encrypt_Hint}" TextWrapping="Wrap"
                      Margin="20,8,0,0" />
         </StackPanel>

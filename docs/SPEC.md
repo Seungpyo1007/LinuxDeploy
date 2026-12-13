@@ -297,7 +297,10 @@ Animation supports orientation and never delays input.
    entry; the installer started from it, the boot menu's Windows entry
    started Windows, and "Remove Linux" gave Windows its exact size back.
    The same was done by hand in the window: Install on the review page,
-   "Restart now", and the removal from the manage screen.
+   "Restart now", and the removal from the manage screen; also simple
+   mode, Cancel while the volume was shrinking, "Try again", "Restart
+   later", and No at the administrator prompt for both installing and
+   removing.
    Not covered: real hardware.
 2. **Wi-Fi in the installer.** The network is handed over as a
    pre-written iwd file. The image enables iwd; the hand-over itself is

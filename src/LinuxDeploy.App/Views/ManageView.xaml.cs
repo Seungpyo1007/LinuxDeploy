@@ -120,7 +120,12 @@ namespace LinuxDeploy.App.Views
                 return;
             }
 
-            ResultText.Text = L.T(!undone ? "Manage_Failed" : Safety.DryRun ? "Manage_Done_DryRun" : "Manage_Done");
+            // Cancelled is what comes back when the removal never began,
+            // as when the administrator prompt is answered with No.
+            bool notStarted = _result.Outcome == InstallOutcome.Cancelled;
+            ResultText.Text = L.T(notStarted ? "Manage_NotStarted"
+                : !undone ? "Manage_Failed"
+                : Safety.DryRun ? "Manage_Done_DryRun" : "Manage_Done");
             ProblemText.Text = undone ? string.Empty : _result.Message;
             ProblemText.Visibility = undone ? Visibility.Collapsed : Visibility.Visible;
             ContinueButton.Visibility = undone ? Visibility.Visible : Visibility.Collapsed;

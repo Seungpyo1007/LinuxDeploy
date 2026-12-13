@@ -203,8 +203,8 @@ the script in the guest only reports, and LinuxDeploy's own window is
 used in the machine. Start it from the Run box (`keys.ps1 -Combo
 meta_l,r`, then `-Text 'C:\ld\LinuxDeploy.exe --unlock-disk-writes'`),
 look with `screen.ps1` and click with `click.ps1 -Port 4451 -X .. -Y ..`.
-In that machine administrators are elevated without the usual prompt,
-which the test could not answer.
+The prompt Windows shows before the elevated worker starts is on the
+screen `screen.ps1` captures too, and `click.ps1` answers it.
 
 `windows.ps1` returns when the script in the guest has removed Linux
 again and reported `GUEST-DONE`. What it did is in `win-serial-<run>.log`

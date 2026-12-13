@@ -72,6 +72,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ended up under the taskbar.
 - The image is no longer said to be checked against a PGP signature,
   which this version does not do.
+- Answering No to the administrator prompt when removing Linux no
+  longer reads as a removal that failed halfway.
 
 ### Changed
 

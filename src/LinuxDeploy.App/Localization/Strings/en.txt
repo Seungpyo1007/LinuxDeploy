@@ -284,6 +284,7 @@ Manage_Working = Undoing the changes…
 Manage_Done = Everything was undone. Windows has its space back.
 Manage_Done_DryRun = Practice run finished. Nothing was changed; the details list what would be undone.
 Manage_Failed = Some changes could not be undone.
+Manage_NotStarted = Nothing was removed. Linux is still set up as listed above.
 Manage_Continue = Continue
 App_AlreadyRunning = LinuxDeploy is already running.
 Install_Busy = Wait until this step finishes, or press Cancel.

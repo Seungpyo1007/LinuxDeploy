@@ -1,0 +1,66 @@
+name: Build
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.configuration }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build
+        run: msbuild LinuxDeploy.sln /p:Configuration=${{ matrix.configuration }} /p:Platform=x64 /m /nologo /v:minimal
+
+      - name: Check that the three language files have the same keys
+        shell: pwsh
+        run: |
+          $dir = 'src/LinuxDeploy.App/Localization/Strings'
+          $keys = @{}
+          foreach ($lang in 'en', 'ko', 'ja') {
+            $keys[$lang] = Get-Content "$dir/$lang.txt" -Encoding utf8 |
+              Where-Object { $_ -match '^\s*([A-Za-z0-9_]+)\s*=' } |
+              ForEach-Object { $Matches[1] } | Sort-Object
+          }
+          $failed = $false
+          foreach ($lang in 'ko', 'ja') {
+            $diff = Compare-Object $keys['en'] $keys[$lang]
+            if ($diff) { $failed = $true; Write-Host "::error::$lang.txt differs from en.txt"; $diff | Format-Table | Out-String | Write-Host }
+          }
+          if ($failed) { exit 1 }
+          Write-Host "$($keys['en'].Count) keys in each language"
+
+      - name: Run the system check without a window
+        if: matrix.configuration == 'Release'
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath bin/Release/LinuxDeploy.exe -ArgumentList '--preflight-report', 'report.txt' -Wait -PassThru
+          Get-Content report.txt
+          # 0 is ready and 1 is blocked; a hosted runner may be either. Anything else is a failure.
+          if ($process.ExitCode -gt 1) { Write-Host "::error::exit code $($process.ExitCode)"; exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.configuration == 'Release'
+        with:
+          name: LinuxDeploy-${{ github.sha }}
+          path: |
+            bin/Release/LinuxDeploy.exe
+            bin/Release/LinuxDeploy.Core.dll
+          if-no-files-found: error

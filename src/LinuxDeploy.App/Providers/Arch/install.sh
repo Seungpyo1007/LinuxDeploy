@@ -234,11 +234,11 @@ if [ "$LD_DESKTOP" = hyprland ]; then
         cat > "$skel/fcitx5/profile" <<EOF
 [Groups/0]
 Name=Default
-Default Layout=us
+Default Layout=$LD_XKB
 DefaultIM=$INPUT_METHOD
 
 [Groups/0/Items/0]
-Name=keyboard-us
+Name=keyboard-$LD_XKB
 Layout=
 
 [Groups/0/Items/1]

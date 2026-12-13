@@ -175,7 +175,10 @@ tools\vm-test\screen.ps1 -Command '{"execute":"quit"}'               # stop it
 tools\vm-test\run.ps1 -Mode helper -Script inspect.sh -Log inspect.log   # what is on the disk now
 ```
 
-`-Desktop` takes `none`, `plasma`, `gnome` or `hyprland`. With a desktop,
+`-Desktop` takes `none`, `plasma`, `gnome` or `hyprland`; `-Locale` and
+`-Keyboard` choose the language and layout (`ja_JP` and `jp`, for
+example). `run.ps1 -Audio` adds a sound card for the volume keys
+(`keys.ps1 -Combo volumeup`). With a desktop,
 log in on the login screen with `keys.ps1 -Text <password>`; a key chord
 such as Super + Return is `keys.ps1 -Combo meta_l,ret`.
 

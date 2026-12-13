@@ -198,6 +198,14 @@ tools\vm-test\windows\windows.ps1 -Step install     # Windows, a real installati
 tools\vm-test\windows\back.ps1                      # second console, at the Linux login prompt: back to Windows
 ```
 
+`windows.ps1 -Step install -Phase window` leaves the installing to you:
+the script in the guest only reports, and LinuxDeploy's own window is
+used in the machine. Start it from the Run box (`keys.ps1 -Combo
+meta_l,r`, then `-Text 'C:\ld\LinuxDeploy.exe --unlock-disk-writes'`),
+look with `screen.ps1` and click with `click.ps1 -Port 4451 -X .. -Y ..`.
+In that machine administrators are elevated without the usual prompt,
+which the test could not answer.
+
 `windows.ps1` returns when the script in the guest has removed Linux
 again and reported `GUEST-DONE`. What it did is in `win-serial-<run>.log`
 in the work folder: the partitions and boot entries before and after,

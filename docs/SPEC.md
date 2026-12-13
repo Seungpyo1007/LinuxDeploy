@@ -190,8 +190,9 @@ Stages run in this order. Each stage reports progress and can fail.
 
 INS-1, INS-2 and INS-10 have been run on hardware. INS-3 to INS-9 have
 made real changes in a virtual machine with Windows 11
-(`tools/vm-test/windows`), started from the stages directly; the window,
-its elevated worker and real hardware are still to come.
+(`tools/vm-test/windows`), both started from the stages directly and
+from the window, which hands the plan to its elevated worker. Real
+hardware is still to come.
 
 ### Unattended installation (inside the installer)
 
@@ -295,6 +296,8 @@ Animation supports orientation and never delays input.
    made the partitions, copied the installer and set the one-time boot
    entry; the installer started from it, the boot menu's Windows entry
    started Windows, and "Remove Linux" gave Windows its exact size back.
+   The same was done by hand in the window: Install on the review page,
+   "Restart now", and the removal from the manage screen.
    Not covered: real hardware.
 2. **Wi-Fi in the installer.** The network is handed over as a
    pre-written iwd file. The image enables iwd; the hand-over itself is

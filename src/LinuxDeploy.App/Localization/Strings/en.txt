@@ -131,7 +131,7 @@ Mirror_jp = Japan
 Mirror_world = Worldwide
 Dist_Image = Image
 Dist_Image_Pending = Version and size are shown once the download starts.
-Dist_Image_Hint = Checked with SHA-256 and the distribution's PGP signature. A copy already downloaded and verified is reused.
+Dist_Image_Hint = Checked against the SHA-256 checksum the distribution publishes. A copy already downloaded and verified is reused.
 
 Setup_Title = Set up your system
 Setup_Subtitle = These answers replace the questions the installer would ask.

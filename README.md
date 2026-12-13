@@ -58,7 +58,7 @@ Solid steps work today. Dashed steps are written but have not been run on a real
 | Wizard: distribution, account, space, review, Wi-Fi hand-over, saving the plan | Done |
 | Image download with resume, mirror fallback and SHA-256 verification | Done |
 | Practice run: every stage, with changes logged instead of made | Done |
-| Volume shrink, partitions, installer files, one-time boot entry | Written, locked until tested in a virtual machine |
+| Volume shrink, partitions, installer files, one-time boot entry | Run for real in a virtual machine with Windows 11; still locked |
 | Unattended install script (`pacstrap`), boot menu with Linux and Windows | Run in a virtual machine; not yet on hardware |
 | Journal, rollback and "Remove Linux" | Written, tested against a simulated disk only |
 | Device profiles (ASUS ROG Flow Z13 first) | Packages installed in a virtual machine; not yet on the device |
@@ -185,7 +185,7 @@ Downloads, logs and the files of a practice run are kept under
 | 5 | Device profiles | Written |
 | 6 | Rollback | Written |
 | 7 | CI builds and releases | Done |
-| 8 | Testing every write in a virtual machine, then unlocking installation | Next |
+| 8 | Testing every write in a virtual machine, then unlocking installation | In progress |
 | 9 | PGP verification, encryption, BitLocker | Planned |
 | 10 | More distributions | Planned |
 

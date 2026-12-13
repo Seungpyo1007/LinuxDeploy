@@ -21,6 +21,9 @@ typedef enum ld_status {
     LD_OK = 0,
     LD_ERROR_INVALID_ARGUMENT = 1,
     LD_ERROR_INTERNAL = 2,
+    // The process lacks a privilege the operation needs; it is not elevated.
+    LD_ERROR_ACCESS_DENIED = 3,
+    LD_ERROR_BUFFER_TOO_SMALL = 4,
 } ld_status;
 
 // A yes/no answer that may be impossible to determine.

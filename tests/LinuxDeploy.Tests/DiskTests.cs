@@ -7,6 +7,7 @@ using System.Threading;
 using LinuxDeploy.App.Install;
 using LinuxDeploy.App.Install.Stages;
 using LinuxDeploy.App.Interop;
+using LinuxDeploy.App.Localization;
 using LinuxDeploy.App.Payload;
 using LinuxDeploy.App.Platform;
 using LinuxDeploy.App.Providers;
@@ -175,7 +176,7 @@ namespace LinuxDeploy.Tests
                 InstallResult result = pipeline.Run();
 
                 Check.Equal(InstallOutcome.RolledBack, result.Outcome, "outcome");
-                Check.Equal("Install_Error_Shrink", result.Message, "message");
+                Check.Equal(L.F("Install_Error_Shrink", 99), result.Message, "message");
                 Check.Equal(3, pipeline.Context.Storage.ReadLayout().Partitions.Count, "partition count");
                 Check.Equal(pipeline.Disk.Windows.Size, pipeline.Context.Storage.ReadLayout().Windows.Size, "Windows size");
                 Check.Equal(true, pipeline.Settings.FastStartup, "Fast Startup put back");
@@ -193,7 +194,7 @@ namespace LinuxDeploy.Tests
                 InstallResult result = pipeline.Run();
 
                 Check.Equal(InstallOutcome.Cancelled, result.Outcome, "outcome");
-                Check.Equal("Install_Error_LayoutChanged", result.Message, "message");
+                Check.Equal(L.T("Install_Error_LayoutChanged"), result.Message, "message");
                 Check.Equal(pipeline.Disk.Windows.Size, pipeline.Context.Storage.ReadLayout().Windows.Size, "Windows size");
             }
         }

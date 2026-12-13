@@ -59,9 +59,9 @@ Solid steps work today. Dashed steps are written but have not been run on a real
 | Image download with resume, mirror fallback and SHA-256 verification | Done |
 | Practice run: every stage, with changes logged instead of made | Done |
 | Volume shrink, partitions, installer files, one-time boot entry | Written, locked until tested in a virtual machine |
-| Unattended install script (`pacstrap`), boot menu with Linux and Windows | Written, not yet run |
+| Unattended install script (`pacstrap`), boot menu with Linux and Windows | Run in a virtual machine; not yet on hardware |
 | Journal, rollback and "Remove Linux" | Written, tested against a simulated disk only |
-| Device profiles (ASUS ROG Flow Z13 first) | Written, not yet run |
+| Device profiles (ASUS ROG Flow Z13 first) | Packages installed in a virtual machine; not yet on the device |
 | PGP signature verification of the image | Planned |
 | Encrypting the Linux partition, installing next to BitLocker | Planned |
 | More distributions (Debian first) | Planned |

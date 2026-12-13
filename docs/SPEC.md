@@ -202,7 +202,7 @@ change yet.
 | UNA-6 | Must write a result file to the Linux boot partition |
 | UNA-7 | On failure, must leave Windows as the default boot target: the Linux boot entry is registered as the very last step |
 | UNA-8 | Must connect by cable when one is plugged in, otherwise with the Wi-Fi details handed over in REV-7 |
-| UNA-9 | Must keep the hardware clock in local time, as Windows does |
+| UNA-9 | Must read the hardware clock as local time, as Windows does, and must not write it during installation |
 
 The unattended installer is written and its script is checked for syntax
 by the tests. It has not been started on a computer yet.
@@ -280,14 +280,17 @@ Animation supports orientation and never delays input.
 
 1. **Unattended trigger.** The installer is started with the image's
    `script=` boot parameter pointing at a file on the staging partition.
-   The image's source copies a local path and runs it on the first
-   console once root is logged in; the script itself has been run in a
-   sandbox with stand-in programs, which checks its order and guards but
-   not that Arch Linux installs. The first start in a virtual machine
-   decides. Fallback: cloud-init data on the staging partition.
+   Settled: in a virtual machine (`tools/vm-test`, QEMU with UEFI
+   firmware) a one-time boot entry started the installer from the staging
+   partition, the script installed Arch Linux with and without a desktop,
+   the boot menu offered Linux and Windows, and the first start removed
+   the staging partition and grew the root partition. Without a network
+   the script stopped before formatting anything and left the boot order
+   alone. Not covered there: everything LinuxDeploy does from Windows,
+   starting Windows from the boot menu, and real hardware.
 2. **Wi-Fi in the installer.** The network is handed over as a
    pre-written iwd file. The image enables iwd; the hand-over itself is
-   untested.
+   untested, because the virtual machine has no Wi-Fi.
 3. **Secure Boot.** Whether a signed boot path is worth supporting after
    1.0.
 4. **PGP.** .NET Framework has no OpenPGP implementation; verifying the
@@ -306,8 +309,8 @@ Animation supports orientation and never delays input.
      firmware expects in a boot entry;
    - which spelling of a mount folder Windows wants back when the
      staging partition is unmounted (both are tried);
-   - whether the firmware starts a `BootNext` entry that is not in the
-     boot order.
+   - whether the firmware of the target device starts a `BootNext` entry
+     that is not in the boot order (the virtual machine's does).
 8. **Who may write the journal.** The journal lies in a folder an
    unelevated user can write, and the elevated rollback reads it. RBK-4
    limits what a forged journal could reach to partitions that look like

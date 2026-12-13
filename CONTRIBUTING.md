@@ -155,3 +155,28 @@ bin\Debug\LinuxDeploy.Tests.exe Pipeline   # only tests whose name contains "Pip
 The exit code is the number of failed tests. Tests never write to a real
 disk: they use a made-up disk layout, a made-up image and a web server on
 this computer.
+
+### In a virtual machine
+
+`tools/vm-test` runs the Linux half of an installation in QEMU (with the
+Windows Hypervisor Platform): the start from the staging partition, the
+install script, the boot menu and the first start. It needs a build and
+the image a practice run downloaded. Everything happens in a disk image
+in a work folder (`%TEMP%\LinuxDeploy.vm` unless `-WorkDir` says
+otherwise); the computer's own disk is not touched.
+
+```
+tools\vm-test\prepare.ps1 -Desktop none                              # kernel, staged files, empty disk
+tools\vm-test\run.ps1 -Mode helper -Script prep.sh -Log prep.log     # lay out the disk like a Windows computer's
+tools\vm-test\run.ps1 -Mode disk -Log install.log -NoReboot          # the firmware starts the installer; ends when it restarts
+tools\vm-test\run.ps1 -Mode disk -Log boot.log -Qmp 4444             # first start of the installed system; keeps running
+tools\vm-test\screen.ps1 -Name boot.png                              # picture of its screen
+tools\vm-test\screen.ps1 -Command '{"execute":"quit"}'               # stop it
+tools\vm-test\run.ps1 -Mode helper -Script inspect.sh -Log inspect.log   # what is on the disk now
+```
+
+`prep.log` must end with `PREP-DONE` and no `PREP-FAILED`; `inspect.log`
+lists the partitions, the firmware's boot entries, the install log and
+errors of the last start. `-NoNet` on the install run exercises the
+failure path. What LinuxDeploy does from Windows is not covered: that
+needs a virtual machine with Windows in it.

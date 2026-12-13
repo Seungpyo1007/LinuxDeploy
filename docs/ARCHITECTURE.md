@@ -18,7 +18,7 @@ so the application runs without installing a runtime.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture.en.dark.svg">
-  <img src="assets/architecture.en.light.svg" alt="" width="100%">
+  <img src="assets/architecture.en.light.svg" alt="Architecture: the application calls the native library, which reads Windows and the hardware" width="100%">
 </picture>
 
 ### Inside the application
@@ -162,6 +162,69 @@ The preflight runs without administrator rights. That is why the BitLocker
 state is read from the shell property
 `System.Volume.BitLockerProtection` and not from the WMI provider, which
 is administrator-only.
+
+## Install flow
+
+Every step, with the safety net. Changing steps write to a journal, and a
+cancelled or failed installation is rolled back from it.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
+flowchart TD
+    classDef done fill:#D6E9FB,stroke:#0B5CAD,stroke-width:1.5px,color:#1B1B1B
+    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
+    classDef safety fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B,stroke-dasharray:5 4
+
+    subgraph WIN["In Windows"]
+        intro(["Introduction: language and mode"])
+        check{"System check"}
+        answers("Your answers: account, space, options")
+        review("Review every change")
+        image("Download and verify the image")
+        fast("Turn off Fast Startup")
+        shrink("Shrink the Windows volume")
+        stage("Create partitions, copy the installer")
+        entry("Add a one-time boot entry")
+    end
+
+    subgraph BOOT["After restart"]
+        installer("Unattended installer")
+        menu(["Boot menu: Linux or Windows"])
+    end
+
+    subgraph SAFE["Safety net"]
+        journal[("Journal of finished changes")]
+        rollback("Roll back: Windows gets its space back")
+        windows("PC starts Windows again")
+    end
+
+    intro --> check
+    check -- "blocked: fix it, check again" --> check
+    check -- "ready" --> answers
+    answers --> review
+    review -- "Install" --> image
+    image --> fast
+    fast --> shrink
+    shrink --> stage
+    stage --> entry
+    entry -- "restart" --> installer
+    installer --> menu
+
+    fast -.-> journal
+    shrink -.-> journal
+    stage -.-> journal
+    entry -.-> journal
+    journal -- "cancel or failure" --> rollback
+    installer -- "cannot start or fails" --> windows
+    windows --> rollback
+
+    class intro,check,answers,review done
+    class image,fast,shrink,stage,entry,installer,menu planned
+    class journal,rollback,windows safety
+    style WIN fill:#F4F7FB,stroke:#C9D6E6
+    style BOOT fill:#F3F0FF,stroke:#CFC8FF
+    style SAFE fill:#FFF8EE,stroke:#F0C993
+```
 
 ## Wizard
 

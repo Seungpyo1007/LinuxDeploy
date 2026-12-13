@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-label="PC のチェックから、起動時に Linux か Windows を選ぶまでの 6 ステップ" font-family="'Segoe UI', system-ui, -apple-system, 'Noto Sans', 'Malgun Gothic', 'Yu Gothic UI', sans-serif">
+<title>PC のチェックから、起動時に Linux か Windows を選ぶまでの 6 ステップ</title>
+<line x1="110" y1="52" x2="201" y2="52" stroke="#9BA7B4" stroke-width="3"/>
+<polygon points="199,44 199,60 210,52" fill="#9BA7B4"/>
+<line x1="270" y1="52" x2="361" y2="52" stroke="#9BA7B4" stroke-width="3"/>
+<polygon points="359,44 359,60 370,52" fill="#9BA7B4"/>
+<line x1="430" y1="52" x2="521" y2="52" stroke="#9BA7B4" stroke-width="3" stroke-dasharray="8 6"/>
+<polygon points="519,44 519,60 530,52" fill="#9BA7B4"/>
+<line x1="590" y1="52" x2="681" y2="52" stroke="#9BA7B4" stroke-width="3" stroke-dasharray="8 6"/>
+<polygon points="679,44 679,60 690,52" fill="#9BA7B4"/>
+<line x1="750" y1="52" x2="841" y2="52" stroke="#9BA7B4" stroke-width="3" stroke-dasharray="8 6"/>
+<polygon points="839,44 839,60 850,52" fill="#9BA7B4"/>
+<circle cx="80" cy="52" r="28" fill="#1F6FEB"/>
+<text x="80" y="61" font-size="26" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="80" y="114" font-size="17" font-weight="700" fill="#E6EDF3" text-anchor="middle">PC のチェック</text>
+<text x="80" y="138" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="middle">ファームウェア、</text>
+<text x="80" y="156" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="middle">ディスク、空き容量</text>
+<circle cx="240" cy="52" r="28" fill="#1F6FEB"/>
+<text x="240" y="61" font-size="26" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="240" y="114" font-size="17" font-weight="700" fill="#E6EDF3" text-anchor="middle">質問に答える</text>
+<text x="240" y="138" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="middle">アカウントと</text>
+<text x="240" y="156" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="middle">Linux の容量</text>
+<circle cx="400" cy="52" r="28" fill="#1F6FEB"/>
+<text x="400" y="61" font-size="26" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="400" y="114" font-size="17" font-weight="700" fill="#E6EDF3" text-anchor="middle">確認</text>
+<text x="400" y="138" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="middle">変更内容を</text>
+<text x="400" y="156" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="middle">先に表示</text>
+<circle cx="560" cy="52" r="27" fill="none" stroke="#58A6FF" stroke-width="2.5" stroke-dasharray="7 5"/>
+<text x="560" y="61" font-size="26" font-weight="700" fill="#79B8FF" text-anchor="middle">4</text>
+<text x="560" y="114" font-size="17" font-weight="700" fill="#E6EDF3" text-anchor="middle">準備</text>
+<text x="560" y="138" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="middle">取得、縮小、</text>
+<text x="560" y="156" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="middle">起動項目</text>
+<circle cx="720" cy="52" r="27" fill="none" stroke="#58A6FF" stroke-width="2.5" stroke-dasharray="7 5"/>
+<text x="720" y="61" font-size="26" font-weight="700" fill="#79B8FF" text-anchor="middle">5</text>
+<text x="720" y="114" font-size="17" font-weight="700" fill="#E6EDF3" text-anchor="middle">再起動</text>
+<text x="720" y="138" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="middle">自動で</text>
+<text x="720" y="156" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="middle">インストール</text>
+<circle cx="880" cy="52" r="27" fill="none" stroke="#58A6FF" stroke-width="2.5" stroke-dasharray="7 5"/>
+<text x="880" y="61" font-size="26" font-weight="700" fill="#79B8FF" text-anchor="middle">6</text>
+<text x="880" y="114" font-size="17" font-weight="700" fill="#E6EDF3" text-anchor="middle">選ぶ</text>
+<text x="880" y="138" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="middle">Linux または</text>
+<text x="880" y="156" font-size="13.5" font-weight="400" fill="#9BA7B4" text-anchor="middle">Windows</text>
+<path d="M560 168 V186 M720 168 V186" stroke="#F0A04B" stroke-width="2.5" stroke-dasharray="5 4" fill="none"/>
+<rect x="170" y="188" width="620" height="46" rx="23" fill="#2E1F0C" stroke="#F0A04B" stroke-width="2"/>
+<text x="480" y="217" font-size="15" font-weight="600" fill="#FFE2BD" text-anchor="middle">問題が起きたら Windows は元どおり起動し、領域も戻ります</text>
+<rect x="22" y="263" width="26" height="16" rx="4" fill="#1F6FEB"/>
+<text x="56" y="276" font-size="13" font-weight="400" fill="#9BA7B4" text-anchor="start">実装済み</text>
+<rect x="192" y="263" width="26" height="16" rx="4" fill="none" stroke="#58A6FF" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="226" y="276" font-size="13" font-weight="400" fill="#9BA7B4" text-anchor="start">予定</text>
+</svg>

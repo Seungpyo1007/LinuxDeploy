@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" width="960" height="700" role="img" aria-label="アーキテクチャ: アプリケーションがネイティブライブラリを呼び、ライブラリが Windows とハードウェアを読みます" font-family="'Segoe UI', system-ui, -apple-system, 'Noto Sans', 'Malgun Gothic', 'Yu Gothic UI', sans-serif">
+<title>アーキテクチャ: アプリケーションがネイティブライブラリを呼び、ライブラリが Windows とハードウェアを読みます</title>
+<rect x="20" y="16" width="920" height="188" rx="14" fill="#0D2238" stroke="#58A6FF" stroke-width="2"/>
+<text x="42" y="108" font-size="19" font-weight="700" fill="#79B8FF" text-anchor="start">LinuxDeploy.exe</text>
+<text x="42" y="130" font-size="13" font-weight="400" fill="#9BA7B4" text-anchor="start">WPF · .NET Framework 4.8</text>
+<rect x="262" y="32" width="156.5" height="72" rx="10" fill="#1F6FEB"/>
+<text x="340.25" y="58" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Wizard + Views</text>
+<text x="340.25" y="78" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">紹介画面と</text>
+<text x="340.25" y="95" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">設定ステップ</text>
+<rect x="430.5" y="32" width="156.5" height="72" rx="10" fill="#1F6FEB"/>
+<text x="508.75" y="58" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Preflight</text>
+<text x="508.75" y="78" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">合格、注意、</text>
+<text x="508.75" y="95" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">ブロックを判定</text>
+<rect x="599" y="32" width="156.5" height="72" rx="10" fill="#1F6FEB"/>
+<text x="677.25" y="58" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Localization</text>
+<text x="677.25" y="78" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">英語、韓国語、</text>
+<text x="677.25" y="95" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">日本語</text>
+<rect x="767.5" y="32" width="156.5" height="72" rx="10" fill="#1F6FEB"/>
+<text x="845.75" y="58" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Interop</text>
+<text x="845.75" y="78" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">NativeCore,</text>
+<text x="845.75" y="95" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">P/Invoke</text>
+<rect x="262" y="116" width="156.5" height="72" rx="10" fill="none" stroke="#58A6FF" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="340.25" y="147" font-size="16" font-weight="700" fill="#79B8FF" text-anchor="middle">プロバイダー</text>
+<text x="340.25" y="168" font-size="13" font-weight="400" fill="#79B8FF" text-anchor="middle">Arch, Debian</text>
+<rect x="430.5" y="116" width="156.5" height="72" rx="10" fill="none" stroke="#58A6FF" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="508.75" y="147" font-size="16" font-weight="700" fill="#79B8FF" text-anchor="middle">ペイロード</text>
+<text x="508.75" y="168" font-size="13" font-weight="400" fill="#79B8FF" text-anchor="middle">取得と検証</text>
+<rect x="599" y="116" width="156.5" height="72" rx="10" fill="none" stroke="#58A6FF" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="677.25" y="147" font-size="16" font-weight="700" fill="#79B8FF" text-anchor="middle">無人インストール</text>
+<text x="677.25" y="168" font-size="13" font-weight="400" fill="#79B8FF" text-anchor="middle">設定の生成</text>
+<rect x="767.5" y="116" width="156.5" height="72" rx="10" fill="none" stroke="#58A6FF" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="845.75" y="147" font-size="16" font-weight="700" fill="#79B8FF" text-anchor="middle">変更の記録</text>
+<text x="845.75" y="168" font-size="13" font-weight="400" fill="#79B8FF" text-anchor="middle">ロールバック</text>
+<line x1="593" y1="206" x2="593" y2="233" stroke="#9BA7B4" stroke-width="3"/>
+<polygon points="585,231 601,231 593,242" fill="#9BA7B4"/>
+<text x="609" y="229" font-size="14" font-weight="600" fill="#9BA7B4" text-anchor="start">P/Invoke</text>
+<rect x="20" y="244" width="920" height="104" rx="14" fill="#1D1838" stroke="#A99BFF" stroke-width="2"/>
+<text x="42" y="294" font-size="19" font-weight="700" fill="#C0B6FF" text-anchor="start">LinuxDeploy.Core.dll</text>
+<text x="42" y="316" font-size="13" font-weight="400" fill="#9BA7B4" text-anchor="start">C++20 · C インターフェイス</text>
+<rect x="262" y="260" width="122.8" height="72" rx="10" fill="#6E5BE0"/>
+<text x="323.4" y="286" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">core</text>
+<text x="323.4" y="306" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">バージョン、</text>
+<text x="323.4" y="323" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">ファームウェア種別</text>
+<rect x="396.8" y="260" width="122.8" height="72" rx="10" fill="#6E5BE0"/>
+<text x="458.2" y="286" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">preflight</text>
+<text x="458.2" y="306" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">PC の状態を</text>
+<text x="458.2" y="323" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">読む</text>
+<rect x="531.6" y="260" width="122.8" height="72" rx="10" fill="none" stroke="#A99BFF" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="593" y="291" font-size="16" font-weight="700" fill="#C0B6FF" text-anchor="middle">volume</text>
+<text x="593" y="312" font-size="13" font-weight="400" fill="#C0B6FF" text-anchor="middle">縮小</text>
+<rect x="666.4" y="260" width="122.8" height="72" rx="10" fill="none" stroke="#A99BFF" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="727.8" y="291" font-size="16" font-weight="700" fill="#C0B6FF" text-anchor="middle">partition</text>
+<text x="727.8" y="312" font-size="13" font-weight="400" fill="#C0B6FF" text-anchor="middle">作成、フォーマット</text>
+<rect x="801.2" y="260" width="122.8" height="72" rx="10" fill="none" stroke="#A99BFF" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="862.6" y="291" font-size="16" font-weight="700" fill="#C0B6FF" text-anchor="middle">bootentry</text>
+<text x="862.6" y="312" font-size="13" font-weight="400" fill="#C0B6FF" text-anchor="middle">一度だけの項目</text>
+<line x1="593" y1="350" x2="593" y2="377" stroke="#9BA7B4" stroke-width="3"/>
+<polygon points="585,375 601,375 593,386" fill="#9BA7B4"/>
+<text x="609" y="373" font-size="14" font-weight="600" fill="#9BA7B4" text-anchor="start">Win32</text>
+<rect x="20" y="388" width="920" height="104" rx="14" fill="#2E1F0C" stroke="#F0A04B" stroke-width="2"/>
+<text x="42" y="438" font-size="19" font-weight="700" fill="#FFC078" text-anchor="start">Windows</text>
+<text x="42" y="460" font-size="13" font-weight="400" fill="#9BA7B4" text-anchor="start">Win32 API</text>
+<rect x="262" y="404" width="122.8" height="72" rx="10" fill="#B8650F"/>
+<text x="323.4" y="435" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">ファームウェア</text>
+<text x="323.4" y="456" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">UEFI / レガシー</text>
+<rect x="396.8" y="404" width="122.8" height="72" rx="10" fill="#B8650F"/>
+<text x="458.2" y="430" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">レジストリ</text>
+<text x="458.2" y="450" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">セキュアブート、</text>
+<text x="458.2" y="467" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">高速スタートアップ</text>
+<rect x="531.6" y="404" width="122.8" height="72" rx="10" fill="#B8650F"/>
+<text x="593" y="435" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">シェル</text>
+<text x="593" y="456" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">BitLocker の状態</text>
+<rect x="666.4" y="404" width="122.8" height="72" rx="10" fill="#B8650F"/>
+<text x="727.8" y="430" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">ディスク</text>
+<text x="727.8" y="450" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">構成、</text>
+<text x="727.8" y="467" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">空き容量</text>
+<rect x="801.2" y="404" width="122.8" height="72" rx="10" fill="#B8650F"/>
+<text x="862.6" y="435" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">電源</text>
+<text x="862.6" y="456" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">バッテリー、充電器</text>
+<line x1="593" y1="494" x2="593" y2="521" stroke="#9BA7B4" stroke-width="3"/>
+<polygon points="585,519 601,519 593,530" fill="#9BA7B4"/>
+<rect x="20" y="532" width="920" height="104" rx="14" fill="#1C2128" stroke="#8B98A8" stroke-width="2"/>
+<text x="42" y="582" font-size="19" font-weight="700" fill="#C9D1D9" text-anchor="start">この PC</text>
+<text x="42" y="604" font-size="13" font-weight="400" fill="#9BA7B4" text-anchor="start">ハードウェア</text>
+<rect x="262" y="548" width="220" height="72" rx="10" fill="#57606A"/>
+<text x="372" y="579" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">UEFI ファームウェア</text>
+<text x="372" y="600" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">起動項目</text>
+<rect x="494" y="548" width="430" height="72" rx="10" fill="#57606A"/>
+<text x="709" y="579" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">ディスク</text>
+<text x="709" y="600" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">起動用パーティション · Windows · Linux</text>
+<rect x="22" y="663" width="26" height="16" rx="4" fill="#1F6FEB"/>
+<text x="56" y="676" font-size="13" font-weight="400" fill="#9BA7B4" text-anchor="start">実装済み</text>
+<rect x="192" y="663" width="26" height="16" rx="4" fill="none" stroke="#58A6FF" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="226" y="676" font-size="13" font-weight="400" fill="#9BA7B4" text-anchor="start">予定</text>
+</svg>

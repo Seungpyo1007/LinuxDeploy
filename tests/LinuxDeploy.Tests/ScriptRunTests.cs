@@ -318,7 +318,9 @@ echo $? > ""$SB/exit.txt""
                     "bar and lock screen settings");
                 string chosen = box.Read(settings + "hypr/linuxdeploy.lua");
                 Check.True(chosen.Contains("kb_layout = \"kr\"") && chosen.Contains("hl.exec_cmd(\"fcitx5 -d\")"), "choices: " + chosen);
-                Check.True(box.Read(settings + "fcitx5/profile").Contains("DefaultIM=hangul\n"), "input method");
+                                string profile = box.Read(settings + "fcitx5/profile");
+                Check.True(profile.Contains("DefaultIM=hangul\n") && profile.Contains("Default Layout=kr\n")
+                    && profile.Contains("Name=keyboard-kr\n"), "input method: " + profile);
                 Check.True(box.Calls.Any(call => call.Contains(" systemctl enable sddm.service")), "login screen");
             }
         }

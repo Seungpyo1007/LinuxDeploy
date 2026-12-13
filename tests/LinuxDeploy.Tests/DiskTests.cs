@@ -305,6 +305,15 @@ namespace LinuxDeploy.Tests
             Check.True(layout.FreeEndAfter(layout.Windows) >= layout.Windows.End, "free space behind Windows");
         }
 
+        public static void APartitionAtTheVeryEndHasNoSpaceBehindIt()
+        {
+            var disk = new DiskLayout { Size = 100 * SampleDisk.Gibibyte };
+            var last = new PartitionInfo { Number = 1, Offset = SampleDisk.Mebibyte, Size = 100 * SampleDisk.Gibibyte - 2 * SampleDisk.Mebibyte + 4096 };
+            disk.Partitions.Add(last);
+
+            Check.Equal(last.End, disk.FreeEndAfter(last), "end of the free space");
+        }
+
         public static void WifiProfilesAreReadCarefully()
         {
             string Profile(string authentication, string key)

@@ -71,7 +71,9 @@ namespace LinuxDeploy.App.Platform
                 }
             }
 
-            return end;
+            // A partition that already reaches into that last mebibyte has
+            // nothing behind it.
+            return Math.Max(end, partition.End);
         }
 
         public DiskLayout Clone()

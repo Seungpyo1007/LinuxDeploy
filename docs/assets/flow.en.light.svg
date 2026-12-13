@@ -46,5 +46,5 @@
 <rect x="22" y="263" width="26" height="16" rx="4" fill="#0B5CAD"/>
 <text x="56" y="276" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">works today</text>
 <rect x="192" y="263" width="26" height="16" rx="4" fill="#FFFFFF" stroke="#0B5CAD" stroke-width="2" stroke-dasharray="5 4"/>
-<text x="226" y="276" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">planned</text>
+<text x="226" y="276" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">written, not yet run on a real disk</text>
 </svg>

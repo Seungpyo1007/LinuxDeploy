@@ -139,9 +139,10 @@ function Draw-Architecture {
         @('Localization', (T 'l10n_sub'), $false),
         @('Interop', (T 'interop_sub'), $false)) $t.app
     Row 116 @(
-        @((T 'providers'), (T 'providers_sub'), $true),
-        @((T 'payload'), (T 'payload_sub'), $true),
+        @((T 'providers'), (T 'providers_sub'), $false),
+        @((T 'payload'), (T 'payload_sub'), $false),
         @((T 'unattended'), (T 'unattended_sub'), $true),
+        @((T 'storage'), (T 'storage_sub'), $true),
         @((T 'journal'), (T 'journal_sub'), $true)) $t.app
 
     Arrow 593 204 244 'P/Invoke'
@@ -150,9 +151,7 @@ function Draw-Architecture {
     Row 260 @(
         @('core', (T 'core_core_sub'), $false),
         @('preflight', (T 'core_preflight_sub'), $false),
-        @('volume', (T 'volume_sub'), $true),
-        @('partition', (T 'partition_sub'), $true),
-        @('bootentry', (T 'bootentry_sub'), $true)) $t.core
+        @('firmware', (T 'bootentry_sub'), $true)) $t.core
 
     Arrow 593 348 388 'Win32'
 

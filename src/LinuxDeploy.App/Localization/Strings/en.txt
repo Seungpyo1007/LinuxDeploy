@@ -246,6 +246,7 @@ Install_Stopped_Clean = Nothing on this computer was changed.
 Install_Stopped_RolledBack = The changes made so far were undone.
 Install_Stopped_Failed = Some changes could not be undone. Start LinuxDeploy again to remove them.
 Install_Error_Unexpected = Something unexpected went wrong.
+Install_Error_Earlier = An earlier installation is still recorded on this computer. Remove it first, then install again.
 Install_Error_ReleaseList = The list of Arch Linux releases could not be loaded. Check the internet connection.
 Install_Error_Download = The installer image could not be downloaded from any server. The part that arrived is kept and continued next time.
 Install_Error_Checksum = The downloaded image does not match its published checksum and was deleted. Try again.

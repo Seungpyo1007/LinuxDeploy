@@ -312,6 +312,99 @@ namespace LinuxDeploy.Tests
             }
         }
 
+        public static void RollbackFindsAPartitionThatWasNeverRecorded()
+        {
+            using (TempFolder folder = Check.Folder())
+            {
+                var reporter = new RecordingReporter();
+                DiskLayout disk = SampleDisk.Create();
+                long originalSize = disk.Windows.Size;
+                InstallContext context = Context(folder, disk, reporter);
+
+                // The program stopped between making the partition and writing down its identifier.
+                long target = originalSize - 10 * SampleDisk.Gibibyte;
+                context.Journal.Append(JournalEntry.Shrink, "old-size", originalSize.ToString(), "new-size", target.ToString());
+                context.Storage.ResizeWindows(target);
+                long offset = context.Storage.ReadLayout().Windows.End;
+                context.Journal.Append(JournalEntry.PartitionPlanned, "role", "boot", "offset", offset.ToString(),
+                    "size", SampleDisk.Gibibyte.ToString());
+                context.Storage.CreatePartition(offset, SampleDisk.Gibibyte, PartitionTypes.EfiSystem);
+
+                IList<string> problems = Rollback.Run(context.Journal, context.Storage, context.Firmware,
+                    context.Settings, reporter.Log);
+
+                Check.Equal(0, problems.Count, "problems: " + string.Join("; ", problems));
+                Check.Equal(3, context.Storage.ReadLayout().Partitions.Count, "partition count");
+                Check.Equal(originalSize, context.Storage.ReadLayout().Windows.Size, "Windows size");
+                Check.True(!context.Journal.Exists, "journal removed");
+            }
+        }
+
+        public static void RollbackReportsAPartitionSomeoneElsePutInItsPlace()
+        {
+            using (TempFolder folder = Check.Folder())
+            {
+                var reporter = new RecordingReporter();
+                DiskLayout disk = SampleDisk.Create();
+                long originalSize = disk.Windows.Size;
+                InstallContext context = Context(folder, disk, reporter);
+
+                long target = originalSize - 10 * SampleDisk.Gibibyte;
+                context.Journal.Append(JournalEntry.Shrink, "old-size", originalSize.ToString(), "new-size", target.ToString());
+                context.Storage.ResizeWindows(target);
+                long offset = context.Storage.ReadLayout().Windows.End;
+
+                // Recorded under one identifier, but what is there now has another.
+                context.Journal.Append(JournalEntry.Partition, "role", "root", "id", Guid.NewGuid().ToString(),
+                    "offset", offset.ToString(), "size", (5 * SampleDisk.Gibibyte).ToString());
+                PartitionInfo foreign = context.Storage.CreatePartition(offset, 5 * SampleDisk.Gibibyte,
+                    PartitionTypes.LinuxFileSystem);
+
+                IList<string> problems = Rollback.Run(context.Journal, context.Storage, context.Firmware,
+                    context.Settings, reporter.Log);
+
+                Check.Equal(2, problems.Count, "problems: " + string.Join("; ", problems));
+                Check.True(context.Storage.ReadLayout().Find(foreign.Id) != null, "the foreign partition was deleted");
+                Check.True(context.Journal.Exists, "the journal was removed although Windows is not whole again");
+            }
+        }
+
+        public static void RollbackLeavesAPartitionThatIsNotWhereItWasCreated()
+        {
+            using (TempFolder folder = Check.Folder())
+            {
+                var reporter = new RecordingReporter();
+                InstallContext context = Context(folder, SampleDisk.Create(), reporter);
+
+                // A journal that names the recovery partition, with a made-up place.
+                PartitionInfo recovery = context.Storage.ReadLayout().Partitions.Last();
+                context.Journal.Append(JournalEntry.Partition, "role", "staging", "id", recovery.Id.ToString(),
+                    "offset", (recovery.Offset - SampleDisk.Mebibyte).ToString(), "size", recovery.Size.ToString());
+
+                IList<string> problems = Rollback.Run(context.Journal, context.Storage, context.Firmware,
+                    context.Settings, reporter.Log);
+
+                Check.Equal(1, problems.Count, "problems: " + string.Join("; ", problems));
+                Check.Equal(3, context.Storage.ReadLayout().Partitions.Count, "partition count");
+            }
+        }
+
+        public static void RollbackClearsTheOneTimeBootWheneverABootOptionWasMade()
+        {
+            using (TempFolder folder = Check.Folder())
+            {
+                var reporter = new RecordingReporter();
+                InstallContext context = Context(folder, SampleDisk.Create(), reporter);
+
+                // Stopped after the selection was set but before that was written down.
+                context.Journal.Append(JournalEntry.BootEntry, "number", "7");
+
+                Rollback.Run(context.Journal, context.Storage, context.Firmware, context.Settings, reporter.Log);
+
+                Check.True(reporter.Lines.Contains("log:would clear BootNext"), "BootNext was left set");
+            }
+        }
+
         public static void NewPartitionsMayNotOverlap()
         {
             using (TempFolder folder = Check.Folder())

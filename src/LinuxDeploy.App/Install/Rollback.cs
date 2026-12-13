@@ -34,13 +34,37 @@ namespace LinuxDeploy.App.Install
                 }
             }
 
-            List<Guid> partitions = entries
-                .Where(entry => entry.Kind == JournalEntry.Partition)
-                .Select(entry => Guid.Parse(entry["id"]))
-                .ToList();
+            List<JournalEntry> created = entries.Where(entry => entry.Kind == JournalEntry.Partition).ToList();
+            List<Guid> partitions = created.Select(entry => Guid.Parse(entry["id"])).ToList();
 
-            // Windows must be what starts next before anything is deleted (RBK-3).
-            if (entries.Any(entry => entry.Kind == JournalEntry.BootNext))
+            // A partition that was made but whose identifier never reached
+            // the journal is recognised by the place written down beforehand.
+            foreach (JournalEntry planned in entries.Where(entry => entry.Kind == JournalEntry.PartitionPlanned
+                && !created.Any(done => done["role"] == entry["role"])))
+            {
+                Attempt("look for the " + planned["role"] + " partition that was not recorded", () =>
+                {
+                    long offset = long.Parse(planned["offset"], CultureInfo.InvariantCulture);
+                    long size = long.Parse(planned["size"], CultureInfo.InvariantCulture);
+                    PartitionInfo found = storage.ReadLayout().Partitions.FirstOrDefault(partition =>
+                        partition.Offset == offset && Math.Abs(partition.Size - size) <= InstallPlan.Mebibyte);
+                    if (found != null && !partitions.Contains(found.Id))
+                    {
+                        created.Add(new JournalEntry(JournalEntry.Partition, new Dictionary<string, string>
+                        {
+                            ["role"] = planned["role"],
+                            ["id"] = found.Id.ToString("D"),
+                            ["offset"] = planned["offset"],
+                        }));
+                        partitions.Add(found.Id);
+                    }
+                });
+            }
+
+            // Windows must be what starts next before anything is deleted
+            // (RBK-3). The selection is cleared whenever a boot option was
+            // made, because it is set before it is written down.
+            if (entries.Any(entry => entry.Kind == JournalEntry.BootNext || entry.Kind == JournalEntry.BootEntry))
             {
                 Attempt("clear the one-time boot selection", firmware.ClearBootNext);
             }
@@ -58,13 +82,37 @@ namespace LinuxDeploy.App.Install
 
             // Newest first, and only what still exists: the staging partition
             // is removed by Linux itself after a successful installation.
-            foreach (Guid partition in Enumerable.Reverse(partitions))
+            foreach (JournalEntry entry in Enumerable.Reverse(created))
             {
+                Guid partition = Guid.Parse(entry["id"]);
                 Attempt("delete partition " + partition, () =>
                 {
-                    if (storage.ReadLayout().Find(partition) != null)
+                    DiskLayout layout = storage.ReadLayout();
+                    PartitionInfo found = layout.Find(partition);
+                    bool placed = long.TryParse(entry["offset"], NumberStyles.Integer, CultureInfo.InvariantCulture, out long offset);
+
+                    if (found != null)
                     {
+                        // Its size may have changed (Linux grows into the
+                        // installer's partition); its start never does.
+                        if (placed && found.Offset != offset)
+                        {
+                            throw new InvalidOperationException("it is not where it was created, so it is left alone");
+                        }
+
                         storage.DeletePartition(partition);
+                        return;
+                    }
+
+                    // Gone is fine as long as nothing unknown took its place:
+                    // otherwise Linux was set up again by other means, and
+                    // saying "removed" would be untrue.
+                    if (placed && long.TryParse(entry["size"], NumberStyles.Integer, CultureInfo.InvariantCulture, out long size)
+                        && layout.Partitions.Any(other => !partitions.Contains(other.Id)
+                            && other.Offset < offset + size && offset < other.End))
+                    {
+                        throw new InvalidOperationException(
+                            "another partition, not made by this program, is in its place; remove that one by hand");
                     }
                 });
             }
@@ -79,6 +127,13 @@ namespace LinuxDeploy.App.Install
                     if (target > storage.ReadLayout().Windows.Size)
                     {
                         storage.ResizeWindows(target);
+                    }
+
+                    long now = storage.ReadLayout().Windows.Size;
+                    if (now < original - InstallPlan.Mebibyte)
+                    {
+                        throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture,
+                            "Windows has {0} of its {1} bytes back; something still lies behind it", now, original));
                     }
                 });
             }

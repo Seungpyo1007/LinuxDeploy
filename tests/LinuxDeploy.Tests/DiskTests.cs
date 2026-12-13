@@ -136,7 +136,7 @@ namespace LinuxDeploy.Tests
                 Check.Equal(InstallPlan.StagingBytes, created[2].Size, "staging size");
                 Check.Equal(pipeline.Disk.Partitions[2].Offset, created[2].End, "staging ends where the next partition starts");
 
-                Check.Equal("fast-startup,shrink,partition,partition,partition,staged,boot-entry,boot-next",
+                Check.Equal("fast-startup,shrink,partition-planned,partition,partition-planned,partition,partition-planned,partition,staged,boot-entry,boot-next",
                     string.Join(",", pipeline.Context.Journal.Read().Select(entry => entry.Kind)), "journal");
                 Check.Equal(false, pipeline.Settings.FastStartup, "Fast Startup");
                 Check.True(pipeline.Reporter.Lines.Any(line => line.Contains("would set BootNext")), "BootNext was not logged");

@@ -12,6 +12,9 @@ namespace LinuxDeploy.App.Install
         public const string FastStartup = "fast-startup";
         public const string Shrink = "shrink";
         public const string Partition = "partition";
+
+        /// <summary>Written before a partition is made, so one that was made but never recorded can be found.</summary>
+        public const string PartitionPlanned = "partition-planned";
         public const string BootEntry = "boot-entry";
         public const string BootNext = "boot-next";
         public const string Staged = "staged";

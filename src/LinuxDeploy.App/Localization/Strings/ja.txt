@@ -130,7 +130,7 @@ Mirror_jp = 日本
 Mirror_world = 全世界
 Dist_Image = イメージ
 Dist_Image_Pending = バージョンとサイズはダウンロード開始後に表示されます。
-Dist_Image_Hint = SHA-256 とディストリビューションの PGP 署名で検証します。ダウンロードと検証が済んだファイルがあれば再利用します。
+Dist_Image_Hint = ディストリビューションが公開している SHA-256 チェックサムで検証します。ダウンロードと検証が済んだファイルがあれば再利用します。
 
 Setup_Title = システムの設定
 Setup_Subtitle = インストーラーが尋ねる質問に、ここで先に答えておきます。

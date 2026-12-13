@@ -68,6 +68,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stranger's.
 - A second installation is refused while an earlier one is still
   recorded.
+- The window no longer opens taller than the screen, where its buttons
+  ended up under the taskbar.
+- The image is no longer said to be checked against a PGP signature,
+  which this version does not do.
 
 ### Changed
 

@@ -34,6 +34,12 @@ namespace LinuxDeploy.App
         {
             InitializeComponent();
 
+            // A tablet screen is often 1280 by 800 once Windows has scaled
+            // it; at its usual size the window would put its buttons under
+            // the taskbar there.
+            Width = Math.Min(Width, SystemParameters.WorkArea.Width);
+            Height = Math.Min(Height, SystemParameters.WorkArea.Height);
+
             _allSteps = new IWizardStep[]
             {
                 new SystemCheckView(),

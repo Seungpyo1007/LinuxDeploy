@@ -13,6 +13,11 @@
 #   2. back.ps1 in a second console: back to Windows through the boot menu.
 #      guest.ps1 removes Linux, reports GUEST-DONE and this script returns.
 #
+# With -Phase window guest.ps1 installs nothing and only reports: the test
+# then uses LinuxDeploy's own window in the VM, started from the Run box as
+#   C:\ld\LinuxDeploy.exe --unlock-disk-writes
+# and driven with ..\keys.ps1 and ..\click.ps1.
+#
 # Under the Windows Hypervisor Platform a restart of the guest can hang, so
 # the VM ends whenever the guest restarts and this script starts it again.
 # The guest cannot tell that from a restart: the firmware settings are kept
@@ -29,7 +34,7 @@
 param([ValidateSet('install', 'start')][string]$Step = 'start',
     [string]$WorkDir = (Join-Path $env:TEMP 'LinuxDeploy.vm'),
     [string]$WindowsIso = (Join-Path $WorkDir 'win\win11-eval.iso'),
-    [string]$Configuration = 'Release', [string]$Log = 'win-serial', [int]$Qmp = 4451, [switch]$Once)
+    [string]$Configuration = 'Release', [ValidateSet('install', 'window')][string]$Phase = 'install', [string]$Log = 'win-serial', [int]$Qmp = 4451, [switch]$Once)
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $WorkDir | Out-Null
 $vm = (Resolve-Path $WorkDir).Path
@@ -55,6 +60,8 @@ if ($Step -eq 'install') {
     Copy-Item (Join-Path $PSScriptRoot 'autounattend.xml') $folder
     Copy-Item (Join-Path $PSScriptRoot 'guest.ps1'), (Join-Path $PSScriptRoot 'setup.cmd'), (Join-Path $PSScriptRoot 'apply.cmd'),
         "$repo\bin\$Configuration\LinuxDeploy.exe", "$repo\bin\$Configuration\LinuxDeploy.Core.dll" (Join-Path $folder 'ld')
+
+    [IO.File]::WriteAllText((Join-Path $folder 'ld\phase.txt'), $Phase)
 
     if (Test-Path "$vm\win.qcow2") { Remove-Item "$vm\win.qcow2" -Force -Confirm:$false }
     & "$qemu\qemu-img.exe" create -f qcow2 "$vm\win.qcow2" 100G | Out-Null

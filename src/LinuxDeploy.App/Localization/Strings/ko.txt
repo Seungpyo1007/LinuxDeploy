@@ -131,7 +131,7 @@ Mirror_jp = 일본
 Mirror_world = 전 세계
 Dist_Image = 설치 파일
 Dist_Image_Pending = 버전과 크기는 다운로드를 시작하면 보여 드려요.
-Dist_Image_Hint = SHA-256과 배포판의 PGP 서명으로 검증해요. 이미 받아서 검증한 파일이 있으면 다시 써요.
+Dist_Image_Hint = 배포판이 공개한 SHA-256 체크섬으로 검증해요. 이미 받아서 검증한 파일이 있으면 다시 써요.
 
 Setup_Title = 계정을 만들어요
 Setup_Subtitle = 설치 중에 물어볼 내용을 여기서 미리 정해 둬요.

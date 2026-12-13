@@ -3,7 +3,7 @@
 # kernel with a script fetched from the tftp folder; -Mode disk boots the
 # disk through the firmware, as the real computer would.
 param([ValidateSet('helper', 'disk')][string]$Mode = 'disk', [string]$Script = 'prep.sh', [string]$Log = 'serial.log',
-    [switch]$NoReboot, [int]$Qmp = 0, [string]$Disk = 'disk.raw', [string]$Format = 'raw', [string]$Vars = 'vars.fd', [switch]$NoNet,
+    [switch]$NoReboot, [int]$Qmp = 0, [string]$Disk = 'disk.raw', [string]$Format = 'raw', [string]$Vars = 'vars.fd', [switch]$NoNet, [switch]$Audio,
     [string]$WorkDir = (Join-Path $env:TEMP 'LinuxDeploy.vm'),
     [string]$Iso = (Get-ChildItem "$env:ProgramData\LinuxDeploy\cache\*.iso" | Sort-Object Name | Select-Object -Last 1).FullName)
 $ErrorActionPreference = 'Stop'
@@ -26,6 +26,8 @@ if ($Mode -eq 'helper') {
         "archisobasedir=arch archisosearchuuid=$uuid script=tftp://10.0.2.2/$Script console=tty0 console=ttyS0", '-no-reboot')
 }
 if ($NoReboot) { $a += '-no-reboot' }
+# A sound card that plays into nothing, so the volume keys have something to turn.
+if ($Audio) { $a += @('-audiodev', 'none,id=a0', '-device', 'intel-hda', '-device', 'hda-output,audiodev=a0') }
 if ($Qmp -gt 0) { $a += @('-qmp', "tcp:127.0.0.1:$Qmp,server=on,wait=off") }
 $quoted = $a | ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } }
 $p = Start-Process "$qemu\qemu-system-x86_64.exe" -ArgumentList ($quoted -join ' ') -PassThru -WindowStyle Hidden `

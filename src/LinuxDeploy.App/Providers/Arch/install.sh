@@ -336,6 +336,12 @@ step "Register Linux with the firmware"
 # line leaves Windows as what starts.
 run efibootmgr --create --disk "$DISK" --part "$BOOT_NUMBER" --label "Arch Linux" --loader '\EFI\Arch\grubx64.efi'
 
+# The entry that started this installer points at a partition that goes away
+# on the first start. Removing it is tidying up; a failure changes nothing.
+for number in $(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} LinuxDeploy installer.*/\1/p'); do
+    efibootmgr --bootnum "$number" --delete-bootnum > /dev/null || true
+done
+
 STEP=finished
 save_result ok
 sync

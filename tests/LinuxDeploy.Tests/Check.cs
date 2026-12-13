@@ -85,13 +85,33 @@ namespace LinuxDeploy.Tests
 
         public void Dispose()
         {
+            // A program a test started can hold a file for a moment longer.
+            for (int attempt = 0; attempt < 5 && !TryDelete(); attempt++)
+            {
+                System.Threading.Thread.Sleep(200);
+            }
+        }
+
+        private bool TryDelete()
+        {
             try
             {
+                // A read-only file would keep the whole folder from going.
+                foreach (string file in Directory.GetFiles(Path, "*", SearchOption.AllDirectories))
+                {
+                    System.IO.File.SetAttributes(file, FileAttributes.Normal);
+                }
+
                 Directory.Delete(Path, true);
+                return true;
             }
             catch (IOException)
             {
-                // Left for the system to clean up.
+                return false;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
             }
         }
     }

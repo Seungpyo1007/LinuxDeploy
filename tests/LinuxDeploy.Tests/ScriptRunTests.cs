@@ -1,0 +1,388 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using LinuxDeploy.App.Platform;
+using LinuxDeploy.App.Providers;
+using LinuxDeploy.App.Providers.Arch;
+
+namespace LinuxDeploy.Tests
+{
+    /// <summary>
+    /// Runs the real install script in a sandbox folder. Every program that
+    /// would touch the computer is replaced by a stand-in that writes down
+    /// how it was called, and the fixed paths of the live system are pointed
+    /// into the sandbox. This checks the script's order, its guards and the
+    /// files it writes; it does not check that Arch Linux installs.
+    /// </summary>
+    internal sealed class ScriptSandbox : IDisposable
+    {
+        // One stand-in under many names. $SB is the sandbox folder.
+        private const string Stub = @"#!/usr/bin/env bash
+name=""$(basename ""$0"")""
+printf '%s %s\n' ""$name"" ""$*"" >> ""$SB/calls.log""
+case ""$name"" in
+    blockdev) cat ""$SB/size/$(basename ""$2"")"" ;;
+    lsblk)
+        case ""$2"" in
+            PARTTYPE) cat ""$SB/type/$(basename ""$3"")"" ;;
+            PKNAME) echo sda ;;
+        esac ;;
+    findmnt) exit 1 ;;
+    blkid) echo 1A2B-3C4D ;;
+    curl) if [ -e ""$SB/offline"" ]; then exit 7; fi ;;
+    mount) if [ ""$1"" = --mkdir ]; then mkdir -p ""${@: -1}""; fi ;;
+    genfstab) echo '# file system table' ;;
+    efibootmgr)
+        if [ $# -eq 0 ]; then
+            printf 'BootCurrent: 0003\nBootOrder: 0001,0000\nBoot0000* Windows Boot Manager\nBoot0001* Arch Linux\nBoot0003* LinuxDeploy installer\n'
+        fi ;;
+    pacstrap)
+        t=""$2""
+        mkdir -p ""$t/etc/sudoers.d"" ""$t/etc/default"" ""$t/etc/grub.d"" ""$t/etc/systemd/system"" \
+            ""$t/etc/NetworkManager/system-connections"" ""$t/usr/local/lib""
+        printf 'GRUB_TIMEOUT=10\nGRUB_CMDLINE_LINUX_DEFAULT=""loglevel=3 quiet""\n' > ""$t/etc/default/grub""
+        printf '#en_US.UTF-8 UTF-8\n#ko_KR.UTF-8 UTF-8\n' > ""$t/etc/locale.gen""
+        : > ""$t/etc/grub.d/40_custom""
+        : > ""$t/etc/pacman.conf""
+        if [ -e ""$SB/pacstrap-fails"" ]; then exit 1; fi ;;
+    arch-chroot)
+        if [ ""$2"" = chpasswd ]; then cat > ""$SB/chpasswd.txt""; fi ;;
+esac
+exit 0
+";
+
+        private const string Driver = @"SB=""$(cd ""$(dirname ""$0"")"" && pwd)""
+export SB
+export PATH=""$SB/bin:$PATH""
+sed -e ""s#/run/archiso/bootmnt#$SB/media#g"" \
+    -e ""s#^TARGET=/mnt#TARGET=$SB/target#"" \
+    -e ""s#^LOG=/tmp/linuxdeploy.log#LOG=$SB/log.txt#"" \
+    -e ""s#/var/lib/iwd#$SB/iwd#g"" \
+    -e ""s#/proc/cpuinfo#$SB/cpuinfo#g"" \
+    -e ""s#/sys/class/block#$SB/sys#g"" \
+    -e ""s#/dev/disk/by-partuuid#$SB/dev#g"" \
+    -e 's#\[ -b #[ -e #g' \
+    -e 's#seq 1 60#seq 1 2#' \
+    ""$SB/install.sh"" > ""$SB/install-test.sh""
+bash ""$SB/install-test.sh"" > ""$SB/out.txt"" 2>&1
+echo $? > ""$SB/exit.txt""
+";
+
+        private static readonly string[] Programs =
+        {
+            "mount", "umount", "systemctl", "sleep", "sync", "curl", "timedatectl", "udevadm", "blockdev", "lsblk",
+            "findmnt", "mkfs.fat", "mkfs.ext4", "mkfs.btrfs", "pacstrap", "genfstab", "arch-chroot", "blkid",
+            "efibootmgr", "ln",
+        };
+
+        private readonly TempFolder _folder = Check.Folder();
+        private readonly string _bash;
+
+        public ScriptSandbox(string bash, StagingRequest request)
+        {
+            _bash = bash;
+            Request = request;
+
+            foreach (string name in new[] { "bin", "media/linuxdeploy", "target", "dev", "size", "type", "sys" })
+            {
+                Directory.CreateDirectory(Path.Combine(_folder.Path, name));
+            }
+
+            foreach (string program in Programs)
+            {
+                Write("bin/" + program, Stub);
+            }
+
+            Write("run.sh", Driver);
+            Write("install.sh", ArchProvider.LoadScript());
+            Write("media/linuxdeploy/config.env", ArchProvider.BuildConfig(request));
+            Write("cpuinfo", "vendor_id : AuthenticAMD\n");
+
+            AddPartition(request.LinuxBoot);
+            AddPartition(request.LinuxRoot);
+            AddPartition(request.Staging);
+            AddPartition(request.WindowsEfi);
+        }
+
+        public StagingRequest Request { get; }
+
+        public IList<string> Calls { get; private set; } = new List<string>();
+
+        public string Output { get; private set; } = string.Empty;
+
+        public int ExitCode { get; private set; } = -1;
+
+        public static string Name(PartitionInfo partition) => partition.Id.ToString("D").ToLowerInvariant();
+
+        /// <summary>The path the script sees for a partition.</summary>
+        public string Device(PartitionInfo partition) => "/dev/" + Name(partition);
+
+        public void Write(string relative, string text)
+        {
+            File.WriteAllText(Path.Combine(_folder.Path, relative), text.Replace("\r\n", "\n"), new UTF8Encoding(false));
+        }
+
+        public string Read(string relative)
+        {
+            string path = Path.Combine(_folder.Path, relative);
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+
+            // The script's log writer can still hold its files for a moment.
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var reader = new StreamReader(stream, Encoding.UTF8))
+            {
+                return reader.ReadToEnd();
+            }
+        }
+
+        public string[] Files(string relative)
+        {
+            string path = Path.Combine(_folder.Path, relative);
+            return Directory.Exists(path) ? Directory.GetFiles(path).Select(Path.GetFileName).ToArray() : new string[0];
+        }
+
+        public void Run()
+        {
+            string output = Samples.RunBash(_bash, "\"" + _folder.File("run.sh").Replace('\\', '/') + "\"", out int driver);
+            Output = (Read("out.txt") ?? string.Empty) + output;
+            Check.Equal(0, driver, "the test driver itself: " + Output);
+            ExitCode = int.Parse(Read("exit.txt").Trim(), CultureInfo.InvariantCulture);
+
+            // Device paths are shortened so the checks read like the real thing.
+            string calls = Read("calls.log") ?? string.Empty;
+            Calls = calls.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(line => System.Text.RegularExpressions.Regex.Replace(line, @"/\S+/dev/", "/dev/"))
+                .ToList();
+        }
+
+        public int IndexOf(string start)
+        {
+            for (int i = 0; i < Calls.Count; i++)
+            {
+                if (Calls[i].StartsWith(start, StringComparison.Ordinal))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        public void Dispose() => _folder.Dispose();
+
+        private void AddPartition(PartitionInfo partition)
+        {
+            string name = Name(partition);
+            Write("dev/" + name, string.Empty);
+            Write("size/" + name, partition.Size.ToString(CultureInfo.InvariantCulture) + "\n");
+            Write("type/" + name, partition.Type.ToString("D").ToLowerInvariant() + "\n");
+            Directory.CreateDirectory(Path.Combine(_folder.Path, "sys", name));
+            Write("sys/" + name + "/partition", partition.Number.ToString(CultureInfo.InvariantCulture) + "\n");
+        }
+    }
+
+    public static class ScriptRunTests
+    {
+        public static void InstallsOntoTheTwoPartitionsAndRegistersLast()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+                string boot = box.Device(box.Request.LinuxBoot);
+                string root = box.Device(box.Request.LinuxRoot);
+
+                Check.Equal(0, box.ExitCode, "exit code: " + box.Output);
+
+                int formatBoot = box.IndexOf("mkfs.fat -F 32 -n LINUXBOOT " + boot);
+                int formatRoot = box.IndexOf("mkfs.ext4 -F -q -L linux " + root);
+                int install = box.IndexOf("pacstrap -K ");
+                int loader = box.Calls.ToList().FindIndex(call => call.Contains(" grub-install "));
+                int register = box.IndexOf("efibootmgr --create --disk /dev/sda --part 4 ");
+                Check.True(formatBoot >= 0 && formatRoot > formatBoot && install > formatRoot && loader > install
+                    && register > loader, "order of the steps:\n" + string.Join("\n", box.Calls));
+
+                // Nothing but the two Linux partitions is ever formatted.
+                Check.Equal(2, box.Calls.Count(call => call.StartsWith("mkfs", StringComparison.Ordinal)), "format calls");
+
+                // After the firmware knows Linux, only tidying up is left.
+                Check.True(!box.Calls.Skip(register + 1).Any(call =>
+                        call.StartsWith("arch-chroot", StringComparison.Ordinal)
+                        || call.StartsWith("pacstrap", StringComparison.Ordinal)
+                        || call.StartsWith("mkfs", StringComparison.Ordinal)),
+                    "work after the boot entry was registered");
+                Check.Equal("systemctl reboot", box.Calls.Last(), "last call");
+
+                Check.True(box.Read("media/linuxdeploy/result.txt").StartsWith("status=ok\nstep=finished\n", StringComparison.Ordinal),
+                    "result file: " + box.Read("media/linuxdeploy/result.txt"));
+                Check.Equal("tablet\n", box.Read("target/etc/hostname"), "host name");
+                Check.Equal("LANG=ko_KR.UTF-8\n", box.Read("target/etc/locale.conf"), "locale");
+                Check.Equal("KEYMAP=us\n", box.Read("target/etc/vconsole.conf"), "console keyboard");
+                Check.Equal("en_US.UTF-8 UTF-8\nko_KR.UTF-8 UTF-8\n", box.Read("target/etc/locale.gen"), "locales to build");
+                Check.Equal("hsp:" + box.Request.Plan.PasswordHash + "\n", box.Read("chpasswd.txt"), "password hash");
+                Check.True(box.Read("target/etc/default/grub").Contains("GRUB_TIMEOUT=5\n"), "menu timeout");
+                Check.True(box.Read("target/etc/grub.d/40_custom").Contains("search --no-floppy --fs-uuid --set=root 1A2B-3C4D"),
+                    "Windows menu entry");
+                Check.True(box.Read("target/etc/linuxdeploy/finish.conf")
+                    .Contains("STAGING_PARTUUID=" + ScriptSandbox.Name(box.Request.Staging) + "\n"), "first-start settings");
+                Check.True(box.Read("target/etc/pacman.conf").Contains("[g14]\nServer = https://arch.asus-linux.org\n"),
+                    "device profile repository");
+                Check.True(box.Calls.Any(call => call.Contains("pacman -Sy --noconfirm --needed asusctl rog-control-center")),
+                    "device profile packages");
+                Check.True(box.Calls.Any(call => call.StartsWith("pacstrap", StringComparison.Ordinal)
+                    && call.Contains(" amd-ucode") && call.Contains(" plasma-meta") && !call.Contains("btrfs-progs")),
+                    "package list");
+            }
+        }
+
+        public static void TheInstallerBootEntryIsRemovedAtTheEnd()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+
+                int register = box.IndexOf("efibootmgr --create ");
+                int remove = box.IndexOf("efibootmgr --bootnum 0003 --delete-bootnum");
+                Check.True(register >= 0 && remove > register, "calls:\n" + string.Join("\n", box.Calls));
+                Check.Equal(1, box.Calls.Count(call => call.Contains("--delete-bootnum")), "entries removed");
+            }
+        }
+
+        public static void APartitionOfTheWrongSizeIsNeverFormatted()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Write("size/" + ScriptSandbox.Name(box.Request.LinuxRoot), "123456\n");
+                box.Run();
+
+                AssertStoppedBeforeAnyChange(box, "Check the target partitions");
+            }
+        }
+
+        public static void APartitionOfTheWrongTypeIsNeverFormatted()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Write("type/" + ScriptSandbox.Name(box.Request.LinuxBoot), PartitionTypes.BasicData.ToString("D") + "\n");
+                box.Run();
+
+                AssertStoppedBeforeAnyChange(box, "Check the target partitions");
+            }
+        }
+
+        public static void WithoutANetworkNothingIsTouched()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Write("offline", string.Empty);
+                box.Run();
+
+                AssertStoppedBeforeAnyChange(box, "Connect to the network");
+            }
+        }
+
+        public static void AFailedInstallationNeverReachesTheFirmware()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Write("pacstrap-fails", string.Empty);
+                box.Run();
+
+                Check.Equal(1, box.ExitCode, "exit code: " + box.Output);
+                Check.True(box.IndexOf("efibootmgr") < 0, "the firmware was changed");
+                Check.True(!box.Calls.Any(call => call.Contains("grub-install")), "the boot loader was installed");
+                Check.True(box.Read("media/linuxdeploy/result.txt").StartsWith("status=failed\nstep=Install the system\n",
+                    StringComparison.Ordinal), "result file: " + box.Read("media/linuxdeploy/result.txt"));
+                Check.Equal("systemctl reboot", box.Calls.Last(), "last call");
+            }
+        }
+
+        public static void WifiDetailsReachTheInstallerAndTheNewSystem()
+        {
+            StagingRequest request = Samples.Request();
+            request.Plan.FileSystem = "btrfs";
+            request.Wifi = new WifiNetwork { Name = "home net", Key = "pass phrase", UsesSae = true };
+
+            using (ScriptSandbox box = Open(request))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+
+                Check.Equal(0, box.ExitCode, "exit code: " + box.Output);
+
+                // iwd wants the name in hexadecimal when it has a space.
+                Check.Equal("=686f6d65206e6574.psk", string.Join(",", box.Files("iwd")), "iwd file");
+                Check.Equal("[Security]\nPassphrase=pass phrase\n", box.Read("iwd/=686f6d65206e6574.psk"), "iwd file content");
+                Check.True(box.IndexOf("systemctl restart iwd.service") >= 0, "iwd was not restarted");
+
+                string connection = box.Read("target/etc/NetworkManager/system-connections/linuxdeploy-wifi.nmconnection");
+                Check.True(connection.Contains("ssid=home net\n") && connection.Contains("key-mgmt=sae\npsk=pass phrase\n"),
+                    "connection for the new system: " + connection);
+
+                Check.True(box.IndexOf("mkfs.btrfs -f -L linux " + box.Device(request.LinuxRoot)) >= 0, "btrfs format");
+                Check.True(box.Read("target/etc/linuxdeploy/finish.conf").Contains("ROOT_FS=btrfs\n"), "first-start settings");
+            }
+        }
+
+        private static void AssertStoppedBeforeAnyChange(ScriptSandbox box, string step)
+        {
+            Check.Equal(1, box.ExitCode, "exit code: " + box.Output);
+            Check.True(!box.Calls.Any(call => call.StartsWith("mkfs", StringComparison.Ordinal)), "a partition was formatted");
+            Check.True(box.IndexOf("pacstrap") < 0 && box.IndexOf("efibootmgr") < 0, "the installation went on");
+            Check.True(box.Read("media/linuxdeploy/result.txt").StartsWith("status=failed\nstep=" + step + "\n",
+                StringComparison.Ordinal), "result file: " + box.Read("media/linuxdeploy/result.txt"));
+            Check.Equal("systemctl reboot", box.Calls.Last(), "last call");
+        }
+
+        private static ScriptSandbox Open(StagingRequest request)
+        {
+            string bash = Samples.FindBash();
+            if (bash == null)
+            {
+                Console.WriteLine("      (no bash found; the script was not run)");
+                return null;
+            }
+
+            return new ScriptSandbox(bash, request);
+        }
+    }
+}

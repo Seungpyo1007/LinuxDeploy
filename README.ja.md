@@ -36,29 +36,34 @@ Debian などを追加できます。
 実線の箱は実装済み、破線の箱は予定です。
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
 flowchart TD
-    classDef planned stroke-dasharray: 5 5
+    classDef done fill:#D6E9FB,stroke:#0B5CAD,stroke-width:1.5px,color:#1B1B1B
+    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
+    classDef safety fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B,stroke-dasharray:5 4
 
     subgraph WIN["Windows の中で"]
-        intro["紹介: 言語とモードの選択"]
+        intro(["紹介: 言語とモードの選択"])
         check{"PC のチェック"}
-        answers["質問に答える: アカウント、容量、オプション"]
-        review["変更内容の確認"]
-        image["イメージのダウンロードと検証"]
-        fast["高速スタートアップを無効にする"]
-        shrink["Windows のボリュームを縮小"]
-        stage["パーティション作成、インストーラーをコピー"]
-        entry["一度だけ使う起動項目を追加"]
+        answers("質問に答える: アカウント、容量、オプション")
+        review("変更内容の確認")
+        image("イメージのダウンロードと検証")
+        fast("高速スタートアップを無効にする")
+        shrink("Windows のボリュームを縮小")
+        stage("パーティション作成、インストーラーをコピー")
+        entry("一度だけ使う起動項目を追加")
     end
 
     subgraph BOOT["再起動のあと"]
-        installer["無人インストーラー"]
-        menu["起動メニュー: Linux または Windows"]
+        installer("無人インストーラー")
+        menu(["起動メニュー: Linux または Windows"])
     end
 
-    journal[("完了した変更の記録")]
-    rollback["元に戻す: Windows に領域を返す"]
-    windows["PC はまた Windows で起動"]
+    subgraph SAFE["安全のしくみ"]
+        journal[("完了した変更の記録")]
+        rollback("元に戻す: Windows に領域を返す")
+        windows("PC はまた Windows で起動")
+    end
 
     intro --> check
     check -- "ブロック: 直して再チェック" --> check
@@ -80,7 +85,12 @@ flowchart TD
     installer -- "起動できない、または失敗" --> windows
     windows --> rollback
 
-    class image,fast,shrink,stage,entry,installer,menu,journal,rollback,windows planned
+    class intro,check,answers,review done
+    class image,fast,shrink,stage,entry,installer,menu planned
+    class journal,rollback,windows safety
+    style WIN fill:#F4F7FB,stroke:#C9D6E6
+    style BOOT fill:#F3F0FF,stroke:#CFC8FF
+    style SAFE fill:#FFF8EE,stroke:#F0C993
 ```
 
 ## 進み具合
@@ -107,98 +117,107 @@ flowchart TD
 アプリケーションの内部:
 
 ```mermaid
-flowchart LR
-    classDef planned stroke-dasharray: 5 5
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
+flowchart TB
+    classDef entry fill:#0B5CAD,stroke:#083F78,color:#FFFFFF
+    classDef ui fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
+    classDef logic fill:#E6E1FF,stroke:#7A6BD1,color:#1B1B1B
+    classDef text fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
+    classDef native fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
+    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
 
-    cli["App: ウィンドウまたはコマンドライン"]
+    cli(["App: ウィンドウまたはコマンドライン"])
 
     subgraph WIZ["Wizard"]
-        main["MainWindow"]
-        state["WizardState"]
-        motion["Motion"]
-        device["DeviceInfo"]
+        direction LR
+        main("MainWindow") ~~~ state("WizardState") ~~~ motion("Motion") ~~~ device("DeviceInfo")
     end
 
     subgraph UI["Views"]
-        onboarding["OnboardingView"]
-        steps["SystemCheck, Distribution, Setup, Disk, Review, Install"]
+        direction LR
+        onboarding("OnboardingView") ~~~ syscheck("SystemCheckView") ~~~ steps("Distribution, Setup, Disk, Review, Install")
     end
 
     subgraph PRE["Preflight"]
-        evaluator["PreflightEvaluator"]
-        formatter["PreflightReportFormatter"]
+        direction LR
+        evaluator("PreflightEvaluator") ~~~ formatter("PreflightReportFormatter")
     end
 
     subgraph L10N["Localization"]
-        localizer["Localizer"]
-        strings["en.txt, ko.txt, ja.txt"]
+        direction LR
+        localizer("Localizer") ~~~ strings("en.txt, ko.txt, ja.txt")
     end
 
     subgraph NEXT["予定"]
-        orchestrator["インストールの進行管理と記録"]
-        providers["プロバイダー: Arch, Debian"]
-        payload["ペイロード: ダウンロード, SHA-256, PGP"]
-        unattended["無人インストール設定"]
-        profiles["デバイスプロファイル"]
+        direction LR
+        orchestrator("インストールの進行管理と記録") ~~~ providers("プロバイダー: Arch, Debian") ~~~ payload("ペイロード: ダウンロード, SHA-256, PGP") ~~~ unattended("無人インストール設定") ~~~ profiles("デバイスプロファイル")
     end
 
-    interop["Interop: NativeCore"]
+    subgraph INTEROP["Interop"]
+        nativecore("NativeCore")
+    end
 
-    cli --> main
-    cli --> formatter
-    main --> onboarding
-    main --> steps
-    main --> state
-    onboarding --> motion
-    onboarding --> localizer
-    steps --> motion
-    steps --> device
-    steps --> evaluator
-    steps --> localizer
-    steps --> interop
-    formatter --> evaluator
-    evaluator --> localizer
-    localizer --> strings
+    core(["LinuxDeploy.Core.dll"])
 
-    steps -.-> orchestrator
-    orchestrator -.-> providers
-    orchestrator -.-> payload
-    orchestrator -.-> unattended
-    orchestrator -.-> profiles
-    orchestrator -.-> interop
+    cli --> WIZ
+    cli -- "ウィンドウなしでレポート" --> PRE
+    WIZ --> UI
+    UI --> PRE
+    UI --> L10N
+    PRE --> L10N
+    UI --> INTEROP
+    UI -.-> NEXT
+    NEXT -.-> INTEROP
+    INTEROP -- "P/Invoke" --> core
 
+    class cli entry
+    class main,state,motion,device,onboarding,syscheck,steps ui
+    class evaluator,formatter logic
+    class localizer,strings text
+    class nativecore,core native
     class orchestrator,providers,payload,unattended,profiles planned
+    style WIZ fill:#F4F7FB,stroke:#A9D4FA
+    style UI fill:#F4F7FB,stroke:#A9D4FA
+    style PRE fill:#F6F4FF,stroke:#CFC8FF
+    style L10N fill:#FFF8EE,stroke:#F0C993
+    style INTEROP fill:#F2F4F7,stroke:#B8C2CF
+    style NEXT fill:#FFFFFF,stroke:#8A93A0,stroke-dasharray:5 4
 ```
 
 アプリケーションからハードウェアまで:
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
 flowchart LR
-    classDef planned stroke-dasharray: 5 5
+    classDef native fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
+    classDef core fill:#E6E1FF,stroke:#7A6BD1,color:#1B1B1B
+    classDef os fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
+    classDef hw fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
+    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
 
-    interop["Interop: NativeCore"]
+    interop(["Interop: NativeCore"])
 
     subgraph CORE["LinuxDeploy.Core.dll - C++20, C インターフェイス"]
-        corebase["core: ld_core_version, ld_firmware_get_type"]
-        preflight["preflight: ld_preflight_run"]
-        volume["volume: 縮小"]
-        partition["partition: 作成, フォーマット"]
-        bootentry["bootentry: 一度だけの項目"]
+        corebase("core: ld_core_version, ld_firmware_get_type")
+        preflight("preflight: ld_preflight_run")
+        volume("volume: 縮小")
+        partition("partition: 作成, フォーマット")
+        bootentry("bootentry: 一度だけの項目")
     end
 
     subgraph OS["Windows"]
-        fw["GetFirmwareType"]
-        reg["レジストリ: セキュアブート, 高速スタートアップ"]
-        shell["シェルプロパティ: BitLocker の状態"]
-        power["GetSystemPowerStatus"]
-        ioctl["ディスクとボリュームの IOCTL"]
-        vds["ボリュームとパーティションの管理"]
-        nvram["UEFI 変数へのアクセス"]
+        fw("GetFirmwareType")
+        reg("レジストリ: セキュアブート, 高速スタートアップ")
+        shell("シェルプロパティ: BitLocker の状態")
+        power("GetSystemPowerStatus")
+        ioctl("ディスクとボリュームの IOCTL")
+        vds("ボリュームとパーティションの管理")
+        nvram("UEFI 変数へのアクセス")
     end
 
     subgraph HW["この PC"]
-        firmware["UEFI ファームウェア"]
-        disk["ディスク: 起動用パーティション, Windows, Linux"]
+        firmware[("UEFI ファームウェア")]
+        disk[("ディスク: 起動用パーティション, Windows, Linux")]
     end
 
     interop -- "P/Invoke" --> corebase
@@ -222,7 +241,14 @@ flowchart LR
     ioctl --> disk
     vds -.-> disk
 
+    class interop native
+    class corebase,preflight core
+    class fw,reg,shell,power,ioctl os
+    class firmware,disk hw
     class volume,partition,bootentry,vds,nvram planned
+    style CORE fill:#F6F4FF,stroke:#CFC8FF
+    style OS fill:#F4F7FB,stroke:#A9D4FA
+    style HW fill:#FFF8EE,stroke:#F0C993
 ```
 
 | 部分 | 役割 |
@@ -280,25 +306,34 @@ sequenceDiagram
 ## ディスク構成
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
 flowchart LR
-    classDef temp stroke-dasharray: 5 5
+    classDef small fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
+    classDef win fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
+    classDef linux fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
+    classDef temp fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
 
     subgraph BEFORE["インストール前"]
         direction LR
-        b1["起動用パーティション"] --- b2["Windows"] --- b3["そのほかの小さなパーティション"]
+        b1("起動用パーティション") --- b2("Windows") --- b3("そのほかの小さなパーティション")
     end
 
     subgraph AFTER["インストール後"]
         direction LR
-        a1["起動用パーティション"] --- a2["Windows、縮小後"] --- a3["Linux 起動用、1 GiB"] --- a4["Linux"] --- a5["そのほかの小さなパーティション"]
+        a1("起動用パーティション") --- a2("Windows、縮小後") --- a3("Linux 起動用、1 GiB") --- a4("Linux") --- a5("そのほかの小さなパーティション")
     end
 
-    staging["インストーラー用の一時領域: インストール後に削除"]
+    staging("インストーラー用の一時領域: インストール後に削除")
 
-    BEFORE --> AFTER
-    staging -.-> a4
+    BEFORE ==> AFTER
+    staging -.-> AFTER
 
+    class b1,b3,a1,a5 small
+    class b2,a2 win
+    class a3,a4 linux
     class staging temp
+    style BEFORE fill:#F4F7FB,stroke:#C9D6E6
+    style AFTER fill:#F4F7FB,stroke:#C9D6E6
 ```
 
 Linux 起動用パーティションは、既存の起動用パーティション(EFI システム

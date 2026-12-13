@@ -35,29 +35,34 @@ so Debian and others can follow without touching the disk and boot logic.
 Solid boxes exist today. Dashed boxes are planned.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
 flowchart TD
-    classDef planned stroke-dasharray: 5 5
+    classDef done fill:#D6E9FB,stroke:#0B5CAD,stroke-width:1.5px,color:#1B1B1B
+    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
+    classDef safety fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B,stroke-dasharray:5 4
 
     subgraph WIN["In Windows"]
-        intro["Introduction: language and mode"]
+        intro(["Introduction: language and mode"])
         check{"System check"}
-        answers["Your answers: account, space, options"]
-        review["Review every change"]
-        image["Download and verify the image"]
-        fast["Turn off Fast Startup"]
-        shrink["Shrink the Windows volume"]
-        stage["Create partitions, copy the installer"]
-        entry["Add a one-time boot entry"]
+        answers("Your answers: account, space, options")
+        review("Review every change")
+        image("Download and verify the image")
+        fast("Turn off Fast Startup")
+        shrink("Shrink the Windows volume")
+        stage("Create partitions, copy the installer")
+        entry("Add a one-time boot entry")
     end
 
     subgraph BOOT["After restart"]
-        installer["Unattended installer"]
-        menu["Boot menu: Linux or Windows"]
+        installer("Unattended installer")
+        menu(["Boot menu: Linux or Windows"])
     end
 
-    journal[("Journal of finished changes")]
-    rollback["Roll back: Windows gets its space back"]
-    windows["PC starts Windows again"]
+    subgraph SAFE["Safety net"]
+        journal[("Journal of finished changes")]
+        rollback("Roll back: Windows gets its space back")
+        windows("PC starts Windows again")
+    end
 
     intro --> check
     check -- "blocked: fix it, check again" --> check
@@ -79,7 +84,12 @@ flowchart TD
     installer -- "cannot start or fails" --> windows
     windows --> rollback
 
-    class image,fast,shrink,stage,entry,installer,menu,journal,rollback,windows planned
+    class intro,check,answers,review done
+    class image,fast,shrink,stage,entry,installer,menu planned
+    class journal,rollback,windows safety
+    style WIN fill:#F4F7FB,stroke:#C9D6E6
+    style BOOT fill:#F3F0FF,stroke:#CFC8FF
+    style SAFE fill:#FFF8EE,stroke:#F0C993
 ```
 
 ## Status
@@ -106,98 +116,107 @@ a native library behind a small C interface.
 Inside the application:
 
 ```mermaid
-flowchart LR
-    classDef planned stroke-dasharray: 5 5
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
+flowchart TB
+    classDef entry fill:#0B5CAD,stroke:#083F78,color:#FFFFFF
+    classDef ui fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
+    classDef logic fill:#E6E1FF,stroke:#7A6BD1,color:#1B1B1B
+    classDef text fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
+    classDef native fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
+    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
 
-    cli["App: window or command line"]
+    cli(["App: window or command line"])
 
     subgraph WIZ["Wizard"]
-        main["MainWindow"]
-        state["WizardState"]
-        motion["Motion"]
-        device["DeviceInfo"]
+        direction LR
+        main("MainWindow") ~~~ state("WizardState") ~~~ motion("Motion") ~~~ device("DeviceInfo")
     end
 
     subgraph UI["Views"]
-        onboarding["OnboardingView"]
-        steps["SystemCheck, Distribution, Setup, Disk, Review, Install"]
+        direction LR
+        onboarding("OnboardingView") ~~~ syscheck("SystemCheckView") ~~~ steps("Distribution, Setup, Disk, Review, Install")
     end
 
     subgraph PRE["Preflight"]
-        evaluator["PreflightEvaluator"]
-        formatter["PreflightReportFormatter"]
+        direction LR
+        evaluator("PreflightEvaluator") ~~~ formatter("PreflightReportFormatter")
     end
 
     subgraph L10N["Localization"]
-        localizer["Localizer"]
-        strings["en.txt, ko.txt, ja.txt"]
+        direction LR
+        localizer("Localizer") ~~~ strings("en.txt, ko.txt, ja.txt")
     end
 
     subgraph NEXT["Planned"]
-        orchestrator["Install orchestrator and journal"]
-        providers["Providers: Arch, Debian"]
-        payload["Payload: download, SHA-256, PGP"]
-        unattended["Unattended configuration"]
-        profiles["Device profiles"]
+        direction LR
+        orchestrator("Install orchestrator and journal") ~~~ providers("Providers: Arch, Debian") ~~~ payload("Payload: download, SHA-256, PGP") ~~~ unattended("Unattended configuration") ~~~ profiles("Device profiles")
     end
 
-    interop["Interop: NativeCore"]
+    subgraph INTEROP["Interop"]
+        nativecore("NativeCore")
+    end
 
-    cli --> main
-    cli --> formatter
-    main --> onboarding
-    main --> steps
-    main --> state
-    onboarding --> motion
-    onboarding --> localizer
-    steps --> motion
-    steps --> device
-    steps --> evaluator
-    steps --> localizer
-    steps --> interop
-    formatter --> evaluator
-    evaluator --> localizer
-    localizer --> strings
+    core(["LinuxDeploy.Core.dll"])
 
-    steps -.-> orchestrator
-    orchestrator -.-> providers
-    orchestrator -.-> payload
-    orchestrator -.-> unattended
-    orchestrator -.-> profiles
-    orchestrator -.-> interop
+    cli --> WIZ
+    cli -- "report without a window" --> PRE
+    WIZ --> UI
+    UI --> PRE
+    UI --> L10N
+    PRE --> L10N
+    UI --> INTEROP
+    UI -.-> NEXT
+    NEXT -.-> INTEROP
+    INTEROP -- "P/Invoke" --> core
 
+    class cli entry
+    class main,state,motion,device,onboarding,syscheck,steps ui
+    class evaluator,formatter logic
+    class localizer,strings text
+    class nativecore,core native
     class orchestrator,providers,payload,unattended,profiles planned
+    style WIZ fill:#F4F7FB,stroke:#A9D4FA
+    style UI fill:#F4F7FB,stroke:#A9D4FA
+    style PRE fill:#F6F4FF,stroke:#CFC8FF
+    style L10N fill:#FFF8EE,stroke:#F0C993
+    style INTEROP fill:#F2F4F7,stroke:#B8C2CF
+    style NEXT fill:#FFFFFF,stroke:#8A93A0,stroke-dasharray:5 4
 ```
 
 From the application down to the hardware:
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
 flowchart LR
-    classDef planned stroke-dasharray: 5 5
+    classDef native fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
+    classDef core fill:#E6E1FF,stroke:#7A6BD1,color:#1B1B1B
+    classDef os fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
+    classDef hw fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
+    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
 
-    interop["Interop: NativeCore"]
+    interop(["Interop: NativeCore"])
 
     subgraph CORE["LinuxDeploy.Core.dll - C++20, C interface"]
-        corebase["core: ld_core_version, ld_firmware_get_type"]
-        preflight["preflight: ld_preflight_run"]
-        volume["volume: shrink"]
-        partition["partition: create, format"]
-        bootentry["bootentry: one-time entry"]
+        corebase("core: ld_core_version, ld_firmware_get_type")
+        preflight("preflight: ld_preflight_run")
+        volume("volume: shrink")
+        partition("partition: create, format")
+        bootentry("bootentry: one-time entry")
     end
 
     subgraph OS["Windows"]
-        fw["GetFirmwareType"]
-        reg["Registry: Secure Boot, Fast Startup"]
-        shell["Shell property: BitLocker state"]
-        power["GetSystemPowerStatus"]
-        ioctl["Disk and volume IOCTLs"]
-        vds["Volume and partition management"]
-        nvram["UEFI variable access"]
+        fw("GetFirmwareType")
+        reg("Registry: Secure Boot, Fast Startup")
+        shell("Shell property: BitLocker state")
+        power("GetSystemPowerStatus")
+        ioctl("Disk and volume IOCTLs")
+        vds("Volume and partition management")
+        nvram("UEFI variable access")
     end
 
     subgraph HW["This PC"]
-        firmware["UEFI firmware"]
-        disk["Disk: startup partition, Windows, Linux"]
+        firmware[("UEFI firmware")]
+        disk[("Disk: startup partition, Windows, Linux")]
     end
 
     interop -- "P/Invoke" --> corebase
@@ -221,7 +240,14 @@ flowchart LR
     ioctl --> disk
     vds -.-> disk
 
+    class interop native
+    class corebase,preflight core
+    class fw,reg,shell,power,ioctl os
+    class firmware,disk hw
     class volume,partition,bootentry,vds,nvram planned
+    style CORE fill:#F6F4FF,stroke:#CFC8FF
+    style OS fill:#F4F7FB,stroke:#A9D4FA
+    style HW fill:#FFF8EE,stroke:#F0C993
 ```
 
 | Part | Owns |
@@ -279,25 +305,34 @@ sequenceDiagram
 ## Disk layout
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
 flowchart LR
-    classDef temp stroke-dasharray: 5 5
+    classDef small fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
+    classDef win fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
+    classDef linux fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
+    classDef temp fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
 
     subgraph BEFORE["Before"]
         direction LR
-        b1["Startup partition"] --- b2["Windows"] --- b3["Other small partitions"]
+        b1("Startup partition") --- b2("Windows") --- b3("Other small partitions")
     end
 
     subgraph AFTER["After"]
         direction LR
-        a1["Startup partition"] --- a2["Windows, smaller"] --- a3["Linux startup, 1 GiB"] --- a4["Linux"] --- a5["Other small partitions"]
+        a1("Startup partition") --- a2("Windows, smaller") --- a3("Linux startup, 1 GiB") --- a4("Linux") --- a5("Other small partitions")
     end
 
-    staging["Installer staging: removed after installing"]
+    staging("Installer staging: removed after installing")
 
-    BEFORE --> AFTER
-    staging -.-> a4
+    BEFORE ==> AFTER
+    staging -.-> AFTER
 
+    class b1,b3,a1,a5 small
+    class b2,a2 win
+    class a3,a4 linux
     class staging temp
+    style BEFORE fill:#F4F7FB,stroke:#C9D6E6
+    style AFTER fill:#F4F7FB,stroke:#C9D6E6
 ```
 
 The separate Linux startup partition is only created when the existing

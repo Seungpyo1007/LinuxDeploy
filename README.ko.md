@@ -35,29 +35,34 @@
 실선 상자는 지금 구현된 것, 점선 상자는 예정된 것이에요.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
 flowchart TD
-    classDef planned stroke-dasharray: 5 5
+    classDef done fill:#D6E9FB,stroke:#0B5CAD,stroke-width:1.5px,color:#1B1B1B
+    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
+    classDef safety fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B,stroke-dasharray:5 4
 
     subgraph WIN["Windows 안에서"]
-        intro["소개: 언어와 모드 선택"]
+        intro(["소개: 언어와 모드 선택"])
         check{"PC 점검"}
-        answers["질문에 답하기: 계정, 공간, 옵션"]
-        review["바뀌는 내용 확인"]
-        image["설치 이미지 내려받고 검증"]
-        fast["빠른 시작 끄기"]
-        shrink["Windows 볼륨 줄이기"]
-        stage["파티션 만들고 설치 프로그램 복사"]
-        entry["한 번만 쓰는 부팅 항목 추가"]
+        answers("질문에 답하기: 계정, 공간, 옵션")
+        review("바뀌는 내용 확인")
+        image("설치 이미지 내려받고 검증")
+        fast("빠른 시작 끄기")
+        shrink("Windows 볼륨 줄이기")
+        stage("파티션 만들고 설치 프로그램 복사")
+        entry("한 번만 쓰는 부팅 항목 추가")
     end
 
     subgraph BOOT["다시 시작한 뒤"]
-        installer["무인 설치 프로그램"]
-        menu["부팅 메뉴: Linux 또는 Windows"]
+        installer("무인 설치 프로그램")
+        menu(["부팅 메뉴: Linux 또는 Windows"])
     end
 
-    journal[("끝낸 작업 기록")]
-    rollback["되돌리기: Windows에 공간 반환"]
-    windows["PC가 다시 Windows로 켜짐"]
+    subgraph SAFE["안전장치"]
+        journal[("끝낸 작업 기록")]
+        rollback("되돌리기: Windows에 공간 반환")
+        windows("PC가 다시 Windows로 켜짐")
+    end
 
     intro --> check
     check -- "막힘: 해결하고 다시 점검" --> check
@@ -79,7 +84,12 @@ flowchart TD
     installer -- "시작 못 함 또는 실패" --> windows
     windows --> rollback
 
-    class image,fast,shrink,stage,entry,installer,menu,journal,rollback,windows planned
+    class intro,check,answers,review done
+    class image,fast,shrink,stage,entry,installer,menu planned
+    class journal,rollback,windows safety
+    style WIN fill:#F4F7FB,stroke:#C9D6E6
+    style BOOT fill:#F3F0FF,stroke:#CFC8FF
+    style SAFE fill:#FFF8EE,stroke:#F0C993
 ```
 
 ## 진행 상황
@@ -106,98 +116,107 @@ Framework 애플리케이션에 있고, Win32를 직접 다뤄야 하는 부분�
 애플리케이션 내부:
 
 ```mermaid
-flowchart LR
-    classDef planned stroke-dasharray: 5 5
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
+flowchart TB
+    classDef entry fill:#0B5CAD,stroke:#083F78,color:#FFFFFF
+    classDef ui fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
+    classDef logic fill:#E6E1FF,stroke:#7A6BD1,color:#1B1B1B
+    classDef text fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
+    classDef native fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
+    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
 
-    cli["App: 창 또는 명령줄"]
+    cli(["App: 창 또는 명령줄"])
 
     subgraph WIZ["Wizard"]
-        main["MainWindow"]
-        state["WizardState"]
-        motion["Motion"]
-        device["DeviceInfo"]
+        direction LR
+        main("MainWindow") ~~~ state("WizardState") ~~~ motion("Motion") ~~~ device("DeviceInfo")
     end
 
     subgraph UI["Views"]
-        onboarding["OnboardingView"]
-        steps["SystemCheck, Distribution, Setup, Disk, Review, Install"]
+        direction LR
+        onboarding("OnboardingView") ~~~ syscheck("SystemCheckView") ~~~ steps("Distribution, Setup, Disk, Review, Install")
     end
 
     subgraph PRE["Preflight"]
-        evaluator["PreflightEvaluator"]
-        formatter["PreflightReportFormatter"]
+        direction LR
+        evaluator("PreflightEvaluator") ~~~ formatter("PreflightReportFormatter")
     end
 
     subgraph L10N["Localization"]
-        localizer["Localizer"]
-        strings["en.txt, ko.txt, ja.txt"]
+        direction LR
+        localizer("Localizer") ~~~ strings("en.txt, ko.txt, ja.txt")
     end
 
     subgraph NEXT["예정"]
-        orchestrator["설치 진행 관리와 작업 기록"]
-        providers["프로바이더: Arch, Debian"]
-        payload["페이로드: 다운로드, SHA-256, PGP"]
-        unattended["무인 설치 설정"]
-        profiles["기기 프로파일"]
+        direction LR
+        orchestrator("설치 진행 관리와 작업 기록") ~~~ providers("프로바이더: Arch, Debian") ~~~ payload("페이로드: 다운로드, SHA-256, PGP") ~~~ unattended("무인 설치 설정") ~~~ profiles("기기 프로파일")
     end
 
-    interop["Interop: NativeCore"]
+    subgraph INTEROP["Interop"]
+        nativecore("NativeCore")
+    end
 
-    cli --> main
-    cli --> formatter
-    main --> onboarding
-    main --> steps
-    main --> state
-    onboarding --> motion
-    onboarding --> localizer
-    steps --> motion
-    steps --> device
-    steps --> evaluator
-    steps --> localizer
-    steps --> interop
-    formatter --> evaluator
-    evaluator --> localizer
-    localizer --> strings
+    core(["LinuxDeploy.Core.dll"])
 
-    steps -.-> orchestrator
-    orchestrator -.-> providers
-    orchestrator -.-> payload
-    orchestrator -.-> unattended
-    orchestrator -.-> profiles
-    orchestrator -.-> interop
+    cli --> WIZ
+    cli -- "창 없이 보고서만" --> PRE
+    WIZ --> UI
+    UI --> PRE
+    UI --> L10N
+    PRE --> L10N
+    UI --> INTEROP
+    UI -.-> NEXT
+    NEXT -.-> INTEROP
+    INTEROP -- "P/Invoke" --> core
 
+    class cli entry
+    class main,state,motion,device,onboarding,syscheck,steps ui
+    class evaluator,formatter logic
+    class localizer,strings text
+    class nativecore,core native
     class orchestrator,providers,payload,unattended,profiles planned
+    style WIZ fill:#F4F7FB,stroke:#A9D4FA
+    style UI fill:#F4F7FB,stroke:#A9D4FA
+    style PRE fill:#F6F4FF,stroke:#CFC8FF
+    style L10N fill:#FFF8EE,stroke:#F0C993
+    style INTEROP fill:#F2F4F7,stroke:#B8C2CF
+    style NEXT fill:#FFFFFF,stroke:#8A93A0,stroke-dasharray:5 4
 ```
 
 애플리케이션에서 하드웨어까지:
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
 flowchart LR
-    classDef planned stroke-dasharray: 5 5
+    classDef native fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
+    classDef core fill:#E6E1FF,stroke:#7A6BD1,color:#1B1B1B
+    classDef os fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
+    classDef hw fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
+    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
 
-    interop["Interop: NativeCore"]
+    interop(["Interop: NativeCore"])
 
     subgraph CORE["LinuxDeploy.Core.dll - C++20, C 인터페이스"]
-        corebase["core: ld_core_version, ld_firmware_get_type"]
-        preflight["preflight: ld_preflight_run"]
-        volume["volume: 축소"]
-        partition["partition: 생성, 포맷"]
-        bootentry["bootentry: 일회성 항목"]
+        corebase("core: ld_core_version, ld_firmware_get_type")
+        preflight("preflight: ld_preflight_run")
+        volume("volume: 축소")
+        partition("partition: 생성, 포맷")
+        bootentry("bootentry: 일회성 항목")
     end
 
     subgraph OS["Windows"]
-        fw["GetFirmwareType"]
-        reg["레지스트리: 보안 부팅, 빠른 시작"]
-        shell["셸 속성: BitLocker 상태"]
-        power["GetSystemPowerStatus"]
-        ioctl["디스크·볼륨 IOCTL"]
-        vds["볼륨·파티션 관리"]
-        nvram["UEFI 변수 접근"]
+        fw("GetFirmwareType")
+        reg("레지스트리: 보안 부팅, 빠른 시작")
+        shell("셸 속성: BitLocker 상태")
+        power("GetSystemPowerStatus")
+        ioctl("디스크·볼륨 IOCTL")
+        vds("볼륨·파티션 관리")
+        nvram("UEFI 변수 접근")
     end
 
     subgraph HW["이 PC"]
-        firmware["UEFI 펌웨어"]
-        disk["디스크: 시작용 파티션, Windows, Linux"]
+        firmware[("UEFI 펌웨어")]
+        disk[("디스크: 시작용 파티션, Windows, Linux")]
     end
 
     interop -- "P/Invoke" --> corebase
@@ -221,7 +240,14 @@ flowchart LR
     ioctl --> disk
     vds -.-> disk
 
+    class interop native
+    class corebase,preflight core
+    class fw,reg,shell,power,ioctl os
+    class firmware,disk hw
     class volume,partition,bootentry,vds,nvram planned
+    style CORE fill:#F6F4FF,stroke:#CFC8FF
+    style OS fill:#F4F7FB,stroke:#A9D4FA
+    style HW fill:#FFF8EE,stroke:#F0C993
 ```
 
 | 부분 | 맡은 일 |
@@ -279,25 +305,34 @@ sequenceDiagram
 ## 디스크 구성
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
 flowchart LR
-    classDef temp stroke-dasharray: 5 5
+    classDef small fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
+    classDef win fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
+    classDef linux fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
+    classDef temp fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
 
     subgraph BEFORE["설치 전"]
         direction LR
-        b1["시작용 파티션"] --- b2["Windows"] --- b3["다른 작은 파티션"]
+        b1("시작용 파티션") --- b2("Windows") --- b3("다른 작은 파티션")
     end
 
     subgraph AFTER["설치 후"]
         direction LR
-        a1["시작용 파티션"] --- a2["Windows, 줄어듦"] --- a3["Linux 시작용, 1 GiB"] --- a4["Linux"] --- a5["다른 작은 파티션"]
+        a1("시작용 파티션") --- a2("Windows, 줄어듦") --- a3("Linux 시작용, 1 GiB") --- a4("Linux") --- a5("다른 작은 파티션")
     end
 
-    staging["임시 설치용 공간: 설치가 끝나면 삭제"]
+    staging("임시 설치용 공간: 설치가 끝나면 삭제")
 
-    BEFORE --> AFTER
-    staging -.-> a4
+    BEFORE ==> AFTER
+    staging -.-> AFTER
 
+    class b1,b3,a1,a5 small
+    class b2,a2 win
+    class a3,a4 linux
     class staging temp
+    style BEFORE fill:#F4F7FB,stroke:#C9D6E6
+    style AFTER fill:#F4F7FB,stroke:#C9D6E6
 ```
 
 Linux 시작용 파티션은 기존 시작용 파티션(EFI 시스템 파티션)이 300 MiB보다

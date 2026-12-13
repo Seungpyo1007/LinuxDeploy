@@ -1,0 +1,346 @@
+#!/usr/bin/env bash
+# LinuxDeploy unattended installer for Arch Linux.
+#
+# Runs inside the Arch live image, started by the "script=" boot parameter.
+# It installs onto the two partitions LinuxDeploy created from Windows and
+# touches nothing else: no other partition is formatted, and the partition
+# table is not edited.
+#
+# Any failure writes a result file and restarts. The firmware boot order is
+# changed only by the very last step, so a run that stops earlier starts
+# Windows again.
+
+set -uo pipefail
+
+MEDIA=/run/archiso/bootmnt
+STATE="$MEDIA/linuxdeploy"
+LOG=/tmp/linuxdeploy.log
+TARGET=/mnt
+STEP=start
+
+exec > >(tee -a "$LOG") 2>&1
+
+say() { printf '\n==> %s\n' "$*"; }
+
+step() { STEP="$1"; say "$1"; }
+
+# Keeps the outcome where LinuxDeploy can read it from Windows. The live
+# medium is mounted read-only, so it is opened for writing just for this.
+save_result() {
+    mount -o remount,rw "$MEDIA" 2>/dev/null || return 0
+    printf 'status=%s\nstep=%s\ntime=%s\n' "$1" "$STEP" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$STATE/result.txt"
+    cp "$LOG" "$STATE/install.log" 2>/dev/null
+    sync
+    mount -o remount,ro "$MEDIA" 2>/dev/null
+    return 0
+}
+
+fail() {
+    say "FAILED during: $STEP"
+    if [ $# -gt 0 ]; then printf '%s\n' "$*"; fi
+    umount -R "$TARGET" 2>/dev/null
+    save_result failed
+    echo "This computer restarts into Windows in 15 seconds."
+    sleep 15
+    systemctl reboot
+    exit 1
+}
+
+run() { "$@" || fail "Command failed: $*"; }
+
+in_target() { arch-chroot "$TARGET" "$@" || fail "Command failed in the new system: $*"; }
+
+device_of() { readlink -f "/dev/disk/by-partuuid/$1"; }
+
+sys_value() { cat "/sys/class/block/$(basename "$1")/$2"; }
+
+trap 'fail "Interrupted."' INT TERM
+
+[ -r "$STATE/config.env" ] || fail "The installer settings are missing."
+# shellcheck disable=SC1091
+. "$STATE/config.env"
+
+# --------------------------------------------------------------------------
+step "Connect to the network"
+
+if [ -n "${LD_WIFI_SSID:-}" ]; then
+    # iwd names the file after the network, or after its bytes in
+    # hexadecimal when the name has characters outside a small safe set.
+    if [[ "$LD_WIFI_SSID" =~ ^[A-Za-z0-9_-]+$ ]]; then
+        wifi_file="$LD_WIFI_SSID"
+    else
+        wifi_file="=$(printf '%s' "$LD_WIFI_SSID" | od -An -tx1 | tr -d ' \n')"
+    fi
+
+    mkdir -p /var/lib/iwd
+    if [ -z "${LD_WIFI_KEY:-}" ]; then
+        : > "/var/lib/iwd/$wifi_file.open"
+    elif [[ "$LD_WIFI_KEY" =~ ^[0-9A-Fa-f]{64}$ ]]; then
+        printf '[Security]\nPreSharedKey=%s\n' "$LD_WIFI_KEY" > "/var/lib/iwd/$wifi_file.psk"
+    else
+        printf '[Security]\nPassphrase=%s\n' "$LD_WIFI_KEY" > "/var/lib/iwd/$wifi_file.psk"
+    fi
+    chmod 600 /var/lib/iwd/* 2>/dev/null
+    systemctl restart iwd.service
+fi
+
+online() { curl -fsS --max-time 10 -o /dev/null https://archlinux.org/; }
+
+for _ in $(seq 1 60); do
+    if online; then break; fi
+    sleep 3
+done
+online || fail "There is no internet connection."
+
+timedatectl set-ntp true
+
+# The live image prepares the package keyring in the background.
+for _ in $(seq 1 180); do
+    if systemctl --quiet is-active pacman-init.service; then break; fi
+    sleep 1
+done
+
+# --------------------------------------------------------------------------
+step "Check the target partitions"
+
+udevadm settle
+BOOT_DEV="$(device_of "$LD_BOOT_PARTUUID")"
+ROOT_DEV="$(device_of "$LD_ROOT_PARTUUID")"
+
+# A partition is only used when it is exactly the one LinuxDeploy created:
+# same identifier, same size, same type.
+check_partition() {
+    local device="$1" bytes="$2" type="$3" actual
+    [ -b "$device" ] || fail "Partition $device was not found."
+    actual="$(blockdev --getsize64 "$device")"
+    [ "$actual" = "$bytes" ] || fail "Partition $device has $actual bytes, expected $bytes."
+    actual="$(lsblk -dno PARTTYPE "$device")"
+    [ "${actual,,}" = "$type" ] || fail "Partition $device has type $actual, expected $type."
+    if findmnt --source "$device" >/dev/null 2>&1; then fail "Partition $device is in use."; fi
+}
+
+check_partition "$BOOT_DEV" "$LD_BOOT_BYTES" c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+check_partition "$ROOT_DEV" "$LD_ROOT_BYTES" 0fc63daf-8483-4772-8e79-3d69d8477de4
+
+DISK="/dev/$(lsblk -dno PKNAME "$ROOT_DEV")"
+[ "$DISK" = "/dev/$(lsblk -dno PKNAME "$BOOT_DEV")" ] || fail "The Linux partitions are on different disks."
+BOOT_NUMBER="$(sys_value "$BOOT_DEV" partition)"
+
+# --------------------------------------------------------------------------
+step "Format the Linux partitions"
+
+run mkfs.fat -F 32 -n LINUXBOOT "$BOOT_DEV"
+case "$LD_FS" in
+    btrfs) run mkfs.btrfs -f -L linux "$ROOT_DEV" ;;
+    ext4) run mkfs.ext4 -F -q -L linux "$ROOT_DEV" ;;
+    *) fail "Unknown file system: $LD_FS" ;;
+esac
+
+run mount "$ROOT_DEV" "$TARGET"
+run mount --mkdir -o umask=0077 "$BOOT_DEV" "$TARGET/boot"
+
+# --------------------------------------------------------------------------
+step "Install the system"
+
+packages=(base linux linux-firmware sudo networkmanager grub efibootmgr parted cloud-guest-utils nano)
+if grep -q AuthenticAMD /proc/cpuinfo; then packages+=(amd-ucode); fi
+if grep -q GenuineIntel /proc/cpuinfo; then packages+=(intel-ucode); fi
+if [ "$LD_FS" = btrfs ]; then packages+=(btrfs-progs); fi
+
+case "$LD_DESKTOP" in
+    plasma) packages+=(plasma-meta sddm konsole dolphin firefox noto-fonts noto-fonts-cjk) ;;
+    gnome) packages+=(gnome gdm firefox noto-fonts noto-fonts-cjk) ;;
+    none) ;;
+    *) fail "Unknown desktop: $LD_DESKTOP" ;;
+esac
+
+# Present before the first initramfs is built, which reads it.
+run mkdir -p "$TARGET/etc"
+printf 'KEYMAP=%s\n' "$LD_KEYMAP" > "$TARGET/etc/vconsole.conf"
+
+run pacstrap -K "$TARGET" "${packages[@]}"
+genfstab -U "$TARGET" >> "$TARGET/etc/fstab" || fail "Could not write the file system table."
+
+# --------------------------------------------------------------------------
+step "Configure the system"
+
+run ln -sf "/usr/share/zoneinfo/$LD_TIMEZONE" "$TARGET/etc/localtime"
+# Windows keeps the hardware clock in local time. Linux does the same here,
+# so the clock is right in both without changing Windows.
+in_target hwclock --systohc --localtime
+
+run sed -i "s/^#\(en_US\.UTF-8 UTF-8\)/\1/; s/^#\(${LD_LOCALE}\.UTF-8 UTF-8\)/\1/" "$TARGET/etc/locale.gen"
+in_target locale-gen
+printf 'LANG=%s.UTF-8\n' "$LD_LOCALE" > "$TARGET/etc/locale.conf"
+printf '%s\n' "$LD_HOST" > "$TARGET/etc/hostname"
+
+if [ "$LD_DESKTOP" != none ]; then
+    run mkdir -p "$TARGET/etc/X11/xorg.conf.d"
+    cat > "$TARGET/etc/X11/xorg.conf.d/00-keyboard.conf" <<EOF
+Section "InputClass"
+        Identifier "system-keyboard"
+        MatchIsKeyboard "on"
+        Option "XkbLayout" "$LD_XKB"
+EndSection
+EOF
+fi
+
+in_target useradd -m -G wheel -s /bin/bash "$LD_USER"
+printf '%s:%s\n' "$LD_USER" "$LD_HASH" | arch-chroot "$TARGET" chpasswd -e || fail "Could not set the password."
+in_target passwd -l root
+printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$TARGET/etc/sudoers.d/10-wheel"
+run chmod 440 "$TARGET/etc/sudoers.d/10-wheel"
+
+in_target systemctl enable NetworkManager.service
+case "$LD_DESKTOP" in
+    plasma) in_target systemctl enable sddm.service ;;
+    gnome) in_target systemctl enable gdm.service ;;
+esac
+
+if [ -n "${LD_WIFI_SSID:-}" ]; then
+    wifi_connection="$TARGET/etc/NetworkManager/system-connections/linuxdeploy-wifi.nmconnection"
+    {
+        printf '[connection]\nid=%s\ntype=wifi\n\n' "$LD_WIFI_SSID"
+        printf '[wifi]\nmode=infrastructure\nssid=%s\n\n' "$LD_WIFI_SSID"
+        if [ -n "${LD_WIFI_KEY:-}" ]; then
+            printf '[wifi-security]\nkey-mgmt=%s\npsk=%s\n\n' "${LD_WIFI_KEY_MGMT:-wpa-psk}" "$LD_WIFI_KEY"
+        fi
+        printf '[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n'
+    } > "$wifi_connection"
+    run chmod 600 "$wifi_connection"
+fi
+
+# --------------------------------------------------------------------------
+step "Install the boot loader"
+
+run sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=5/' "$TARGET/etc/default/grub"
+if [ -n "${LD_PROFILE_KERNEL_PARAMS:-}" ]; then
+    run sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=\"\(.*\)\"|GRUB_CMDLINE_LINUX_DEFAULT=\"\1 ${LD_PROFILE_KERNEL_PARAMS}\"|" \
+        "$TARGET/etc/default/grub"
+fi
+
+# Windows is started by handing over to its own boot manager, found by the
+# file system identifier of the partition it lives on. That partition is
+# only read.
+WINDOWS_UUID="$(blkid -s UUID -o value "$(device_of "$LD_WINDOWS_ESP_PARTUUID")" 2>/dev/null)"
+if [ -n "$WINDOWS_UUID" ]; then
+    cat >> "$TARGET/etc/grub.d/40_custom" <<EOF
+menuentry "Windows" {
+    insmod part_gpt
+    insmod fat
+    insmod chain
+    search --no-floppy --fs-uuid --set=root $WINDOWS_UUID
+    chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+}
+EOF
+else
+    echo "Warning: the Windows boot partition was not found; no Windows menu entry was added."
+fi
+
+# The files are installed now; the firmware learns about them in the last step.
+in_target grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=Arch --no-nvram --recheck
+in_target grub-mkconfig -o /boot/grub/grub.cfg
+
+# --------------------------------------------------------------------------
+# A device profile is an extra: when it cannot be applied the installation
+# still succeeds, and the log says what was left out.
+if [ -n "${LD_PROFILE_ID:-}" ]; then
+    step "Apply the device profile $LD_PROFILE_ID"
+    profile_ok=yes
+
+    for repository in ${LD_PROFILE_REPOS:-}; do
+        IFS='|' read -r repo_name repo_server repo_key <<< "$repository"
+        if arch-chroot "$TARGET" pacman-key --recv-keys "$repo_key" \
+            && arch-chroot "$TARGET" pacman-key --lsign-key "$repo_key"; then
+            printf '\n[%s]\nServer = %s\n' "$repo_name" "$repo_server" >> "$TARGET/etc/pacman.conf"
+        else
+            profile_ok=no
+        fi
+    done
+
+    if [ "$profile_ok" = yes ] && [ -n "${LD_PROFILE_PACKAGES:-}" ]; then
+        # shellcheck disable=SC2086
+        arch-chroot "$TARGET" pacman -Sy --noconfirm --needed $LD_PROFILE_PACKAGES || profile_ok=no
+    fi
+
+    if [ "$profile_ok" = yes ]; then
+        for service in ${LD_PROFILE_SERVICES:-}; do
+            arch-chroot "$TARGET" systemctl enable "$service" || profile_ok=no
+        done
+    fi
+
+    if [ "$profile_ok" != yes ]; then
+        echo "Warning: the device profile was not applied completely."
+    fi
+fi
+
+# --------------------------------------------------------------------------
+step "Prepare the first start"
+
+# The partition this installer runs from cannot be removed while it is in
+# use. A service does that on the first start of the new system and gives
+# the space to the root partition.
+run mkdir -p "$TARGET/etc/linuxdeploy" "$TARGET/usr/local/lib/linuxdeploy"
+printf 'STAGING_PARTUUID=%s\nROOT_PARTUUID=%s\nROOT_FS=%s\n' \
+    "$LD_STAGING_PARTUUID" "$LD_ROOT_PARTUUID" "$LD_FS" > "$TARGET/etc/linuxdeploy/finish.conf"
+
+cat > "$TARGET/usr/local/lib/linuxdeploy/finish.sh" <<'EOF'
+#!/usr/bin/env bash
+# Runs once, on the first start after LinuxDeploy installed this system:
+# removes the temporary installer partition and grows the root partition
+# into the space. Only acts when that partition directly follows root.
+set -u
+. /etc/linuxdeploy/finish.conf
+
+staging="$(readlink -f "/dev/disk/by-partuuid/$STAGING_PARTUUID")"
+root="$(readlink -f "/dev/disk/by-partuuid/$ROOT_PARTUUID")"
+value() { cat "/sys/class/block/$(basename "$1")/$2"; }
+
+if [ -b "$staging" ] && [ -b "$root" ]; then
+    disk="/dev/$(lsblk -dno PKNAME "$root")"
+    gap=$(( $(value "$staging" start) - $(value "$root" start) - $(value "$root" size) ))
+    if [ "$disk" = "/dev/$(lsblk -dno PKNAME "$staging")" ] && [ "$gap" -ge 0 ] && [ "$gap" -le 8192 ]; then
+        parted -s "$disk" rm "$(value "$staging" partition)" || exit 1
+        growpart "$disk" "$(value "$root" partition)"
+        case "$ROOT_FS" in
+            btrfs) btrfs filesystem resize max / ;;
+            *) resize2fs "$root" ;;
+        esac
+    fi
+fi
+
+rm -f /etc/linuxdeploy/finish.conf
+systemctl disable linuxdeploy-finish.service
+EOF
+run chmod 755 "$TARGET/usr/local/lib/linuxdeploy/finish.sh"
+
+cat > "$TARGET/etc/systemd/system/linuxdeploy-finish.service" <<'EOF'
+[Unit]
+Description=LinuxDeploy: give the installer partition to Linux
+ConditionPathExists=/etc/linuxdeploy/finish.conf
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/linuxdeploy/finish.sh
+
+[Install]
+WantedBy=multi-user.target
+EOF
+in_target systemctl enable linuxdeploy-finish.service
+
+# --------------------------------------------------------------------------
+step "Register Linux with the firmware"
+
+# From here on the computer starts Linux first. Everything before this
+# line leaves Windows as what starts.
+run efibootmgr --create --disk "$DISK" --part "$BOOT_NUMBER" --label "Arch Linux" --loader '\EFI\Arch\grubx64.efi'
+
+STEP=finished
+save_result ok
+sync
+umount -R "$TARGET" 2>/dev/null
+
+say "Installation finished. Restarting."
+sleep 5
+systemctl reboot

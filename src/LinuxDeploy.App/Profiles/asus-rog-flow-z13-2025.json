@@ -1,0 +1,15 @@
+{
+  "id": "asus-rog-flow-z13-2025",
+  "name": "ASUS ROG Flow Z13 (2025)",
+  "products": ["GZ302"],
+  "repositories": [
+    {
+      "name": "g14",
+      "server": "https://arch.asus-linux.org",
+      "key": "8F654886F17D497FEFE3DB448B15A6B0E9A3FA35"
+    }
+  ],
+  "packages": ["asusctl", "rog-control-center", "power-profiles-daemon"],
+  "services": ["power-profiles-daemon.service"],
+  "kernelParameters": []
+}

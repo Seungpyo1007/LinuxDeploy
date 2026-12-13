@@ -1,4 +1,4 @@
-using System;
+using LinuxDeploy.App.Profiles;
 using Microsoft.Win32;
 
 namespace LinuxDeploy.App.Wizard
@@ -8,16 +8,11 @@ namespace LinuxDeploy.App.Wizard
     {
         private const string BiosKey = @"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS";
 
-        /// <summary>Returns the matching device profile name, or null.</summary>
-        public static string FindProfile()
+        /// <summary>Returns the device profile for this computer, or null.</summary>
+        public static DeviceProfile FindProfile()
         {
             string product = Registry.GetValue(BiosKey, "SystemProductName", null) as string;
-            if (product != null && product.IndexOf("GZ302", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return "ASUS ROG Flow Z13 (2025)";
-            }
-
-            return null;
+            return DeviceProfile.FindByProduct(product);
         }
     }
 }

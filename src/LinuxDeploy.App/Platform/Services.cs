@@ -154,6 +154,9 @@ namespace LinuxDeploy.App.Platform
         /// <summary>Network key, or null for an open network or when it was not asked for.</summary>
         public string Key { get; set; }
 
+        /// <summary>True when the network only accepts WPA3 personal (SAE).</summary>
+        public bool UsesSae { get; set; }
+
         /// <summary>True for networks the installer cannot join with a name and key alone.</summary>
         public bool Unsupported { get; set; }
     }

@@ -119,6 +119,15 @@
     <Compile Include="Install\PlanBuilder.cs" />
     <Compile Include="Install\Rollback.cs" />
     <Compile Include="Install\Safety.cs" />
+    <Compile Include="Install\Stages\DownloadStages.cs" />
+    <Compile Include="Payload\Downloader.cs" />
+    <Compile Include="Payload\IsoReader.cs" />
+    <Compile Include="Profiles\DeviceProfile.cs" />
+    <Compile Include="Providers\Arch\ArchProvider.cs" />
+    <Compile Include="Providers\Arch\ArchReleases.cs" />
+    <Compile Include="Providers\IDistributionProvider.cs" />
+    <Compile Include="Providers\Staging.cs" />
+    <Compile Include="Security\Sha512Crypt.cs" />
     <Compile Include="Platform\DryRunServices.cs" />
     <Compile Include="Platform\Services.cs" />
     <Compile Include="Interop\NativeCore.cs" />
@@ -133,6 +142,12 @@
   <ItemGroup>
     <None Include="app.manifest" />
     <Resource Include="Assets\LinuxDeploy.ico" />
+    <EmbeddedResource Include="Providers\Arch\install.sh">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.install.sh</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Profiles\asus-rog-flow-z13-2025.json">
+      <LogicalName>LinuxDeploy.App.Profiles.asus-rog-flow-z13-2025.json</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Localization\Strings\en.txt">
       <LogicalName>LinuxDeploy.App.Localization.Strings.en.txt</LogicalName>
     </EmbeddedResource>

@@ -37,7 +37,8 @@ installer runs unattended. No USB drive and no manual bootloader setup.
 | Device profile | Optional hardware-specific additions applied after the base install |
 | Staging partition | Temporary FAT32 partition holding the installer files |
 | Plan | The complete, ordered list of changes derived from the wizard answers |
-| Dry run | Executing a plan with every write replaced by a log entry |
+| Dry run | Executing a plan with every write replaced by a log entry. The interface calls it a practice run |
+| Journal | File that records every finished change with what is needed to undo it |
 
 ## 4. User flow
 
@@ -53,8 +54,8 @@ writing. Each step maps to one screen in the design draft.
 | 5 | Review | Show the plan and ask for confirmation | Backup box ticked, Install pressed |
 | 6 | Install | Download, verify, stage, restart | Restart, or failure |
 
-A separate **Manage** view replaces the wizard when a LinuxDeploy
-installation or leftover staging data is detected (section 12).
+A separate **Manage** view covers the wizard while the journal records
+changes from an earlier run (section 12).
 
 ### Welcome and introduction
 
@@ -119,7 +120,7 @@ A provider supplies:
 | ID | Requirement |
 | --- | --- |
 | PRV-1 | Image URL list (mirrors) and the expected file name |
-| PRV-2 | Verification data: checksum source and the signing key fingerprint, pinned in the program |
+| PRV-2 | Verification data: the checksum, fetched over HTTPS from the distribution's own site and not from the mirror. Later: the signing key fingerprint, pinned in the program |
 | PRV-3 | Paths of kernel and initial ramdisk inside the image, and the kernel command line |
 | PRV-4 | A generator that turns the wizard answers into unattended installer input |
 | PRV-5 | The list of desktops and options it supports |
@@ -149,9 +150,9 @@ provider-specific code.
 | DSK-2 | Must let the user choose the Linux size between 30 GiB and the largest size that leaves Windows 20 GiB free |
 | DSK-3 | Must show the resulting layout before anything is changed |
 | DSK-4 | Must only ever shrink the Windows volume; no existing partition is deleted, moved or formatted |
-| DSK-5 | Must create a dedicated Linux boot partition (1 GiB) when the EFI system partition is under 300 MiB |
+| DSK-5 | Must always create a dedicated Linux boot partition (1 GiB); the existing EFI system partition is never written to |
 | DSK-6 | Must offer ext4 (default) and Btrfs for the root file system |
-| DSK-7 | Should offer encryption of the Linux root partition |
+| DSK-7 | Later: encryption of the Linux root partition. The option is shown as unavailable, because the installer would need the passphrase in clear text |
 | DSK-8 | Must explain when Windows cannot shrink as far as requested (unmovable files) and offer the achievable size |
 
 ## 9. Review (step 5)
@@ -164,6 +165,7 @@ provider-specific code.
 | REV-4 | Must show the BitLocker recovery-key reminder when BitLocker is on |
 | REV-5 | Must offer "Save plan" to export the plan as a text file |
 | REV-6 | Must request elevation only when Install is pressed |
+| REV-7 | Must offer to hand the Wi-Fi network Windows is using to the installer, naming the network, unticked by default, and say what is copied where. Only the name is read before Install is pressed |
 
 ## 10. Install (step 6)
 
@@ -172,28 +174,38 @@ Stages run in this order. Each stage reports progress and can fail.
 | ID | Stage | Requirement |
 | --- | --- | --- |
 | INS-1 | Download | Must resume interrupted downloads and fall back to another mirror |
-| INS-2 | Verify | Must check checksum and PGP signature; a mismatch stops the install and deletes the file |
-| INS-3 | Prepare Windows | Must turn off Fast Startup and suspend BitLocker for one restart when it is on |
+| INS-2 | Verify | Must check the SHA-256 checksum; a mismatch stops the install and deletes the file. Later: the PGP signature |
+| INS-3 | Prepare Windows | Must turn off Fast Startup. Must refuse a real install while BitLocker is on. Later: suspend BitLocker for one restart instead |
 | INS-4 | Shrink | Must shrink the Windows volume by the chosen Linux size plus the Linux boot partition; the staging partition is taken from the Linux size |
-| INS-5 | Stage | Must create the staging partition and copy the installer files and unattended configuration |
-| INS-6 | Boot entry | Must register a one-shot boot entry, so a failed start returns to Windows |
+| INS-5 | Stage | Must create the Linux boot partition (1 GiB), the Linux root partition and, at the end, the staging partition (2 GiB), and copy the installer files and unattended configuration to the staging partition |
+| INS-6 | Boot entry | Must register a boot entry for the staging partition and select it for the next start only, without changing the boot order, so a failed start returns to Windows |
 | INS-7 | Restart | Must ask before restarting and allow "Restart later" |
-| INS-8 | Cancel | Must allow cancelling before INS-4; after that, cancelling runs rollback |
-| INS-9 | Journal | Must record every completed change in a journal file so rollback works after a crash |
-| INS-10 | Dry run | Must support `--dry-run`, which performs INS-1 and INS-2 and logs the rest |
+| INS-8 | Cancel | Must allow cancelling at any stage; once the journal has an entry, cancelling runs rollback |
+| INS-9 | Journal | Must record every change in a journal file so rollback works after a crash. Changes that cannot be read back afterwards are recorded before they are made |
+| INS-10 | Dry run | Must support `--dry-run`, which performs INS-1 and INS-2, reads the real disk layout, builds every file it would copy under `%ProgramData%\LinuxDeploy\dry-run`, and logs the rest. Secrets are left out of those files |
 | INS-11 | Power | Must re-check power before INS-3 and refuse to continue on battery under 30% |
+| INS-12 | Lock | Until SAF-2 is met, every run must be a dry run unless the program is started with `--unlock-disk-writes` |
+
+INS-1, INS-2 and INS-10 have been run on hardware. INS-3 to INS-9 are
+written and tested against a simulated disk; they have not made a real
+change yet.
 
 ### Unattended installation (inside the installer)
 
 | ID | Requirement |
 | --- | --- |
 | UNA-1 | Must install without any keyboard input |
-| UNA-2 | Must only write to the space freed in INS-4 |
-| UNA-3 | Must install a bootloader that offers both Linux and Windows |
+| UNA-2 | Must only write to the partitions created in INS-5, found by the identifiers Windows gave them, and only after their size and type match the plan |
+| UNA-3 | Must install a bootloader on the Linux boot partition that offers both Linux and Windows |
 | UNA-4 | Must apply the device profile when one was selected |
-| UNA-5 | Must remove the staging partition contents after success and leave the space to Linux |
-| UNA-6 | Must write a result file that Windows can read, so the program can report success or failure on the next start |
-| UNA-7 | On failure, must leave Windows as the default boot target |
+| UNA-5 | Must remove the staging partition and give its space to Linux, on the first start of the installed system |
+| UNA-6 | Must write a result file to the Linux boot partition |
+| UNA-7 | On failure, must leave Windows as the default boot target: the Linux boot entry is registered as the very last step |
+| UNA-8 | Must connect by cable when one is plugged in, otherwise with the Wi-Fi details handed over in REV-7 |
+| UNA-9 | Must keep the hardware clock in local time, as Windows does |
+
+The unattended installer is written and its script is checked for syntax
+by the tests. It has not been started on a computer yet.
 
 ## 11. Device profiles
 
@@ -213,7 +225,8 @@ Stages run in this order. Each stage reports progress and can fail.
 | RBK-3 | Must restore Windows as the default boot target before deleting anything |
 | RBK-4 | Must only delete partitions recorded in the journal |
 | RBK-5 | Must restore the Fast Startup setting recorded in the journal |
-| RBK-6 | Should report the result of the last unattended install (UNA-6) |
+| RBK-6 | Later: report the result of the last unattended install (UNA-6) |
+| RBK-7 | Must also remove boot entries that start from a partition being deleted, including the one the installed system registered |
 
 ## 13. Safety rules
 
@@ -232,7 +245,7 @@ Stages run in this order. Each stage reports progress and can fail.
 | NFR-1 | Runs on .NET Framework 4.8 with no additional runtime |
 | NFR-2 | Single folder distribution: `LinuxDeploy.exe` and `LinuxDeploy.Core.dll` |
 | NFR-3 | User interface in English, Korean and Japanese (ONB-2); code, comments and documentation stay in English |
-| NFR-4 | Log file under `%LOCALAPPDATA%\LinuxDeploy\logs`, without passwords or hashes |
+| NFR-4 | Log files under `%ProgramData%\LinuxDeploy\logs`, without passwords, hashes or network keys |
 | NFR-5 | Keyboard accessible; all controls reachable with Tab and labelled for screen readers |
 | NFR-6 | The window stays responsive during long operations |
 
@@ -257,20 +270,31 @@ Animation supports orientation and never delays input.
 | --- | --- |
 | `--preflight-report <file>` | Write preflight results and exit: 0 ready, 1 blocked |
 | `--lang <en\|ko\|ja>` | Use this language instead of the Windows display language; reports default to English |
-| `--dry-run` | Run the wizard, log planned changes instead of making them |
+| `--dry-run` | Run the wizard, log planned changes instead of making them (INS-10). Wins over `--unlock-disk-writes` |
+| `--unlock-disk-writes` | For testing in a virtual machine only: make real changes (INS-12) |
+| `--apply <pipe>` | Internal: the elevated worker the window starts for a real run |
 | `--rollback` | Later: run "Remove Linux" without the window |
 
 ## 16. Open questions
 
-1. **Unattended trigger.** How the Arch installer image picks up the
-   configuration at boot (cloud-init data on the staging partition versus
-   a boot script parameter) must be confirmed against the current image.
-2. **Bootloader layout.** Proposed: systemd-boot on the existing EFI
-   system partition with kernels on the separate Linux boot partition.
-   Needs testing with a 100 MiB EFI system partition.
+1. **Unattended trigger.** The installer is started with the image's
+   `script=` boot parameter pointing at a file on the staging partition.
+   Whether the current image runs a local path this way is confirmed by
+   reading its source only; the first start in a virtual machine decides.
+   Fallback: cloud-init data on the staging partition.
+2. **Wi-Fi in the installer.** The network is handed over as a
+   pre-written iwd file. Untested.
 3. **Secure Boot.** Whether a signed boot path is worth supporting after
    1.0.
-4. **Password hashing.** Which hash format the provider input accepts and
-   how to compute it on Windows.
-5. **Shrink limits.** How to present and work around unmovable Windows
-   files that limit the shrink size.
+4. **PGP.** .NET Framework has no OpenPGP implementation; verifying the
+   image signature needs either a library, which breaks the two-file
+   distribution (NFR-2), or an implementation in the native library.
+5. **BitLocker.** Suspending protection for one restart instead of
+   refusing to install.
+6. **Shrink limits.** The limit is reported with the achievable size
+   (DSK-8). Whether to work around unmovable Windows files is open.
+
+Decided since the first draft: the installed system uses GRUB on its own
+boot partition and the existing EFI system partition is left alone
+(DSK-5); the password leaves the program as a SHA-512 crypt hash computed
+in the application (SET-3).

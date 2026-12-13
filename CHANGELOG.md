@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The install step downloads the Arch Linux image, continues an
+  interrupted download, falls back to another mirror, and checks the
+  SHA-256 checksum published on archlinux.org.
+- Practice run: every stage is carried out as far as it can be without
+  changing the computer, and each change is written to a log instead.
+  Real installation stays locked until it has been tested in a virtual
+  machine.
+- Written, and locked behind the practice run: shrinking the Windows
+  volume, creating the partitions, copying the installer, the one-time
+  boot entry, the unattended install script, the journal, rollback and a
+  manage screen that removes Linux again.
+- The review step offers to hand the current Wi-Fi network to the
+  installer and can save the plan as a text file.
+- Device profile for the ASUS ROG Flow Z13 (2025).
+- `--dry-run` option. Downloads and logs are kept under
+  `%ProgramData%\LinuxDeploy`.
+- Tests, run by the build check.
 - Issue forms, a pull request template, a security policy and a code of
   conduct.
 - Build check for every pull request and a workflow that builds a release
@@ -16,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Linux always gets its own 1 GiB startup partition; the Windows startup
+  partition is never written to.
+- Encrypting the Linux partition is shown as unavailable.
+- Only one LinuxDeploy window can be open at a time.
 - The README shows drawn images only, so nothing appears as code where
   Mermaid is not rendered.
 - The project follows Git Flow: `develop` is the default branch.

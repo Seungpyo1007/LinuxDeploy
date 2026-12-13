@@ -1,17 +1,21 @@
 # Architecture
 
-Solid boxes and arrows in the graphs exist today. Dashed ones are planned.
+Solid boxes and arrows in the graphs work today. Dashed ones are written
+but have not been run against a real disk or firmware yet; until they have
+been, the program only makes practice runs (see "The lock").
 
 ## Components
 
 The program is two binaries:
 
 - **LinuxDeploy.exe** (WPF, .NET Framework 4.8) owns the user interface,
-  all text, the rules that judge the system check and, later, downloads,
-  configuration generation and orchestration.
-- **LinuxDeploy.Core.dll** (C++20, Win32) owns everything that needs raw
-  Win32 access: firmware queries, disk and partition operations, UEFI boot
-  entries. It reports facts. It never decides and never shows text.
+  all text, the rules that judge the system check, the download, the
+  install stages, the journal and rollback. Partitions are changed through
+  the Windows Storage Management classes (WMI).
+- **LinuxDeploy.Core.dll** (C++20, Win32) owns what needs raw Win32
+  access: the queries behind the system check and UEFI boot entries. It
+  reports facts and carries out single operations. It never decides and
+  never shows text.
 
 .NET Framework 4.8 ships with Windows 10 (1903 and later) and Windows 11,
 so the application runs without installing a runtime.
@@ -55,9 +59,9 @@ flowchart TB
         localizer("Localizer") ~~~ strings("en.txt, ko.txt, ja.txt")
     end
 
-    subgraph NEXT["Planned"]
+    subgraph NEXT["Install"]
         direction LR
-        orchestrator("Install orchestrator and journal") ~~~ providers("Providers: Arch, Debian") ~~~ payload("Payload: download, SHA-256, PGP") ~~~ unattended("Unattended configuration") ~~~ profiles("Device profiles")
+        orchestrator("Install: plan, stages, journal, rollback, worker") ~~~ providers("Providers: Arch") ~~~ payload("Payload: download, SHA-256, image reader") ~~~ platform("Platform: disk, firmware, settings") ~~~ profiles("Profiles")
     end
 
     subgraph INTEROP["Interop"]
@@ -73,7 +77,9 @@ flowchart TB
     UI --> L10N
     PRE --> L10N
     UI --> INTEROP
-    UI -.-> NEXT
+    cli -- "elevated worker" --> NEXT
+    UI --> NEXT
+    NEXT --> L10N
     NEXT -.-> INTEROP
     INTEROP -- "P/Invoke" --> core
 
@@ -82,7 +88,8 @@ flowchart TB
     class evaluator,formatter logic
     class localizer,strings text
     class nativecore,core native
-    class orchestrator,providers,payload,unattended,profiles planned
+    class providers,payload logic
+    class orchestrator,platform,profiles planned
     style WIZ fill:#F4F7FB,stroke:#A9D4FA
     style UI fill:#F4F7FB,stroke:#A9D4FA
     style PRE fill:#F6F4FF,stroke:#CFC8FF
@@ -107,10 +114,10 @@ flowchart LR
     subgraph CORE["LinuxDeploy.Core.dll - C++20, C interface"]
         corebase("core: ld_core_version, ld_firmware_get_type")
         preflight("preflight: ld_preflight_run")
-        volume("volume: shrink")
-        partition("partition: create, format")
-        bootentry("bootentry: one-time entry")
+        bootentry("firmware: ld_boot_entry_create, ld_boot_next_set, ...")
     end
+
+    storage(["Platform: StorageService"])
 
     subgraph OS["Windows"]
         fw("GetFirmwareType")
@@ -118,7 +125,7 @@ flowchart LR
         shell("Shell property: BitLocker state")
         power("GetSystemPowerStatus")
         ioctl("Disk and volume IOCTLs")
-        vds("Volume and partition management")
+        vds("Storage Management classes (WMI)")
         nvram("UEFI variable access")
     end
 
@@ -129,9 +136,8 @@ flowchart LR
 
     interop -- "P/Invoke" --> corebase
     interop -- "P/Invoke" --> preflight
-    interop -.-> volume
-    interop -.-> partition
     interop -.-> bootentry
+    storage -.-> vds
 
     corebase --> fw
     preflight --> fw
@@ -139,8 +145,6 @@ flowchart LR
     preflight --> shell
     preflight --> power
     preflight --> ioctl
-    volume -.-> vds
-    partition -.-> vds
     bootentry -.-> nvram
 
     fw --> firmware
@@ -148,11 +152,11 @@ flowchart LR
     ioctl --> disk
     vds -.-> disk
 
-    class interop native
+    class interop,storage native
     class corebase,preflight core
     class fw,reg,shell,power,ioctl os
     class firmware,disk hw
-    class volume,partition,bootentry,vds,nvram planned
+    class bootentry,vds,nvram planned
     style CORE fill:#F6F4FF,stroke:#CFC8FF
     style OS fill:#F4F7FB,stroke:#A9D4FA
     style HW fill:#FFF8EE,stroke:#F0C993
@@ -166,7 +170,8 @@ is administrator-only.
 ## Install flow
 
 Every step, with the safety net. Changing steps write to a journal, and a
-cancelled or failed installation is rolled back from it.
+cancelled or failed installation is rolled back from it. The download and
+the verification work today; the dashed steps are written and locked.
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
@@ -183,7 +188,7 @@ flowchart TD
         image("Download and verify the image")
         fast("Turn off Fast Startup")
         shrink("Shrink the Windows volume")
-        stage("Create partitions, copy the installer")
+        stage("Create three partitions, copy the installer")
         entry("Add a one-time boot entry")
     end
 
@@ -218,13 +223,81 @@ flowchart TD
     installer -- "cannot start or fails" --> windows
     windows --> rollback
 
-    class intro,check,answers,review done
-    class image,fast,shrink,stage,entry,installer,menu planned
+    class intro,check,answers,review,image done
+    class fast,shrink,stage,entry,installer,menu planned
     class journal,rollback,windows safety
     style WIN fill:#F4F7FB,stroke:#C9D6E6
     style BOOT fill:#F3F0FF,stroke:#CFC8FF
     style SAFE fill:#FFF8EE,stroke:#F0C993
 ```
+
+## Installing
+
+### Disk layout
+
+Windows shrinks by the chosen Linux size plus 1 GiB. Three partitions are
+created in the freed space, from Windows:
+
+| Partition | Size | Made by Windows as | Purpose |
+| --- | --- | --- | --- |
+| Linux boot | 1 GiB | EFI system type, unformatted | GRUB, kernels, the result file. Formatted by the installer |
+| Linux root | Linux size minus 2 GiB | Linux type, unformatted | `/`. Formatted by the installer |
+| Staging | 2 GiB, at the end | Basic data, FAT32, no drive letter | Installer image contents, the install script, its settings |
+
+The existing EFI system partition is never written to. Windows cannot
+choose a partition's identifier, so the identifiers are read back after
+creation and passed to the installer, which formats only partitions it
+finds under those identifiers with the expected size and type. On its
+first start the installed system deletes the staging partition and grows
+the root partition into it.
+
+### Boot
+
+- **Into the installer.** The native library writes a UEFI load option for
+  `\EFI\BOOT\BOOTx64.EFI` on the staging partition and selects it with
+  `BootNext`. The boot order is not changed, so anything that goes wrong
+  before the installer finishes ends in Windows.
+- **The installer.** The image's own systemd-boot and loader entries are
+  copied; the entries get `script=` pointing at `linuxdeploy/install.sh`
+  on the staging partition, and the menu timeout is set to zero. Files are
+  read straight out of the image with a small ISO 9660 (Joliet) reader, so
+  nothing is mounted.
+- **The installed system.** GRUB on the Linux boot partition, with an
+  entry that chain-loads the Windows boot manager. Registering it with the
+  firmware is the script's last step.
+
+### Processes
+
+The window never runs elevated. For a real run it starts
+`LinuxDeploy.exe --apply <pipe>` with the `runas` verb. The plan,
+including the password hash, travels over a named pipe and is not written
+to disk by the window; progress and Cancel use the same pipe. A practice
+run stays inside the window's process.
+
+Stages implement `IInstallStage`; `InstallRunner` runs them in order and,
+when one fails or the user cancels, runs `Rollback` if the journal has an
+entry. Stages see the computer only through `IStorageService`,
+`IFirmwareService` and `ISystemSettings`. Each has a real implementation
+and a practice one that reads the real state, changes a copy in memory
+and logs what it would have done.
+
+### The lock
+
+`Safety` decides whether changes are real. Until every write has been
+exercised in a virtual machine (SAF-2), they are real only when the
+program is started with `--unlock-disk-writes`. Without it, pressing
+Install makes a practice run and the screen says so.
+
+### Files
+
+Everything is under `%ProgramData%\LinuxDeploy`:
+
+| Path | Contents |
+| --- | --- |
+| `cache\` | Downloaded images; an unfinished download is kept as `.part` and continued |
+| `logs\` | One log per run, without passwords, hashes or network keys |
+| `journal.json` | Changes of a real run. While it has entries, the program opens on the manage view |
+| `dry-run\` | Journal and staged files of the last practice run |
 
 ## Wizard
 
@@ -302,8 +375,9 @@ Everything specific to one distribution lives behind a provider:
 
 - where to download the installer image and how to verify it,
 - which kernel, initrd and boot parameters start the installer,
-- how GUI choices translate into an unattended configuration
-  (`archinstall` JSON for Arch, preseed for Debian, ...).
+- how GUI choices translate into an unattended installation. For Arch
+  this is a shell script built on `pacstrap`, shipped inside the
+  executable, plus a settings file of single-quoted shell assignments.
 
 Preflight, partition staging, boot-entry handling and rollback are
 distribution-agnostic and must not reference a specific distribution.
@@ -314,8 +388,8 @@ Arch Linux is the first provider.
 - Exported functions use `__cdecl`, the `ld_` prefix and plain C types.
 - Strings are UTF-16. Static strings are never freed by the caller.
 - No C++ exception may cross the boundary.
-- Every enum in `core.h` and `preflight.h` has a mirror in
-  `Interop/NativeCore.cs`; keep the numeric values in sync.
+- Every enum and struct in `core.h`, `preflight.h` and `firmware.h` has a
+  mirror in `Interop/NativeCore.cs`; keep the values and layouts in sync.
 
 ## Roadmap
 
@@ -324,10 +398,12 @@ Arch Linux is the first provider.
 | 0 | Toolchain, repository, empty build | Done |
 | 1 | Read-only preflight checks | Done |
 | 1.5 | Wizard, introduction, three languages | Done |
-| 2 | Provider interface, Arch image download and verification | Next |
-| 3 | Unattended install configuration (Arch) | Planned |
-| 4 | Staging partition and one-shot boot entry, dry-run mode | Planned |
-| 5 | Device profiles (ASUS ROG Flow Z13 first) | Planned |
-| 6 | Rollback | Planned |
-| 7 | CI builds and releases | Planned |
-| 8 | Additional providers (Debian first) | Planned |
+| 2 | Provider interface, Arch image download and verification | Done |
+| 3 | Unattended install script (Arch) | Written |
+| 4 | Partitions and one-shot boot entry, dry-run mode | Written; dry run done |
+| 5 | Device profiles (ASUS ROG Flow Z13 first) | Written |
+| 6 | Rollback | Written |
+| 7 | CI builds and releases | Done |
+| 8 | Every write exercised in a virtual machine, then the lock is removed | Next |
+| 9 | PGP verification, root encryption, BitLocker suspend | Planned |
+| 10 | Additional providers (Debian first) | Planned |

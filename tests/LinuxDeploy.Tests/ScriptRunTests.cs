@@ -41,11 +41,12 @@ case ""$name"" in
         fi ;;
     pacstrap)
         t=""$2""
-        mkdir -p ""$t/etc/sudoers.d"" ""$t/etc/default"" ""$t/etc/grub.d"" ""$t/etc/systemd/system"" \
+        mkdir -p ""$t/etc/systemd/system"" ""$t/etc/sudoers.d"" ""$t/etc/default"" ""$t/etc/grub.d"" ""$t/etc/systemd/system"" \
             ""$t/etc/NetworkManager/system-connections"" ""$t/usr/local/lib""
         printf 'GRUB_TIMEOUT=10\nGRUB_CMDLINE_LINUX_DEFAULT=""loglevel=3 quiet""\n' > ""$t/etc/default/grub""
         printf '#en_US.UTF-8 UTF-8\n#ko_KR.UTF-8 UTF-8\n' > ""$t/etc/locale.gen""
         : > ""$t/etc/grub.d/40_custom""
+        printf '#!/bin/sh\n' > ""$t/etc/grub.d/31_efi_bootnext""
         : > ""$t/etc/pacman.conf""
         if [ -e ""$SB/pacstrap-fails"" ]; then exit 1; fi ;;
     arch-chroot)
@@ -66,8 +67,12 @@ sed -e ""s#/run/archiso/bootmnt#$SB/media#g"" \
     -e ""s#/dev/disk/by-partuuid#$SB/dev#g"" \
     -e 's#\[ -b #[ -e #g' \
     -e 's#seq 1 60#seq 1 2#' \
+    -e 's#seq 1 30#seq 1 2#' \
     -e ""s#^\. /etc/linuxdeploy#. $SB/target/etc/linuxdeploy#"" \
     -e ""s#^rm -f /etc/linuxdeploy#rm -f $SB/target/etc/linuxdeploy#"" \
+    -e ""s#^rm -f /etc/systemd#rm -f $SB/target/etc/systemd#"" \
+    -e ""s#^rmdir /etc/linuxdeploy#rmdir $SB/target/etc/linuxdeploy#"" \
+    -e ""s#^rm -rf /usr/local/lib#rm -rf $SB/target/usr/local/lib#"" \
     ""$SB/install.sh"" > ""$SB/install-test.sh""
 bash ""$SB/install-test.sh"" > ""$SB/out.txt"" 2>&1
 echo $? > ""$SB/exit.txt""
@@ -86,7 +91,7 @@ echo $? > ""$SB/exit.txt""
         {
             "mount", "umount", "systemctl", "sleep", "sync", "curl", "timedatectl", "udevadm", "blockdev", "lsblk",
             "findmnt", "mkfs.fat", "mkfs.ext4", "mkfs.btrfs", "pacstrap", "genfstab", "arch-chroot", "blkid",
-            "efibootmgr", "ln", "parted", "growpart", "resize2fs", "btrfs",
+            "efibootmgr", "ln", "chmod", "parted", "growpart", "resize2fs", "btrfs",
         };
 
         private readonly TempFolder _folder = Check.Folder();
@@ -250,6 +255,14 @@ echo $? > ""$SB/exit.txt""
 
                 Check.True(box.Read("media/linuxdeploy/result.txt").StartsWith("status=ok\nstep=finished\n", StringComparison.Ordinal),
                     "result file: " + box.Read("media/linuxdeploy/result.txt"));
+                Check.True(box.Read("target/var/log/linuxdeploy-install.log").Contains("==> Register Linux with the firmware"),
+                    "the log was not kept in the new system");
+                int hide = box.Calls.ToList().FindIndex(call => call.StartsWith("chmod -x ", StringComparison.Ordinal)
+                    && call.EndsWith("/etc/grub.d/31_efi_bootnext", StringComparison.Ordinal));
+                int menu = box.Calls.ToList().FindIndex(call => call.Contains(" grub-mkconfig "));
+                Check.True(hide >= 0 && hide < menu, "firmware entries were not kept out of the menu");
+                Check.Equal("0.0 0 0.0\n0\nLOCAL\n", box.Read("target/etc/adjtime"), "hardware clock setting");
+                Check.True(!box.Calls.Any(call => call.Contains("hwclock")), "the hardware clock was written");
                 Check.Equal("tablet\n", box.Read("target/etc/hostname"), "host name");
                 Check.Equal("LANG=ko_KR.UTF-8\n", box.Read("target/etc/locale.conf"), "locale");
                 Check.Equal("KEYMAP=us\n", box.Read("target/etc/vconsole.conf"), "console keyboard");
@@ -407,6 +420,8 @@ echo $? > ""$SB/exit.txt""
                     + "|systemctl disable linuxdeploy-finish.service",
                     string.Join("|", box.Calls.Where(call => !call.StartsWith("lsblk", StringComparison.Ordinal))), "calls");
                 Check.True(box.Read("target/etc/linuxdeploy/finish.conf") == null, "the settings were left behind");
+                Check.True(box.Read("target/usr/local/lib/linuxdeploy/finish.sh") == null
+                    && box.Read("target/etc/systemd/system/linuxdeploy-finish.service") == null, "the first-start files were left behind");
             }
         }
 

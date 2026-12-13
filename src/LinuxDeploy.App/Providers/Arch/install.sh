@@ -84,15 +84,23 @@ if [ -n "${LD_WIFI_SSID:-}" ]; then
     systemctl restart iwd.service
 fi
 
-online() { curl -fsS --max-time 10 -o /dev/null https://archlinux.org/; }
+online() { curl -fs --max-time 10 -o /dev/null https://archlinux.org/ 2>/dev/null; }
 
+echo "Waiting for an internet connection, for three minutes at most."
 for _ in $(seq 1 60); do
     if online; then break; fi
     sleep 3
 done
 online || fail "There is no internet connection."
 
+# Windows keeps the hardware clock in local time and the live system reads
+# it as UTC, so its clock is off by the time zone until the network time
+# arrives. Package signatures are checked against that clock.
 timedatectl set-ntp true
+for _ in $(seq 1 30); do
+    if [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ]; then break; fi
+    sleep 2
+done
 
 # The live image prepares the package keyring in the background.
 for _ in $(seq 1 180); do
@@ -165,9 +173,11 @@ genfstab -U "$TARGET" >> "$TARGET/etc/fstab" || fail "Could not write the file s
 step "Configure the system"
 
 run ln -sf "/usr/share/zoneinfo/$LD_TIMEZONE" "$TARGET/etc/localtime"
-# Windows keeps the hardware clock in local time. Linux does the same here,
-# so the clock is right in both without changing Windows.
-in_target hwclock --systohc --localtime
+# Windows keeps the hardware clock in local time. Linux is told to read it
+# the same way, so the clock is right in both. The clock itself is not
+# written: it already holds what Windows put there.
+printf '0.0 0 0.0\n0\nLOCAL\n' > "$TARGET/etc/adjtime"
+in_target systemctl enable systemd-timesyncd.service
 
 run sed -i "s/^#\(en_US\.UTF-8 UTF-8\)/\1/; s/^#\(${LD_LOCALE}\.UTF-8 UTF-8\)/\1/" "$TARGET/etc/locale.gen"
 in_target locale-gen
@@ -235,6 +245,12 @@ menuentry "Windows" {
 EOF
 else
     echo "Warning: the Windows boot partition was not found; no Windows menu entry was added."
+fi
+
+# GRUB would otherwise add a menu line for every entry the firmware knows,
+# among them the one that started this installer and, once more, Windows.
+if [ -e "$TARGET/etc/grub.d/31_efi_bootnext" ]; then
+    run chmod -x "$TARGET/etc/grub.d/31_efi_bootnext"
 fi
 
 # The files are installed now; the firmware learns about them in the last step.
@@ -309,8 +325,12 @@ if [ -b "$staging" ] && [ -b "$root" ]; then
     fi
 fi
 
+# Nothing of this is needed a second time.
 rm -f /etc/linuxdeploy/finish.conf
 systemctl disable linuxdeploy-finish.service
+rm -f /etc/systemd/system/linuxdeploy-finish.service
+rmdir /etc/linuxdeploy 2>/dev/null
+rm -rf /usr/local/lib/linuxdeploy
 EOF
 run chmod 755 "$TARGET/usr/local/lib/linuxdeploy/finish.sh"
 
@@ -344,6 +364,11 @@ done
 
 STEP=finished
 save_result ok
+
+# The partition the result was just written to is removed on the first
+# start, so the log also stays with the system it describes.
+mkdir -p "$TARGET/var/log"
+cp "$LOG" "$TARGET/var/log/linuxdeploy-install.log" 2>/dev/null && chmod 600 "$TARGET/var/log/linuxdeploy-install.log"
 sync
 umount -R "$TARGET" 2>/dev/null
 

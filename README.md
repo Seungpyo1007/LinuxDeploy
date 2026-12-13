@@ -35,6 +35,114 @@ so Debian and others can follow without touching the disk and boot logic.
 Solid boxes exist today. Dashed boxes are planned.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
+flowchart TB
+    classDef done fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
+    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
+    classDef safety fill:#FFE9CC,stroke:#C9801F,stroke-width:2px,color:#1B1B1B
+
+    f1("`**1. Check this PC**
+firmware, disk, free space`")
+    f2("`**2. Answer a few questions**
+account and space for Linux`")
+    f3("`**3. Review**
+every change, before anything happens`")
+    f4("`**4. Prepare**
+download, shrink Windows, one-time boot entry`")
+    f5("`**5. Restart**
+the installer runs by itself`")
+    f6(["`**6. Choose at startup**
+Linux or Windows`"])
+    fail("`**If anything fails**
+Windows starts as before and gets its space back`")
+
+    f1 ==> f2 ==> f3 ==> f4 ==> f5 ==> f6
+    f4 -. "cancel or failure" .-> fail
+    f5 -.-> fail
+
+    class f1,f2,f3 done
+    class f4,f5,f6 planned
+    class fail safety
+```
+
+## Status
+
+| Area | State |
+| --- | --- |
+| System check: firmware, disk layout, Secure Boot, BitLocker, Fast Startup, free space, power | Done |
+| Introduction with simple and advanced modes | Done |
+| Interface in English, Korean and Japanese | Done |
+| Wizard: distribution, account, space, review | Done (collects answers only) |
+| Image download with SHA-256 and PGP verification | Planned |
+| Unattended installer configuration (`archinstall`) | Planned |
+| Volume shrink, partitions, one-time boot entry | Planned |
+| Journal and rollback | Planned |
+| Device profiles (ASUS ROG Flow Z13 first) | Planned |
+| More distributions (Debian first) | Planned |
+
+## Architecture
+
+The program is two binaries. The window, the wizard and all text live in a
+.NET Framework application. Everything that needs raw Win32 access lives in
+a native library behind a small C interface.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
+flowchart TB
+    classDef person fill:#1B1B1B,stroke:#1B1B1B,color:#FFFFFF
+    classDef app fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
+    classDef core fill:#5B4BC4,stroke:#3E3199,stroke-width:2px,color:#FFFFFF
+    classDef os fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
+    classDef hw fill:#3A4350,stroke:#232A33,stroke-width:2px,color:#FFFFFF
+    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
+
+    user(["`**You**`"])
+
+    subgraph APP["LinuxDeploy.exe - WPF, .NET Framework 4.8"]
+        ui("`**Wizard and Views**
+introduction and the setup steps`")
+        pre("`**Preflight**
+judges each check: pass, warning, blocked`")
+        l10n("`**Localization**
+English, Korean, Japanese`")
+        next("`**Planned**
+download, unattended setup, disk changes, rollback`")
+        interop("`**Interop**
+NativeCore, the only way into native code`")
+    end
+
+    core("`**LinuxDeploy.Core.dll**
+C++20. Reads facts, never decides`")
+    win("`**Windows**
+firmware, registry, BitLocker, disk, power`")
+    pc[("`**This PC**
+UEFI firmware and the disk`")]
+
+    user ==> ui
+    ui ==> pre
+    ui --> l10n
+    ui -.-> next
+    pre ==> interop
+    next -.-> interop
+    interop == "P/Invoke" ==> core
+    core ==> win
+    win ==> pc
+
+    class user person
+    class ui,pre,l10n,interop app
+    class next planned
+    class core core
+    class win os
+    class pc hw
+    style APP fill:#EAF2FB,stroke:#0B5CAD,stroke-width:2px
+```
+
+<details>
+<summary>Detailed graphs</summary>
+
+Every step, with the safety net:
+
+```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
 flowchart TD
     classDef done fill:#D6E9FB,stroke:#0B5CAD,stroke-width:1.5px,color:#1B1B1B
@@ -91,27 +199,6 @@ flowchart TD
     style BOOT fill:#F3F0FF,stroke:#CFC8FF
     style SAFE fill:#FFF8EE,stroke:#F0C993
 ```
-
-## Status
-
-| Area | State |
-| --- | --- |
-| System check: firmware, disk layout, Secure Boot, BitLocker, Fast Startup, free space, power | Done |
-| Introduction with simple and advanced modes | Done |
-| Interface in English, Korean and Japanese | Done |
-| Wizard: distribution, account, space, review | Done (collects answers only) |
-| Image download with SHA-256 and PGP verification | Planned |
-| Unattended installer configuration (`archinstall`) | Planned |
-| Volume shrink, partitions, one-time boot entry | Planned |
-| Journal and rollback | Planned |
-| Device profiles (ASUS ROG Flow Z13 first) | Planned |
-| More distributions (Debian first) | Planned |
-
-## Architecture
-
-The program is two binaries. The window, the wizard and all text live in a
-.NET Framework application. Everything that needs raw Win32 access lives in
-a native library behind a small C interface.
 
 Inside the application:
 
@@ -250,6 +337,8 @@ flowchart LR
     style HW fill:#FFF8EE,stroke:#F0C993
 ```
 
+</details>
+
 | Part | Owns |
 | --- | --- |
 | `Views` | One screen each. A step implements `IWizardStep`: `Enter` shows it, `Leave` validates and stores its answers |
@@ -305,34 +394,29 @@ sequenceDiagram
 ## Disk layout
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
-flowchart LR
-    classDef small fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
-    classDef win fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
-    classDef linux fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
-    classDef temp fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
+flowchart TB
+    classDef small fill:#3A4350,stroke:#232A33,color:#FFFFFF
+    classDef win fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
+    classDef linux fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
 
     subgraph BEFORE["Before"]
         direction LR
-        b1("Startup partition") --- b2("Windows") --- b3("Other small partitions")
+        b1("Startup partition") --- b2("`**Windows**`") --- b3("Other")
     end
 
     subgraph AFTER["After"]
         direction LR
-        a1("Startup partition") --- a2("Windows, smaller") --- a3("Linux startup, 1 GiB") --- a4("Linux") --- a5("Other small partitions")
+        a1("Startup partition") --- a2("`**Windows, smaller**`") --- a4("`**Linux**`") --- a5("Other")
     end
 
-    staging("Installer staging: removed after installing")
-
     BEFORE ==> AFTER
-    staging -.-> AFTER
 
     class b1,b3,a1,a5 small
     class b2,a2 win
-    class a3,a4 linux
-    class staging temp
-    style BEFORE fill:#F4F7FB,stroke:#C9D6E6
-    style AFTER fill:#F4F7FB,stroke:#C9D6E6
+    class a4 linux
+    style BEFORE fill:#F4F7FB,stroke:#A9D4FA,stroke-width:2px
+    style AFTER fill:#F4F7FB,stroke:#A9D4FA,stroke-width:2px
 ```
 
 The separate Linux startup partition is only created when the existing

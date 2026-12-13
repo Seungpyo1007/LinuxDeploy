@@ -35,6 +35,114 @@
 실선 상자는 지금 구현된 것, 점선 상자는 예정된 것이에요.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
+flowchart TB
+    classDef done fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
+    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
+    classDef safety fill:#FFE9CC,stroke:#C9801F,stroke-width:2px,color:#1B1B1B
+
+    f1("`**1. PC 점검**
+펌웨어, 디스크, 남은 공간`")
+    f2("`**2. 몇 가지 질문에 답하기**
+계정과 Linux에 줄 공간`")
+    f3("`**3. 확인**
+바뀌는 내용을 실행 전에 모두 보여 줘요`")
+    f4("`**4. 준비**
+다운로드, Windows 줄이기, 일회성 부팅 항목`")
+    f5("`**5. 다시 시작**
+설치 프로그램이 알아서 진행해요`")
+    f6(["`**6. 켤 때 고르기**
+Linux 또는 Windows`"])
+    fail("`**문제가 생기면**
+Windows가 전처럼 켜지고 공간도 돌려받아요`")
+
+    f1 ==> f2 ==> f3 ==> f4 ==> f5 ==> f6
+    f4 -. "취소 또는 실패" .-> fail
+    f5 -.-> fail
+
+    class f1,f2,f3 done
+    class f4,f5,f6 planned
+    class fail safety
+```
+
+## 진행 상황
+
+| 영역 | 상태 |
+| --- | --- |
+| PC 점검: 펌웨어, 디스크 구성, 보안 부팅, BitLocker, 빠른 시작, 남은 공간, 전원 | 완료 |
+| 소개 화면과 간단/자세히 모드 | 완료 |
+| 영어·한국어·일본어 화면 | 완료 |
+| 마법사: 배포판, 계정, 공간, 확인 | 완료(답만 모아요) |
+| 이미지 다운로드와 SHA-256·PGP 검증 | 예정 |
+| 무인 설치 설정(`archinstall`) | 예정 |
+| 볼륨 축소, 파티션, 일회성 부팅 항목 | 예정 |
+| 작업 기록과 되돌리기 | 예정 |
+| 기기 프로파일(ASUS ROG Flow Z13부터) | 예정 |
+| 다른 배포판(Debian부터) | 예정 |
+
+## 아키텍처
+
+프로그램은 바이너리 두 개로 이루어져요. 창, 마법사, 모든 문구는 .NET
+Framework 애플리케이션에 있고, Win32를 직접 다뤄야 하는 부분은 작은 C
+인터페이스 뒤의 네이티브 라이브러리에 있어요.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
+flowchart TB
+    classDef person fill:#1B1B1B,stroke:#1B1B1B,color:#FFFFFF
+    classDef app fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
+    classDef core fill:#5B4BC4,stroke:#3E3199,stroke-width:2px,color:#FFFFFF
+    classDef os fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
+    classDef hw fill:#3A4350,stroke:#232A33,stroke-width:2px,color:#FFFFFF
+    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
+
+    user(["`**사용자**`"])
+
+    subgraph APP["LinuxDeploy.exe - WPF, .NET Framework 4.8"]
+        ui("`**Wizard와 Views**
+소개 화면과 설정 단계`")
+        pre("`**Preflight**
+점검 항목 판정: 통과, 주의, 막힘`")
+        l10n("`**Localization**
+영어, 한국어, 일본어`")
+        next("`**예정**
+다운로드, 무인 설치, 디스크 변경, 되돌리기`")
+        interop("`**Interop**
+NativeCore, 네이티브 코드로 가는 유일한 길`")
+    end
+
+    core("`**LinuxDeploy.Core.dll**
+C++20. 사실만 읽고 판단은 안 해요`")
+    win("`**Windows**
+펌웨어, 레지스트리, BitLocker, 디스크, 전원`")
+    pc[("`**이 PC**
+UEFI 펌웨어와 디스크`")]
+
+    user ==> ui
+    ui ==> pre
+    ui --> l10n
+    ui -.-> next
+    pre ==> interop
+    next -.-> interop
+    interop == "P/Invoke" ==> core
+    core ==> win
+    win ==> pc
+
+    class user person
+    class ui,pre,l10n,interop app
+    class next planned
+    class core core
+    class win os
+    class pc hw
+    style APP fill:#EAF2FB,stroke:#0B5CAD,stroke-width:2px
+```
+
+<details>
+<summary>자세한 그래프</summary>
+
+안전장치까지 포함한 전체 단계:
+
+```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
 flowchart TD
     classDef done fill:#D6E9FB,stroke:#0B5CAD,stroke-width:1.5px,color:#1B1B1B
@@ -91,27 +199,6 @@ flowchart TD
     style BOOT fill:#F3F0FF,stroke:#CFC8FF
     style SAFE fill:#FFF8EE,stroke:#F0C993
 ```
-
-## 진행 상황
-
-| 영역 | 상태 |
-| --- | --- |
-| PC 점검: 펌웨어, 디스크 구성, 보안 부팅, BitLocker, 빠른 시작, 남은 공간, 전원 | 완료 |
-| 소개 화면과 간단/자세히 모드 | 완료 |
-| 영어·한국어·일본어 화면 | 완료 |
-| 마법사: 배포판, 계정, 공간, 확인 | 완료(답만 모아요) |
-| 이미지 다운로드와 SHA-256·PGP 검증 | 예정 |
-| 무인 설치 설정(`archinstall`) | 예정 |
-| 볼륨 축소, 파티션, 일회성 부팅 항목 | 예정 |
-| 작업 기록과 되돌리기 | 예정 |
-| 기기 프로파일(ASUS ROG Flow Z13부터) | 예정 |
-| 다른 배포판(Debian부터) | 예정 |
-
-## 아키텍처
-
-프로그램은 바이너리 두 개로 이루어져요. 창, 마법사, 모든 문구는 .NET
-Framework 애플리케이션에 있고, Win32를 직접 다뤄야 하는 부분은 작은 C
-인터페이스 뒤의 네이티브 라이브러리에 있어요.
 
 애플리케이션 내부:
 
@@ -250,6 +337,8 @@ flowchart LR
     style HW fill:#FFF8EE,stroke:#F0C993
 ```
 
+</details>
+
 | 부분 | 맡은 일 |
 | --- | --- |
 | `Views` | 화면 하나씩. 각 단계는 `IWizardStep`을 구현해요. `Enter`에서 보여 주고, `Leave`에서 검증하고 답을 저장해요 |
@@ -305,34 +394,29 @@ sequenceDiagram
 ## 디스크 구성
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
-flowchart LR
-    classDef small fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
-    classDef win fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
-    classDef linux fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
-    classDef temp fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
+flowchart TB
+    classDef small fill:#3A4350,stroke:#232A33,color:#FFFFFF
+    classDef win fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
+    classDef linux fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
 
     subgraph BEFORE["설치 전"]
         direction LR
-        b1("시작용 파티션") --- b2("Windows") --- b3("다른 작은 파티션")
+        b1("시작용 파티션") --- b2("`**Windows**`") --- b3("기타")
     end
 
     subgraph AFTER["설치 후"]
         direction LR
-        a1("시작용 파티션") --- a2("Windows, 줄어듦") --- a3("Linux 시작용, 1 GiB") --- a4("Linux") --- a5("다른 작은 파티션")
+        a1("시작용 파티션") --- a2("`**Windows, 줄어듦**`") --- a4("`**Linux**`") --- a5("기타")
     end
 
-    staging("임시 설치용 공간: 설치가 끝나면 삭제")
-
     BEFORE ==> AFTER
-    staging -.-> AFTER
 
     class b1,b3,a1,a5 small
     class b2,a2 win
-    class a3,a4 linux
-    class staging temp
-    style BEFORE fill:#F4F7FB,stroke:#C9D6E6
-    style AFTER fill:#F4F7FB,stroke:#C9D6E6
+    class a4 linux
+    style BEFORE fill:#F4F7FB,stroke:#A9D4FA,stroke-width:2px
+    style AFTER fill:#F4F7FB,stroke:#A9D4FA,stroke-width:2px
 ```
 
 Linux 시작용 파티션은 기존 시작용 파티션(EFI 시스템 파티션)이 300 MiB보다

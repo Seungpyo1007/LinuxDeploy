@@ -36,6 +36,114 @@ Debian などを追加できます。
 実線の箱は実装済み、破線の箱は予定です。
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
+flowchart TB
+    classDef done fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
+    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
+    classDef safety fill:#FFE9CC,stroke:#C9801F,stroke-width:2px,color:#1B1B1B
+
+    f1("`**1. PC のチェック**
+ファームウェア、ディスク、空き容量`")
+    f2("`**2. いくつかの質問に答える**
+アカウントと Linux に使う容量`")
+    f3("`**3. 確認**
+変更内容を実行前にすべて表示`")
+    f4("`**4. 準備**
+ダウンロード、Windows の縮小、一度だけの起動項目`")
+    f5("`**5. 再起動**
+インストーラーが自動で進みます`")
+    f6(["`**6. 起動時に選ぶ**
+Linux または Windows`"])
+    fail("`**問題が起きたら**
+Windows は元どおり起動し、領域も戻ります`")
+
+    f1 ==> f2 ==> f3 ==> f4 ==> f5 ==> f6
+    f4 -. "中止または失敗" .-> fail
+    f5 -.-> fail
+
+    class f1,f2,f3 done
+    class f4,f5,f6 planned
+    class fail safety
+```
+
+## 進み具合
+
+| 項目 | 状態 |
+| --- | --- |
+| PC のチェック: ファームウェア、ディスク構成、セキュアブート、BitLocker、高速スタートアップ、空き容量、電源 | 完了 |
+| 紹介画面と、かんたん/くわしいモード | 完了 |
+| 英語・韓国語・日本語の画面 | 完了 |
+| ウィザード: ディストリビューション、アカウント、容量、確認 | 完了(回答を集めるだけ) |
+| イメージのダウンロードと SHA-256・PGP 検証 | 予定 |
+| 無人インストール設定(`archinstall`) | 予定 |
+| ボリューム縮小、パーティション、一度だけの起動項目 | 予定 |
+| 変更の記録とロールバック | 予定 |
+| デバイスプロファイル(まず ASUS ROG Flow Z13) | 予定 |
+| ほかのディストリビューション(まず Debian) | 予定 |
+
+## アーキテクチャ
+
+プログラムは 2 つのバイナリでできています。ウィンドウ、ウィザード、
+すべての文言は .NET Framework アプリケーションにあり、Win32 を直接扱う
+部分は小さな C インターフェイスの裏にあるネイティブライブラリにあります。
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
+flowchart TB
+    classDef person fill:#1B1B1B,stroke:#1B1B1B,color:#FFFFFF
+    classDef app fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
+    classDef core fill:#5B4BC4,stroke:#3E3199,stroke-width:2px,color:#FFFFFF
+    classDef os fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
+    classDef hw fill:#3A4350,stroke:#232A33,stroke-width:2px,color:#FFFFFF
+    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
+
+    user(["`**ユーザー**`"])
+
+    subgraph APP["LinuxDeploy.exe - WPF, .NET Framework 4.8"]
+        ui("`**Wizard と Views**
+紹介画面と設定のステップ`")
+        pre("`**Preflight**
+各チェックを判定: 合格、注意、ブロック`")
+        l10n("`**Localization**
+英語、韓国語、日本語`")
+        next("`**予定**
+ダウンロード、無人設定、ディスク変更、ロールバック`")
+        interop("`**Interop**
+NativeCore、ネイティブコードへの唯一の入口`")
+    end
+
+    core("`**LinuxDeploy.Core.dll**
+C++20。情報を読むだけで判断しません`")
+    win("`**Windows**
+ファームウェア、レジストリ、BitLocker、ディスク、電源`")
+    pc[("`**この PC**
+UEFI ファームウェアとディスク`")]
+
+    user ==> ui
+    ui ==> pre
+    ui --> l10n
+    ui -.-> next
+    pre ==> interop
+    next -.-> interop
+    interop == "P/Invoke" ==> core
+    core ==> win
+    win ==> pc
+
+    class user person
+    class ui,pre,l10n,interop app
+    class next planned
+    class core core
+    class win os
+    class pc hw
+    style APP fill:#EAF2FB,stroke:#0B5CAD,stroke-width:2px
+```
+
+<details>
+<summary>詳しいグラフ</summary>
+
+安全のしくみを含むすべてのステップ:
+
+```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
 flowchart TD
     classDef done fill:#D6E9FB,stroke:#0B5CAD,stroke-width:1.5px,color:#1B1B1B
@@ -92,27 +200,6 @@ flowchart TD
     style BOOT fill:#F3F0FF,stroke:#CFC8FF
     style SAFE fill:#FFF8EE,stroke:#F0C993
 ```
-
-## 進み具合
-
-| 項目 | 状態 |
-| --- | --- |
-| PC のチェック: ファームウェア、ディスク構成、セキュアブート、BitLocker、高速スタートアップ、空き容量、電源 | 完了 |
-| 紹介画面と、かんたん/くわしいモード | 完了 |
-| 英語・韓国語・日本語の画面 | 完了 |
-| ウィザード: ディストリビューション、アカウント、容量、確認 | 完了(回答を集めるだけ) |
-| イメージのダウンロードと SHA-256・PGP 検証 | 予定 |
-| 無人インストール設定(`archinstall`) | 予定 |
-| ボリューム縮小、パーティション、一度だけの起動項目 | 予定 |
-| 変更の記録とロールバック | 予定 |
-| デバイスプロファイル(まず ASUS ROG Flow Z13) | 予定 |
-| ほかのディストリビューション(まず Debian) | 予定 |
-
-## アーキテクチャ
-
-プログラムは 2 つのバイナリでできています。ウィンドウ、ウィザード、
-すべての文言は .NET Framework アプリケーションにあり、Win32 を直接扱う
-部分は小さな C インターフェイスの裏にあるネイティブライブラリにあります。
 
 アプリケーションの内部:
 
@@ -251,6 +338,8 @@ flowchart LR
     style HW fill:#FFF8EE,stroke:#F0C993
 ```
 
+</details>
+
 | 部分 | 役割 |
 | --- | --- |
 | `Views` | 画面を 1 つずつ担当します。各ステップは `IWizardStep` を実装し、`Enter` で表示、`Leave` で検証して回答を保存します |
@@ -306,34 +395,29 @@ sequenceDiagram
 ## ディスク構成
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
-flowchart LR
-    classDef small fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
-    classDef win fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
-    classDef linux fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
-    classDef temp fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
+flowchart TB
+    classDef small fill:#3A4350,stroke:#232A33,color:#FFFFFF
+    classDef win fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
+    classDef linux fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
 
     subgraph BEFORE["インストール前"]
         direction LR
-        b1("起動用パーティション") --- b2("Windows") --- b3("そのほかの小さなパーティション")
+        b1("起動用パーティション") --- b2("`**Windows**`") --- b3("その他")
     end
 
     subgraph AFTER["インストール後"]
         direction LR
-        a1("起動用パーティション") --- a2("Windows、縮小後") --- a3("Linux 起動用、1 GiB") --- a4("Linux") --- a5("そのほかの小さなパーティション")
+        a1("起動用パーティション") --- a2("`**Windows、縮小後**`") --- a4("`**Linux**`") --- a5("その他")
     end
 
-    staging("インストーラー用の一時領域: インストール後に削除")
-
     BEFORE ==> AFTER
-    staging -.-> AFTER
 
     class b1,b3,a1,a5 small
     class b2,a2 win
-    class a3,a4 linux
-    class staging temp
-    style BEFORE fill:#F4F7FB,stroke:#C9D6E6
-    style AFTER fill:#F4F7FB,stroke:#C9D6E6
+    class a4 linux
+    style BEFORE fill:#F4F7FB,stroke:#A9D4FA,stroke-width:2px
+    style AFTER fill:#F4F7FB,stroke:#A9D4FA,stroke-width:2px
 ```
 
 Linux 起動用パーティションは、既存の起動用パーティション(EFI システム

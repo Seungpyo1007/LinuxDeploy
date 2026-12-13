@@ -16,6 +16,57 @@ The program is two binaries:
 .NET Framework 4.8 ships with Windows 10 (1903 and later) and Windows 11,
 so the application runs without installing a runtime.
 
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
+flowchart TB
+    classDef person fill:#1B1B1B,stroke:#1B1B1B,color:#FFFFFF
+    classDef app fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
+    classDef core fill:#5B4BC4,stroke:#3E3199,stroke-width:2px,color:#FFFFFF
+    classDef os fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
+    classDef hw fill:#3A4350,stroke:#232A33,stroke-width:2px,color:#FFFFFF
+    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
+
+    user(["`**You**`"])
+
+    subgraph APP["LinuxDeploy.exe - WPF, .NET Framework 4.8"]
+        ui("`**Wizard and Views**
+introduction and the setup steps`")
+        pre("`**Preflight**
+judges each check: pass, warning, blocked`")
+        l10n("`**Localization**
+English, Korean, Japanese`")
+        next("`**Planned**
+download, unattended setup, disk changes, rollback`")
+        interop("`**Interop**
+NativeCore, the only way into native code`")
+    end
+
+    core("`**LinuxDeploy.Core.dll**
+C++20. Reads facts, never decides`")
+    win("`**Windows**
+firmware, registry, BitLocker, disk, power`")
+    pc[("`**This PC**
+UEFI firmware and the disk`")]
+
+    user ==> ui
+    ui ==> pre
+    ui --> l10n
+    ui -.-> next
+    pre ==> interop
+    next -.-> interop
+    interop == "P/Invoke" ==> core
+    core ==> win
+    win ==> pc
+
+    class user person
+    class ui,pre,l10n,interop app
+    class next planned
+    class core core
+    class win os
+    class pc hw
+    style APP fill:#EAF2FB,stroke:#0B5CAD,stroke-width:2px
+```
+
 ### Inside the application
 
 ```mermaid

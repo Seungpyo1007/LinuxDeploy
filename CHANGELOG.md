@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `%ProgramData%\LinuxDeploy`.
 - Tests, run by the build check. They include running the install script
   and its first-start script in a sandbox with stand-in programs.
+- `tools/vm-test`: runs the installer, the installed system's boot menu
+  and its first start in a QEMU virtual machine.
 - Issue forms, a pull request template, a security policy and a code of
   conduct.
 - Build check for every pull request and a workflow that builds a release
@@ -42,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The installer's boot entry never takes a number the boot order still
   names, and is removed once Linux is installed.
 - The installer is told to keep its partition mounted.
+- Found by running the installer in a virtual machine: the boot menu no
+  longer lists every firmware entry, the install log is kept in the new
+  system, waiting for a network no longer fills the screen with errors,
+  the hardware clock is read as local time but never written, the clock
+  is synchronised before packages are checked, and the first-start files
+  remove themselves.
 
 ### Changed
 

@@ -13,7 +13,16 @@ namespace LinuxDeploy.App.Platform
     {
         public int CreateBootEntry(string description, DiskLayout disk, PartitionInfo partition, string loaderPath)
         {
-            return NativeCore.CreateBootEntry(description, Target(disk, partition), loaderPath);
+            // The firmware counts places in the partition table on the disk;
+            // the number Windows reports for a new partition is not that.
+            var onDisk = new PartitionInfo
+            {
+                Number = GptTable.FindNumber(disk.DiskNumber, disk.SectorSize, partition.Id),
+                Offset = partition.Offset,
+                Size = partition.Size,
+                Id = partition.Id,
+            };
+            return NativeCore.CreateBootEntry(description, Target(disk, onDisk), loaderPath);
         }
 
         public void DeleteBootEntry(int number) => NativeCore.DeleteBootEntry(number);

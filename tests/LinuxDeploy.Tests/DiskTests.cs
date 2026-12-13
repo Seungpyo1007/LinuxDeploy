@@ -266,6 +266,34 @@ namespace LinuxDeploy.Tests
             Check.Throws<InvalidOperationException>(() => NativeCore.BuildBootOption("LD", empty, @"\A.EFI"), "empty partition");
         }
 
+        public static void ThePartitionNumberIsItsPlaceInTheTableOnTheDisk()
+        {
+            foreach (int sectorSize in new[] { 512, 4096 })
+            {
+                var wanted = new Guid("48696676-ae0a-4bd9-aaba-79af48396344");
+                var disk = new byte[sectorSize * 40];
+                Encoding.ASCII.GetBytes("EFI PART").CopyTo(disk, sectorSize);
+                BitConverter.GetBytes(2UL).CopyTo(disk, sectorSize + 72);
+                BitConverter.GetBytes(128U).CopyTo(disk, sectorSize + 80);
+                BitConverter.GetBytes(128U).CopyTo(disk, sectorSize + 84);
+
+                // Places 1 to 3 and 5 are used, 4 is empty, the wanted one is 6.
+                foreach (int place in new[] { 1, 2, 3, 5 })
+                {
+                    Guid.NewGuid().ToByteArray().CopyTo(disk, sectorSize * 2 + (place - 1) * 128 + 16);
+                }
+
+                wanted.ToByteArray().CopyTo(disk, sectorSize * 2 + 5 * 128 + 16);
+
+                Check.Equal(6, GptTable.FindNumber(new MemoryStream(disk), sectorSize, wanted), "place, sector size " + sectorSize);
+                Check.Throws<InvalidDataException>(
+                    () => GptTable.FindNumber(new MemoryStream(disk), sectorSize, Guid.NewGuid()), "a partition that is not there");
+            }
+
+            Check.Throws<InvalidDataException>(
+                () => GptTable.FindNumber(new MemoryStream(new byte[512 * 40]), 512, Guid.NewGuid()), "a disk without the table");
+        }
+
         public static void TargetUsesSectorsNotBytes()
         {
             var disk = new DiskLayout { SectorSize = 4096 };

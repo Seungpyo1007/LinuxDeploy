@@ -2,7 +2,9 @@
 # a real installation with LinuxDeploy's own stages (the lock is opened, which
 # is what this throwaway VM is for) and restarts into the installer. The next
 # time Windows starts, after Linux was installed, it removes Linux again. The
-# step is the word in C:\ld\phase.txt. Everything is written to the
+# step is the word in C:\ld\phase.txt. With the word "window" it changes
+# nothing itself: the test drives LinuxDeploy's own window from the host, and
+# this script reports what happens to the disk. Everything is written to the
 # VM's serial port, which the host keeps as a log file, and to C:\ld\log.txt.
 $ErrorActionPreference = 'Stop'
 $phaseFile = 'C:\ld\phase.txt'
@@ -76,6 +78,38 @@ try {
 
     Say "phase $phase"
     if ($phase -eq 'done') { return }
+
+    if ($phase -eq 'window') {
+        # The window starts an elevated copy of itself, and Windows asks
+        # first on a screen the test cannot reach. In this VM administrators
+        # are elevated without being asked.
+        Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' ConsentPromptBehaviorAdmin 0
+        Show-State 'READY FOR THE WINDOW'
+        Say 'GUEST-READY'
+
+        $logs = Join-Path $env:ProgramData 'LinuxDeploy\logs'
+        $journal = Join-Path $env:ProgramData 'LinuxDeploy\journal.json'
+        $told = @{}
+        $seen = $null
+        while ($true) {
+            Start-Sleep 5
+            if (Test-Path $logs) {
+                foreach ($file in Get-ChildItem $logs -File | Sort-Object LastWriteTime) {
+                    $lines = @(Get-Content $file.FullName)
+                    $from = [int]$told[$file.Name]
+                    if ($lines.Count -gt $from) {
+                        $lines | Select-Object -Skip $from | ForEach-Object { Say "app $_" }
+                        $told[$file.Name] = $lines.Count
+                    }
+                }
+            }
+
+            $now = ((Get-Partition -DiskNumber 0 | Sort-Object Offset | ForEach-Object { "$($_.Offset):$($_.Size)" }) -join ' ') +
+                " journal $(if (Test-Path $journal) { (Get-Item $journal).Length } else { 'none' })"
+            if ($null -ne $seen -and $now -ne $seen) { Show-State 'CHANGED' }
+            $seen = $now
+        }
+    }
 
     $install = 'LinuxDeploy.App.Install'
     $options = [System.Collections.Generic.List[string]]::new()

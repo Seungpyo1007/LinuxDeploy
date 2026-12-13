@@ -34,36 +34,10 @@
 
 실선 상자는 지금 구현된 것, 점선 상자는 예정된 것이에요.
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
-flowchart TB
-    classDef done fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
-    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
-    classDef safety fill:#FFE9CC,stroke:#C9801F,stroke-width:2px,color:#1B1B1B
-
-    f1("`**1. PC 점검**
-펌웨어, 디스크, 남은 공간`")
-    f2("`**2. 몇 가지 질문에 답하기**
-계정과 Linux에 줄 공간`")
-    f3("`**3. 확인**
-바뀌는 내용을 실행 전에 모두 보여 줘요`")
-    f4("`**4. 준비**
-다운로드, Windows 줄이기, 일회성 부팅 항목`")
-    f5("`**5. 다시 시작**
-설치 프로그램이 알아서 진행해요`")
-    f6(["`**6. 켤 때 고르기**
-Linux 또는 Windows`"])
-    fail("`**문제가 생기면**
-Windows가 전처럼 켜지고 공간도 돌려받아요`")
-
-    f1 ==> f2 ==> f3 ==> f4 ==> f5 ==> f6
-    f4 -. "취소 또는 실패" .-> fail
-    f5 -.-> fail
-
-    class f1,f2,f3 done
-    class f4,f5,f6 planned
-    class fail safety
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/flow.ko.dark.svg">
+  <img src="docs/assets/flow.ko.light.svg" alt="PC 점검부터 켤 때 Linux 또는 Windows를 고르기까지 여섯 단계" width="100%">
+</picture>
 
 ## 진행 상황
 
@@ -86,56 +60,10 @@ Windows가 전처럼 켜지고 공간도 돌려받아요`")
 Framework 애플리케이션에 있고, Win32를 직접 다뤄야 하는 부분은 작은 C
 인터페이스 뒤의 네이티브 라이브러리에 있어요.
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
-flowchart TB
-    classDef person fill:#1B1B1B,stroke:#1B1B1B,color:#FFFFFF
-    classDef app fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
-    classDef core fill:#5B4BC4,stroke:#3E3199,stroke-width:2px,color:#FFFFFF
-    classDef os fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
-    classDef hw fill:#3A4350,stroke:#232A33,stroke-width:2px,color:#FFFFFF
-    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
-
-    user(["`**사용자**`"])
-
-    subgraph APP["LinuxDeploy.exe - WPF, .NET Framework 4.8"]
-        ui("`**Wizard와 Views**
-소개 화면과 설정 단계`")
-        pre("`**Preflight**
-점검 항목 판정: 통과, 주의, 막힘`")
-        l10n("`**Localization**
-영어, 한국어, 일본어`")
-        next("`**예정**
-다운로드, 무인 설치, 디스크 변경, 되돌리기`")
-        interop("`**Interop**
-NativeCore, 네이티브 코드로 가는 유일한 길`")
-    end
-
-    core("`**LinuxDeploy.Core.dll**
-C++20. 사실만 읽고 판단은 안 해요`")
-    win("`**Windows**
-펌웨어, 레지스트리, BitLocker, 디스크, 전원`")
-    pc[("`**이 PC**
-UEFI 펌웨어와 디스크`")]
-
-    user ==> ui
-    ui ==> pre
-    ui --> l10n
-    ui -.-> next
-    pre ==> interop
-    next -.-> interop
-    interop == "P/Invoke" ==> core
-    core ==> win
-    win ==> pc
-
-    class user person
-    class ui,pre,l10n,interop app
-    class next planned
-    class core core
-    class win os
-    class pc hw
-    style APP fill:#EAF2FB,stroke:#0B5CAD,stroke-width:2px
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture.ko.dark.svg">
+  <img src="docs/assets/architecture.ko.light.svg" alt="" width="100%">
+</picture>
 
 <details>
 <summary>자세한 그래프</summary>
@@ -393,31 +321,10 @@ sequenceDiagram
 
 ## 디스크 구성
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
-flowchart TB
-    classDef small fill:#3A4350,stroke:#232A33,color:#FFFFFF
-    classDef win fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
-    classDef linux fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
-
-    subgraph BEFORE["설치 전"]
-        direction LR
-        b1("시작용 파티션") --- b2("`**Windows**`") --- b3("기타")
-    end
-
-    subgraph AFTER["설치 후"]
-        direction LR
-        a1("시작용 파티션") --- a2("`**Windows, 줄어듦**`") --- a4("`**Linux**`") --- a5("기타")
-    end
-
-    BEFORE ==> AFTER
-
-    class b1,b3,a1,a5 small
-    class b2,a2 win
-    class a4 linux
-    style BEFORE fill:#F4F7FB,stroke:#A9D4FA,stroke-width:2px
-    style AFTER fill:#F4F7FB,stroke:#A9D4FA,stroke-width:2px
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/disk.ko.dark.svg">
+  <img src="docs/assets/disk.ko.light.svg" alt="설치 전후의 디스크: Windows가 줄어들고 Linux가 추가돼요" width="100%">
+</picture>
 
 Linux 시작용 파티션은 기존 시작용 파티션(EFI 시스템 파티션)이 300 MiB보다
 작을 때만 따로 만들어요. Windows가 설치된 채로 나온 PC는 대부분 여기에
@@ -470,7 +377,7 @@ bin\Release\LinuxDeploy.exe
 | `src/LinuxDeploy.App/Localization` | 언어 파일과 로더 |
 | `src/LinuxDeploy.App/Preflight` | PC 점검을 판정하는 규칙 |
 | `src/LinuxDeploy.App/Interop` | P/Invoke 선언 |
-| `tools` | `make-icon.ps1`이 앱 아이콘을 그려요 |
+| `tools` | `make-icon.ps1`이 앱 아이콘을, `make-diagrams.ps1`이 이 페이지의 그림을 그려요 |
 | `docs` | [명세서](docs/SPEC.md)와 [아키텍처 노트](docs/ARCHITECTURE.md)(영어) |
 
 ## 로드맵

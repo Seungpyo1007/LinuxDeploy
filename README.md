@@ -34,36 +34,10 @@ so Debian and others can follow without touching the disk and boot logic.
 
 Solid boxes exist today. Dashed boxes are planned.
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
-flowchart TB
-    classDef done fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
-    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
-    classDef safety fill:#FFE9CC,stroke:#C9801F,stroke-width:2px,color:#1B1B1B
-
-    f1("`**1. Check this PC**
-firmware, disk, free space`")
-    f2("`**2. Answer a few questions**
-account and space for Linux`")
-    f3("`**3. Review**
-every change, before anything happens`")
-    f4("`**4. Prepare**
-download, shrink Windows, one-time boot entry`")
-    f5("`**5. Restart**
-the installer runs by itself`")
-    f6(["`**6. Choose at startup**
-Linux or Windows`"])
-    fail("`**If anything fails**
-Windows starts as before and gets its space back`")
-
-    f1 ==> f2 ==> f3 ==> f4 ==> f5 ==> f6
-    f4 -. "cancel or failure" .-> fail
-    f5 -.-> fail
-
-    class f1,f2,f3 done
-    class f4,f5,f6 planned
-    class fail safety
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/flow.en.dark.svg">
+  <img src="docs/assets/flow.en.light.svg" alt="Six steps from the system check to choosing Linux or Windows at startup" width="100%">
+</picture>
 
 ## Status
 
@@ -86,56 +60,10 @@ The program is two binaries. The window, the wizard and all text live in a
 .NET Framework application. Everything that needs raw Win32 access lives in
 a native library behind a small C interface.
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
-flowchart TB
-    classDef person fill:#1B1B1B,stroke:#1B1B1B,color:#FFFFFF
-    classDef app fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
-    classDef core fill:#5B4BC4,stroke:#3E3199,stroke-width:2px,color:#FFFFFF
-    classDef os fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
-    classDef hw fill:#3A4350,stroke:#232A33,stroke-width:2px,color:#FFFFFF
-    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
-
-    user(["`**You**`"])
-
-    subgraph APP["LinuxDeploy.exe - WPF, .NET Framework 4.8"]
-        ui("`**Wizard and Views**
-introduction and the setup steps`")
-        pre("`**Preflight**
-judges each check: pass, warning, blocked`")
-        l10n("`**Localization**
-English, Korean, Japanese`")
-        next("`**Planned**
-download, unattended setup, disk changes, rollback`")
-        interop("`**Interop**
-NativeCore, the only way into native code`")
-    end
-
-    core("`**LinuxDeploy.Core.dll**
-C++20. Reads facts, never decides`")
-    win("`**Windows**
-firmware, registry, BitLocker, disk, power`")
-    pc[("`**This PC**
-UEFI firmware and the disk`")]
-
-    user ==> ui
-    ui ==> pre
-    ui --> l10n
-    ui -.-> next
-    pre ==> interop
-    next -.-> interop
-    interop == "P/Invoke" ==> core
-    core ==> win
-    win ==> pc
-
-    class user person
-    class ui,pre,l10n,interop app
-    class next planned
-    class core core
-    class win os
-    class pc hw
-    style APP fill:#EAF2FB,stroke:#0B5CAD,stroke-width:2px
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture.en.dark.svg">
+  <img src="docs/assets/architecture.en.light.svg" alt="" width="100%">
+</picture>
 
 <details>
 <summary>Detailed graphs</summary>
@@ -393,31 +321,10 @@ sequenceDiagram
 
 ## Disk layout
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
-flowchart TB
-    classDef small fill:#3A4350,stroke:#232A33,color:#FFFFFF
-    classDef win fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
-    classDef linux fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
-
-    subgraph BEFORE["Before"]
-        direction LR
-        b1("Startup partition") --- b2("`**Windows**`") --- b3("Other")
-    end
-
-    subgraph AFTER["After"]
-        direction LR
-        a1("Startup partition") --- a2("`**Windows, smaller**`") --- a4("`**Linux**`") --- a5("Other")
-    end
-
-    BEFORE ==> AFTER
-
-    class b1,b3,a1,a5 small
-    class b2,a2 win
-    class a4 linux
-    style BEFORE fill:#F4F7FB,stroke:#A9D4FA,stroke-width:2px
-    style AFTER fill:#F4F7FB,stroke:#A9D4FA,stroke-width:2px
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/disk.en.dark.svg">
+  <img src="docs/assets/disk.en.light.svg" alt="The disk before and after: Windows becomes smaller and Linux is added" width="100%">
+</picture>
 
 The separate Linux startup partition is only created when the existing
 startup partition (the EFI system partition) is smaller than 300 MiB, which
@@ -470,7 +377,7 @@ bin\Release\LinuxDeploy.exe
 | `src/LinuxDeploy.App/Localization` | Language files and their loader |
 | `src/LinuxDeploy.App/Preflight` | Rules that judge the system check |
 | `src/LinuxDeploy.App/Interop` | P/Invoke declarations |
-| `tools` | `make-icon.ps1` draws the application icon |
+| `tools` | `make-icon.ps1` draws the application icon, `make-diagrams.ps1` draws the diagrams on this page |
 | `docs` | [Specification](docs/SPEC.md) and [architecture notes](docs/ARCHITECTURE.md) |
 
 ## Roadmap

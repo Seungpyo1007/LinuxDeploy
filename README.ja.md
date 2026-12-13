@@ -35,36 +35,10 @@ Debian などを追加できます。
 
 実線の箱は実装済み、破線の箱は予定です。
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
-flowchart TB
-    classDef done fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
-    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
-    classDef safety fill:#FFE9CC,stroke:#C9801F,stroke-width:2px,color:#1B1B1B
-
-    f1("`**1. PC のチェック**
-ファームウェア、ディスク、空き容量`")
-    f2("`**2. いくつかの質問に答える**
-アカウントと Linux に使う容量`")
-    f3("`**3. 確認**
-変更内容を実行前にすべて表示`")
-    f4("`**4. 準備**
-ダウンロード、Windows の縮小、一度だけの起動項目`")
-    f5("`**5. 再起動**
-インストーラーが自動で進みます`")
-    f6(["`**6. 起動時に選ぶ**
-Linux または Windows`"])
-    fail("`**問題が起きたら**
-Windows は元どおり起動し、領域も戻ります`")
-
-    f1 ==> f2 ==> f3 ==> f4 ==> f5 ==> f6
-    f4 -. "中止または失敗" .-> fail
-    f5 -.-> fail
-
-    class f1,f2,f3 done
-    class f4,f5,f6 planned
-    class fail safety
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/flow.ja.dark.svg">
+  <img src="docs/assets/flow.ja.light.svg" alt="PC のチェックから、起動時に Linux か Windows を選ぶまでの 6 ステップ" width="100%">
+</picture>
 
 ## 進み具合
 
@@ -87,56 +61,10 @@ Windows は元どおり起動し、領域も戻ります`")
 すべての文言は .NET Framework アプリケーションにあり、Win32 を直接扱う
 部分は小さな C インターフェイスの裏にあるネイティブライブラリにあります。
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
-flowchart TB
-    classDef person fill:#1B1B1B,stroke:#1B1B1B,color:#FFFFFF
-    classDef app fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
-    classDef core fill:#5B4BC4,stroke:#3E3199,stroke-width:2px,color:#FFFFFF
-    classDef os fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
-    classDef hw fill:#3A4350,stroke:#232A33,stroke-width:2px,color:#FFFFFF
-    classDef planned fill:#FFFFFF,stroke:#0B5CAD,stroke-width:2px,color:#083F78,stroke-dasharray:6 4
-
-    user(["`**ユーザー**`"])
-
-    subgraph APP["LinuxDeploy.exe - WPF, .NET Framework 4.8"]
-        ui("`**Wizard と Views**
-紹介画面と設定のステップ`")
-        pre("`**Preflight**
-各チェックを判定: 合格、注意、ブロック`")
-        l10n("`**Localization**
-英語、韓国語、日本語`")
-        next("`**予定**
-ダウンロード、無人設定、ディスク変更、ロールバック`")
-        interop("`**Interop**
-NativeCore、ネイティブコードへの唯一の入口`")
-    end
-
-    core("`**LinuxDeploy.Core.dll**
-C++20。情報を読むだけで判断しません`")
-    win("`**Windows**
-ファームウェア、レジストリ、BitLocker、ディスク、電源`")
-    pc[("`**この PC**
-UEFI ファームウェアとディスク`")]
-
-    user ==> ui
-    ui ==> pre
-    ui --> l10n
-    ui -.-> next
-    pre ==> interop
-    next -.-> interop
-    interop == "P/Invoke" ==> core
-    core ==> win
-    win ==> pc
-
-    class user person
-    class ui,pre,l10n,interop app
-    class next planned
-    class core core
-    class win os
-    class pc hw
-    style APP fill:#EAF2FB,stroke:#0B5CAD,stroke-width:2px
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture.ja.dark.svg">
+  <img src="docs/assets/architecture.ja.light.svg" alt="" width="100%">
+</picture>
 
 <details>
 <summary>詳しいグラフ</summary>
@@ -394,31 +322,10 @@ sequenceDiagram
 
 ## ディスク構成
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "fontSize": "18px", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#52607A", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#A9D4FA"}}}%%
-flowchart TB
-    classDef small fill:#3A4350,stroke:#232A33,color:#FFFFFF
-    classDef win fill:#0B5CAD,stroke:#083F78,stroke-width:2px,color:#FFFFFF
-    classDef linux fill:#C9741A,stroke:#9A560E,stroke-width:2px,color:#FFFFFF
-
-    subgraph BEFORE["インストール前"]
-        direction LR
-        b1("起動用パーティション") --- b2("`**Windows**`") --- b3("その他")
-    end
-
-    subgraph AFTER["インストール後"]
-        direction LR
-        a1("起動用パーティション") --- a2("`**Windows、縮小後**`") --- a4("`**Linux**`") --- a5("その他")
-    end
-
-    BEFORE ==> AFTER
-
-    class b1,b3,a1,a5 small
-    class b2,a2 win
-    class a4 linux
-    style BEFORE fill:#F4F7FB,stroke:#A9D4FA,stroke-width:2px
-    style AFTER fill:#F4F7FB,stroke:#A9D4FA,stroke-width:2px
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/disk.ja.dark.svg">
+  <img src="docs/assets/disk.ja.light.svg" alt="インストール前後のディスク: Windows が小さくなり、Linux が加わります" width="100%">
+</picture>
 
 Linux 起動用パーティションは、既存の起動用パーティション(EFI システム
 パーティション)が 300 MiB より小さい場合だけ別に作ります。Windows が
@@ -471,7 +378,7 @@ bin\Release\LinuxDeploy.exe
 | `src/LinuxDeploy.App/Localization` | 言語ファイルとその読み込み |
 | `src/LinuxDeploy.App/Preflight` | PC のチェックを判定するルール |
 | `src/LinuxDeploy.App/Interop` | P/Invoke 宣言 |
-| `tools` | `make-icon.ps1` がアプリのアイコンを描きます |
+| `tools` | `make-icon.ps1` がアプリのアイコンを、`make-diagrams.ps1` がこのページの図を描きます |
 | `docs` | [仕様書](docs/SPEC.md)と[アーキテクチャノート](docs/ARCHITECTURE.md)(英語) |
 
 ## ロードマップ

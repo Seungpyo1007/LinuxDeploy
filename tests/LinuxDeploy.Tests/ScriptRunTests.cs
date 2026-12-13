@@ -66,8 +66,19 @@ sed -e ""s#/run/archiso/bootmnt#$SB/media#g"" \
     -e ""s#/dev/disk/by-partuuid#$SB/dev#g"" \
     -e 's#\[ -b #[ -e #g' \
     -e 's#seq 1 60#seq 1 2#' \
+    -e ""s#^\. /etc/linuxdeploy#. $SB/target/etc/linuxdeploy#"" \
+    -e ""s#^rm -f /etc/linuxdeploy#rm -f $SB/target/etc/linuxdeploy#"" \
     ""$SB/install.sh"" > ""$SB/install-test.sh""
 bash ""$SB/install-test.sh"" > ""$SB/out.txt"" 2>&1
+echo $? > ""$SB/exit.txt""
+";
+
+        // Runs the script the installer left for the first start of the new system.
+        private const string FinishDriver = @"SB=""$(cd ""$(dirname ""$0"")"" && pwd)""
+export SB
+export PATH=""$SB/bin:$PATH""
+: > ""$SB/calls.log""
+bash ""$SB/target/usr/local/lib/linuxdeploy/finish.sh"" > ""$SB/out.txt"" 2>&1
 echo $? > ""$SB/exit.txt""
 ";
 
@@ -75,7 +86,7 @@ echo $? > ""$SB/exit.txt""
         {
             "mount", "umount", "systemctl", "sleep", "sync", "curl", "timedatectl", "udevadm", "blockdev", "lsblk",
             "findmnt", "mkfs.fat", "mkfs.ext4", "mkfs.btrfs", "pacstrap", "genfstab", "arch-chroot", "blkid",
-            "efibootmgr", "ln",
+            "efibootmgr", "ln", "parted", "growpart", "resize2fs", "btrfs",
         };
 
         private readonly TempFolder _folder = Check.Folder();
@@ -97,6 +108,7 @@ echo $? > ""$SB/exit.txt""
             }
 
             Write("run.sh", Driver);
+            Write("run-finish.sh", FinishDriver);
             Write("install.sh", ArchProvider.LoadScript());
             Write("media/linuxdeploy/config.env", ArchProvider.BuildConfig(request));
             Write("cpuinfo", "vendor_id : AuthenticAMD\n");
@@ -125,6 +137,8 @@ echo $? > ""$SB/exit.txt""
             File.WriteAllText(Path.Combine(_folder.Path, relative), text.Replace("\r\n", "\n"), new UTF8Encoding(false));
         }
 
+        public string PathOf(string relative) => Path.Combine(_folder.Path, relative);
+
         public string Read(string relative)
         {
             string path = Path.Combine(_folder.Path, relative);
@@ -147,9 +161,20 @@ echo $? > ""$SB/exit.txt""
             return Directory.Exists(path) ? Directory.GetFiles(path).Select(Path.GetFileName).ToArray() : new string[0];
         }
 
-        public void Run()
+        /// <summary>Tells the stand-in system where a partition lies, in 512-byte sectors.</summary>
+        public void Place(PartitionInfo partition, long startSector, long sectors)
         {
-            string output = Samples.RunBash(_bash, "\"" + _folder.File("run.sh").Replace('\\', '/') + "\"", out int driver);
+            Write("sys/" + Name(partition) + "/start", startSector.ToString(CultureInfo.InvariantCulture) + "\n");
+            Write("sys/" + Name(partition) + "/size", sectors.ToString(CultureInfo.InvariantCulture) + "\n");
+        }
+
+        public void Run() => Run("run.sh");
+
+        public void RunFirstStart() => Run("run-finish.sh");
+
+        private void Run(string driverName)
+        {
+            string output = Samples.RunBash(_bash, "\"" + _folder.File(driverName).Replace('\\', '/') + "\"", out int driver);
             Output = (Read("out.txt") ?? string.Empty) + output;
             Check.Equal(0, driver, "the test driver itself: " + Output);
             ExitCode = int.Parse(Read("exit.txt").Trim(), CultureInfo.InvariantCulture);
@@ -360,6 +385,69 @@ echo $? > ""$SB/exit.txt""
 
                 Check.True(box.IndexOf("mkfs.btrfs -f -L linux " + box.Device(request.LinuxRoot)) >= 0, "btrfs format");
                 Check.True(box.Read("target/etc/linuxdeploy/finish.conf").Contains("ROOT_FS=btrfs\n"), "first-start settings");
+            }
+        }
+
+        public static void TheFirstStartGivesTheInstallerPartitionToLinux()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+                box.Place(box.Request.LinuxRoot, 4096, 1000000);
+                box.Place(box.Request.Staging, 1004096, 4194304);
+                box.RunFirstStart();
+
+                Check.Equal(0, box.ExitCode, "exit code: " + box.Output);
+                Check.Equal("parted -s /dev/sda rm 6|growpart /dev/sda 5|resize2fs " + box.Device(box.Request.LinuxRoot)
+                    + "|systemctl disable linuxdeploy-finish.service",
+                    string.Join("|", box.Calls.Where(call => !call.StartsWith("lsblk", StringComparison.Ordinal))), "calls");
+                Check.True(box.Read("target/etc/linuxdeploy/finish.conf") == null, "the settings were left behind");
+            }
+        }
+
+        public static void TheFirstStartLeavesAPartitionThatIsNotNextToLinuxAlone()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+
+                // Something else lies between the two.
+                box.Place(box.Request.LinuxRoot, 4096, 1000000);
+                box.Place(box.Request.Staging, 9004096, 4194304);
+                box.RunFirstStart();
+
+                Check.Equal(0, box.ExitCode, "exit code: " + box.Output);
+                Check.True(box.IndexOf("parted") < 0 && box.IndexOf("growpart") < 0 && box.IndexOf("resize2fs") < 0,
+                    "calls:\n" + string.Join("\n", box.Calls));
+                Check.True(box.IndexOf("systemctl disable linuxdeploy-finish.service") >= 0, "the service stays enabled");
+            }
+        }
+
+        public static void TheFirstStartDoesNothingWhenTheInstallerPartitionIsGone()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+                File.Delete(box.PathOf("dev/" + ScriptSandbox.Name(box.Request.Staging)));
+                box.RunFirstStart();
+
+                Check.Equal(0, box.ExitCode, "exit code: " + box.Output);
+                Check.True(box.IndexOf("parted") < 0 && box.IndexOf("growpart") < 0, "calls:\n" + string.Join("\n", box.Calls));
             }
         }
 

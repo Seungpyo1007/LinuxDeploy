@@ -283,6 +283,7 @@ Manage_Working = 変更を元に戻しています…
 Manage_Done = すべて元に戻しました。Windows に領域が戻りました。
 Manage_Done_DryRun = 練習が終わりました。何も変更されておらず、元に戻される内容は詳細にあります。
 Manage_Failed = 一部の変更を元に戻せませんでした。
+Manage_NotStarted = 何も削除していません。Linux は上の内容のまま残っています。
 Manage_Continue = 続ける
 App_AlreadyRunning = LinuxDeploy はすでに起動しています。
 Install_Busy = このステップが終わるまで待つか、キャンセルを押してください。

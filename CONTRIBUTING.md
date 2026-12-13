@@ -1,5 +1,76 @@
 # Contributing
 
+Thank you for helping. This page describes how changes get into the
+project.
+
+## Branches
+
+The project follows [Git Flow](https://nvie.com/posts/a-successful-git-branching-model/).
+
+| Branch | Purpose | Starts from | Merges into |
+| --- | --- | --- | --- |
+| `main` | Released code only. Every commit is a release and has a tag | | |
+| `develop` | The next release. Default branch, target of pull requests | | |
+| `feature/<name>` | One change or feature | `develop` | `develop` |
+| `release/<version>` | Stabilising a release: version number, changelog, fixes | `develop` | `main` and `develop` |
+| `hotfix/<version>` | Urgent fix for a released version | `main` | `main` and `develop` |
+
+Rules:
+
+- Nobody commits to `main` or `develop` directly. Work on a branch and open
+  a pull request.
+- Merges into `main` and `develop` keep a merge commit (`--no-ff`), so a
+  feature can be seen and reverted as one unit.
+- Branch names use lower case and hyphens: `feature/arch-image-download`.
+
+### A feature
+
+```
+git switch develop
+git pull
+git switch -c feature/arch-image-download
+# commit, push, open a pull request against develop
+```
+
+### A release
+
+```
+git switch -c release/0.2.0 develop
+# set the version, move the "Unreleased" changelog entries under 0.2.0
+git switch main
+git merge --no-ff release/0.2.0
+git tag -a v0.2.0 -m "LinuxDeploy 0.2.0"
+git switch develop
+git merge --no-ff release/0.2.0
+git push origin main develop v0.2.0
+```
+
+Pushing the tag builds the release and attaches the zip to it.
+
+### A hotfix
+
+Same as a release, but the branch starts from `main` and is named
+`hotfix/<version>`, with the patch number raised.
+
+## Versions
+
+Versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the
+minor number is raised for new features and the patch number for fixes.
+The version is set in three places that must agree:
+
+- `ld_core_version` in `src/LinuxDeploy.Core/src/core.cpp`,
+- `AssemblyVersion` and `AssemblyFileVersion` in
+  `src/LinuxDeploy.App/Properties/AssemblyInfo.cs`,
+- the heading in `CHANGELOG.md`.
+
+Tags are `v<version>`, with a suffix such as `-preview` for pre-releases.
+
+## Changelog
+
+`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/).
+A pull request that changes what a user sees adds a line under
+"Unreleased".
+
 ## Commit messages
 
 This project follows [Conventional Commits](https://www.conventionalcommits.org/).
@@ -10,7 +81,8 @@ This project follows [Conventional Commits](https://www.conventionalcommits.org/
 <optional body explaining why, wrapped at 72 columns>
 ```
 
-Types: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`.
+Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `build`, `ci`,
+`chore`.
 
 Scopes: `core`, `app`, `providers`, `profiles`, `docs`.
 
@@ -23,13 +95,31 @@ fix(app): keep the window responsive during ISO download
 
 Keep each commit to one logical change that builds on its own.
 
+## Pull requests
+
+- Target `develop`, unless it is a release or a hotfix.
+- The build check must pass.
+- Fill in the template: what changed, why, and how it was tested.
+- Keep a pull request to one topic. Two small ones are reviewed faster
+  than one large one.
+
+## Issues
+
+Use the forms: a bug report asks for the output of
+`LinuxDeploy.exe --preflight-report report.txt`, which describes the PC
+without any personal data. Security problems are reported privately, see
+[SECURITY.md](SECURITY.md).
+
 ## Code
 
-- All code, comments and documentation are written in English.
+- All code, comments and documentation are written in English. The
+  translated READMEs and the interface texts are the exception.
 - C++: C++20, warnings are errors (`/W4 /WX`). Nothing but plain C types
   crosses the `LinuxDeploy.Core` ABI.
 - C#: targets .NET Framework 4.8, warnings are errors.
 - Formatting follows `.editorconfig`.
+- A new interface text is added to all three files in
+  `src/LinuxDeploy.App/Localization/Strings`.
 
 ## Safety
 

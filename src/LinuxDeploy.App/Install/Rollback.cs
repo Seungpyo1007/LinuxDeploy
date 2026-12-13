@@ -45,14 +45,11 @@ namespace LinuxDeploy.App.Install
                 Attempt("clear the one-time boot selection", firmware.ClearBootNext);
             }
 
-            foreach (JournalEntry entry in entries.Where(entry => entry.Kind == JournalEntry.BootEntry))
-            {
-                int number = int.Parse(entry["number"], CultureInfo.InvariantCulture);
-                Attempt("delete boot option " + number.ToString("X4", CultureInfo.InvariantCulture),
-                    () => firmware.DeleteBootEntry(number));
-            }
-
-            // Linux adds a boot option of its own once it is installed.
+            // Boot options are found by the partition they start from, never
+            // by the number written down when they were made: Linux removes
+            // the installer's option itself, and the firmware may have given
+            // that number to something else since. This also covers the
+            // option Linux adds for itself once it is installed.
             foreach (Guid partition in partitions)
             {
                 Attempt("delete boot options that start from partition " + partition,

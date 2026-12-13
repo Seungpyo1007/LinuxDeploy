@@ -29,7 +29,7 @@ namespace LinuxDeploy.Tests
             });
             disk.Partitions.Add(new PartitionInfo
             {
-                Number = 3, Offset = 953 * Gibibyte, Size = 800 * Mebibyte,
+                Number = 3, Offset = 117 * Mebibyte + 952 * Gibibyte, Size = 800 * Mebibyte,
                 Type = new Guid("de94bba4-06d1-4d40-a16a-bfd50179d6ac"), Id = Guid.NewGuid(),
             });
             return disk;
@@ -55,7 +55,9 @@ namespace LinuxDeploy.Tests
 
         public void SetFastStartup(bool enabled) => FastStartup = enabled;
 
-        public PowerState ReadPower() => new PowerState { OnMains = true, BatteryPercent = 80 };
+        public PowerState Power { get; set; } = new PowerState { OnMains = true, BatteryPercent = 80 };
+
+        public PowerState ReadPower() => Power;
 
         public WifiNetwork ReadWifi(bool withKey) => null;
 
@@ -68,16 +70,13 @@ namespace LinuxDeploy.Tests
     {
         private readonly Func<InstallContext, bool> _run;
 
-        public FakeStage(string id, bool changesSystem, Func<InstallContext, bool> run)
+        public FakeStage(string id, Func<InstallContext, bool> run)
         {
             Id = id;
-            ChangesSystem = changesSystem;
             _run = run;
         }
 
         public string Id { get; }
-
-        public bool ChangesSystem { get; }
 
         public bool Run(InstallContext context) => _run(context);
     }
@@ -145,7 +144,7 @@ namespace LinuxDeploy.Tests
             using (TempFolder folder = Check.Folder())
             {
                 var journal = new Journal(folder.File("journal.json"));
-                journal.Append(JournalEntry.Started, "version", "0.1.0");
+                journal.Append(JournalEntry.FastStartup, "previous", "1");
                 journal.Append(JournalEntry.Shrink, "old-size", "100", "new-size", "60");
 
                 IList<JournalEntry> entries = new Journal(journal.Path).Read();
@@ -166,19 +165,6 @@ namespace LinuxDeploy.Tests
                 File.AppendAllText(journal.Path, "{\"kind\":\"shri");
 
                 Check.Equal(1, journal.Read().Count, "count");
-            }
-        }
-
-        public static void StartedAloneIsNotAChange()
-        {
-            using (TempFolder folder = Check.Folder())
-            {
-                var journal = new Journal(folder.File("journal.json"));
-                journal.Append(JournalEntry.Started);
-                Check.True(!Journal.HasChanges(journal.Read()), "started only");
-
-                journal.Append(JournalEntry.FastStartup, "previous", "0");
-                Check.True(Journal.HasChanges(journal.Read()), "with a change");
             }
         }
     }
@@ -208,8 +194,8 @@ namespace LinuxDeploy.Tests
                 var reporter = new RecordingReporter();
                 var stages = new IInstallStage[]
                 {
-                    new FakeStage("one", false, context => true),
-                    new FakeStage("two", true, context => false),
+                    new FakeStage("one", context => true),
+                    new FakeStage("two", context => false),
                 };
 
                 InstallResult result = new InstallRunner(stages, key => key).Run(
@@ -228,8 +214,8 @@ namespace LinuxDeploy.Tests
                 var reporter = new RecordingReporter();
                 var stages = new IInstallStage[]
                 {
-                    new FakeStage("download", false, context => throw new InstallException("no network")),
-                    new FakeStage("shrink", true, context => throw new InvalidOperationException("must not run")),
+                    new FakeStage("download", context => throw new InstallException("no network")),
+                    new FakeStage("shrink", context => throw new InvalidOperationException("must not run")),
                 };
 
                 InstallResult result = new InstallRunner(stages, key => key).Run(
@@ -253,20 +239,20 @@ namespace LinuxDeploy.Tests
 
                 var stages = new IInstallStage[]
                 {
-                    new FakeStage("prepare", true, c =>
+                    new FakeStage("prepare", c =>
                     {
                         c.Settings.SetFastStartup(false);
                         c.Journal.Append(JournalEntry.FastStartup, "previous", "1");
                         return true;
                     }),
-                    new FakeStage("shrink", true, c =>
+                    new FakeStage("shrink", c =>
                     {
                         long target = originalSize - c.Plan.ShrinkBytes;
                         c.Storage.ResizeWindows(target);
                         c.Journal.Append(JournalEntry.Shrink, "old-size", originalSize.ToString(), "new-size", target.ToString());
                         return true;
                     }),
-                    new FakeStage("partitions", true, c =>
+                    new FakeStage("partitions", c =>
                     {
                         PartitionInfo windows = c.Storage.ReadLayout().Windows;
                         PartitionInfo boot = c.Storage.CreatePartition(windows.End, InstallPlan.LinuxBootBytes, PartitionTypes.EfiSystem);
@@ -294,13 +280,13 @@ namespace LinuxDeploy.Tests
                 var reporter = new RecordingReporter();
                 var stages = new IInstallStage[]
                 {
-                    new FakeStage("download", false, context =>
+                    new FakeStage("download", context =>
                     {
                         source.Cancel();
                         context.Cancellation.ThrowIfCancellationRequested();
                         return true;
                     }),
-                    new FakeStage("shrink", true, context => throw new InvalidOperationException("must not run")),
+                    new FakeStage("shrink", context => throw new InvalidOperationException("must not run")),
                 };
 
                 InstallResult result = new InstallRunner(stages, key => key).Run(

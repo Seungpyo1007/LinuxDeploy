@@ -55,6 +55,9 @@ namespace LinuxDeploy.App.Install
 
         public bool TurnOffFastStartup { get; set; }
 
+        /// <summary>True when BitLocker protects the Windows volume.</summary>
+        public bool BitLockerOn { get; set; }
+
         /// <summary>True when the user agreed to hand the current Wi-Fi network to the installer.</summary>
         public bool CopyWifi { get; set; }
 
@@ -88,6 +91,7 @@ namespace LinuxDeploy.App.Install
             Add("linux-bytes", LinuxBytes.ToString(CultureInfo.InvariantCulture));
             Add("windows-bytes", WindowsVolumeBytes.ToString(CultureInfo.InvariantCulture));
             Add("fast-startup-off", TurnOffFastStartup ? "1" : "0");
+            Add("bitlocker", BitLockerOn ? "1" : "0");
             Add("wifi", CopyWifi ? "1" : "0");
             return lines;
         }
@@ -122,6 +126,7 @@ namespace LinuxDeploy.App.Install
                     case "linux-bytes": plan.LinuxBytes = long.Parse(value, CultureInfo.InvariantCulture); break;
                     case "windows-bytes": plan.WindowsVolumeBytes = long.Parse(value, CultureInfo.InvariantCulture); break;
                     case "fast-startup-off": plan.TurnOffFastStartup = value == "1"; break;
+                    case "bitlocker": plan.BitLockerOn = value == "1"; break;
                     case "wifi": plan.CopyWifi = value == "1"; break;
                     default: throw new FormatException("Unknown plan key: " + key);
                 }

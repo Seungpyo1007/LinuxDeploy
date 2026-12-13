@@ -95,17 +95,15 @@ namespace LinuxDeploy.App.Install
     {
         string Id { get; }
 
-        /// <summary>
-        /// True from the first stage that changes the computer. Cancelling or
-        /// failing at or after such a stage runs rollback (INS-8).
-        /// </summary>
-        bool ChangesSystem { get; }
-
         /// <summary>Returns false when the stage had nothing to do.</summary>
         bool Run(InstallContext context);
     }
 
-    /// <summary>Runs the stages in order and undoes them when one stops.</summary>
+    /// <summary>
+    /// Runs the stages in order. When one stops, or the user cancels, every
+    /// change the journal records is undone (INS-8); before the first change
+    /// there is nothing to undo and the run just ends.
+    /// </summary>
     public sealed class InstallRunner
     {
         private readonly IList<IInstallStage> _stages;
@@ -121,17 +119,15 @@ namespace LinuxDeploy.App.Install
 
         public InstallResult Run(InstallContext context)
         {
-            bool changed = false;
             foreach (IInstallStage stage in _stages)
             {
                 if (context.Cancellation.IsCancellationRequested)
                 {
-                    return Stop(context, changed, _translate("Install_Cancelled"));
+                    return Stop(context, _translate("Install_Cancelled"));
                 }
 
                 context.Reporter.StageChanged(stage.Id, StageState.Running);
                 context.Log("stage " + stage.Id + ": start");
-                changed |= stage.ChangesSystem;
 
                 try
                 {
@@ -142,28 +138,28 @@ namespace LinuxDeploy.App.Install
                 catch (OperationCanceledException)
                 {
                     context.Reporter.StageChanged(stage.Id, StageState.Failed);
-                    return Stop(context, changed, _translate("Install_Cancelled"));
+                    return Stop(context, _translate("Install_Cancelled"));
                 }
                 catch (InstallException error)
                 {
                     context.Reporter.StageChanged(stage.Id, StageState.Failed);
                     context.Log("stage " + stage.Id + ": failed: " + Describe(error));
-                    return Stop(context, changed, error.Message);
+                    return Stop(context, error.Message);
                 }
                 catch (Exception error)
                 {
                     context.Reporter.StageChanged(stage.Id, StageState.Failed);
                     context.Log("stage " + stage.Id + ": unexpected: " + error);
-                    return Stop(context, changed, _translate("Install_Error_Unexpected") + " " + error.Message);
+                    return Stop(context, _translate("Install_Error_Unexpected") + " " + error.Message);
                 }
             }
 
             return new InstallResult { Outcome = InstallOutcome.Completed };
         }
 
-        private static InstallResult Stop(InstallContext context, bool changed, string message)
+        private static InstallResult Stop(InstallContext context, string message)
         {
-            if (!changed)
+            if (context.Journal.Read().Count == 0)
             {
                 context.Journal.Delete();
                 return new InstallResult { Outcome = InstallOutcome.Cancelled, Message = message };

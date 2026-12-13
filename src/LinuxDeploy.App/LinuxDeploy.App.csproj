@@ -39,6 +39,7 @@
     <Reference Include="System.Management" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Xaml" />
+    <Reference Include="System.Xml" />
     <Reference Include="WindowsBase" />
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
@@ -113,12 +114,15 @@
     <Compile Include="Wizard\IWizardStep.cs" />
     <Compile Include="Wizard\Motion.cs" />
     <Compile Include="Wizard\WizardState.cs" />
+    <Compile Include="Install\ElevatedWorker.cs" />
+    <Compile Include="Install\InstallFactory.cs" />
     <Compile Include="Install\InstallPlan.cs" />
     <Compile Include="Install\InstallRunner.cs" />
     <Compile Include="Install\Journal.cs" />
     <Compile Include="Install\PlanBuilder.cs" />
     <Compile Include="Install\Rollback.cs" />
     <Compile Include="Install\Safety.cs" />
+    <Compile Include="Install\Stages\DiskStages.cs" />
     <Compile Include="Install\Stages\DownloadStages.cs" />
     <Compile Include="Payload\Downloader.cs" />
     <Compile Include="Payload\IsoReader.cs" />
@@ -130,6 +134,8 @@
     <Compile Include="Security\Sha512Crypt.cs" />
     <Compile Include="Platform\DryRunServices.cs" />
     <Compile Include="Platform\Services.cs" />
+    <Compile Include="Platform\StorageService.cs" />
+    <Compile Include="Platform\SystemServices.cs" />
     <Compile Include="Interop\NativeCore.cs" />
     <Compile Include="Localization\L.cs" />
     <Compile Include="Localization\Localizer.cs" />

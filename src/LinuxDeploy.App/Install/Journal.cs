@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text;
 using System.Web.Script.Serialization;
 
@@ -10,7 +9,6 @@ namespace LinuxDeploy.App.Install
     /// <summary>One finished change, with what is needed to undo it.</summary>
     public sealed class JournalEntry
     {
-        public const string Started = "started";
         public const string FastStartup = "fast-startup";
         public const string Shrink = "shrink";
         public const string Partition = "partition";
@@ -128,10 +126,5 @@ namespace LinuxDeploy.App.Install
             }
         }
 
-        /// <summary>True when the journal records a change that rollback has to undo.</summary>
-        public static bool HasChanges(IEnumerable<JournalEntry> entries)
-        {
-            return entries.Any(entry => entry.Kind != JournalEntry.Started);
-        }
     }
 }

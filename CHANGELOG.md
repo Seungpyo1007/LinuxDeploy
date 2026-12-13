@@ -29,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and its first-start script in a sandbox with stand-in programs.
 - `tools/vm-test`: runs the installer, the installed system's boot menu
   and its first start in a QEMU virtual machine.
+- Hyprland as a desktop choice. It is installed ready to use: a bar, a
+  program launcher, a terminal, a lock screen, a login screen, sound
+  and, for Korean and Japanese, an input method, with their settings in
+  the new user's home folder.
 - `tools/vm-test/windows`: puts Windows 11 in a virtual machine and runs
   a real installation and its removal there.
 - Issue forms, a pull request template, a security policy and a code of

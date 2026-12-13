@@ -80,10 +80,8 @@ try {
     if ($phase -eq 'done') { return }
 
     if ($phase -eq 'window') {
-        # The window starts an elevated copy of itself, and Windows asks
-        # first on a screen the test cannot reach. In this VM administrators
-        # are elevated without being asked.
-        Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' ConsentPromptBehaviorAdmin 0
+        # The window starts an elevated copy of itself and Windows asks
+        # first; click.ps1 reaches that prompt like any other screen.
         Show-State 'READY FOR THE WINDOW'
         Say 'GUEST-READY'
 

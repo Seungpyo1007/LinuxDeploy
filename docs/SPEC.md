@@ -223,10 +223,11 @@ by the tests. It has not been started on a computer yet.
 | RBK-1 | Must detect on start whether a LinuxDeploy journal exists |
 | RBK-2 | Must offer "Remove Linux": delete the Linux and staging partitions, remove boot entries, extend the Windows volume back |
 | RBK-3 | Must restore Windows as the default boot target before deleting anything |
-| RBK-4 | Must only delete partitions recorded in the journal |
+| RBK-4 | Must only delete partitions recorded in the journal, and only while they are where they were created. Whatever the journal says, a partition is deleted only if it lies on the Windows disk behind the Windows partition, has no drive letter and has one of the three types the program creates |
 | RBK-5 | Must restore the Fast Startup setting recorded in the journal |
 | RBK-6 | Later: report the result of the last unattended install (UNA-6) |
-| RBK-7 | Must also remove boot entries that start from a partition being deleted, including the one the installed system registered |
+| RBK-7 | Must also remove boot entries that start from a partition being deleted, including the one the installed system registered. Boot entries are found by partition, never by a remembered number |
+| RBK-8 | Must report, and keep the journal, when Windows did not get all its space back or when a partition it did not create lies where one of its own was |
 
 ## 13. Safety rules
 
@@ -279,11 +280,14 @@ Animation supports orientation and never delays input.
 
 1. **Unattended trigger.** The installer is started with the image's
    `script=` boot parameter pointing at a file on the staging partition.
-   Whether the current image runs a local path this way is confirmed by
-   reading its source only; the first start in a virtual machine decides.
-   Fallback: cloud-init data on the staging partition.
+   The image's source copies a local path and runs it on the first
+   console once root is logged in; the script itself has been run in a
+   sandbox with stand-in programs, which checks its order and guards but
+   not that Arch Linux installs. The first start in a virtual machine
+   decides. Fallback: cloud-init data on the staging partition.
 2. **Wi-Fi in the installer.** The network is handed over as a
-   pre-written iwd file. Untested.
+   pre-written iwd file. The image enables iwd; the hand-over itself is
+   untested.
 3. **Secure Boot.** Whether a signed boot path is worth supporting after
    1.0.
 4. **PGP.** .NET Framework has no OpenPGP implementation; verifying the
@@ -293,6 +297,21 @@ Animation supports orientation and never delays input.
    refusing to install.
 6. **Shrink limits.** The limit is reported with the achievable size
    (DSK-8). Whether to work around unmovable Windows files is open.
+
+7. **To settle in the virtual machine (SAF-2).** These depend on how
+   Windows and the firmware behave and cannot be read from the code:
+   - whether Windows deletes a partition of the EFI system type on
+     request (the program retypes its own and tries again if not);
+   - whether the partition number Windows reports is the one the
+     firmware expects in a boot entry;
+   - which spelling of a mount folder Windows wants back when the
+     staging partition is unmounted (both are tried);
+   - whether the firmware starts a `BootNext` entry that is not in the
+     boot order.
+8. **Who may write the journal.** The journal lies in a folder an
+   unelevated user can write, and the elevated rollback reads it. RBK-4
+   limits what a forged journal could reach to partitions that look like
+   the program's own; restricting the folder to administrators is open.
 
 Decided since the first draft: the installed system uses GRUB on its own
 boot partition and the existing EFI system partition is left alone

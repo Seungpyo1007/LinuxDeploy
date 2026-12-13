@@ -64,6 +64,12 @@ namespace LinuxDeploy.App.Wizard
         public bool CopyWifi { get; set; }
 
         /// <summary>
+        /// Counts how often Install was pressed. The install step starts a
+        /// run when the number changed, and not when it is merely shown again.
+        /// </summary>
+        public int InstallRequests { get; set; }
+
+        /// <summary>
         /// Linux always gets a boot partition of its own, so the EFI system
         /// partition Windows starts from is never written to.
         /// </summary>

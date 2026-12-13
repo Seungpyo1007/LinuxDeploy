@@ -83,5 +83,8 @@
 
     <!-- Covers the wizard until the introduction is finished. -->
     <views:OnboardingView x:Name="Onboarding" Grid.RowSpan="4" Visibility="Collapsed" />
+
+    <!-- Covers everything while changes from an earlier run are recorded. -->
+    <views:ManageView x:Name="Manage" Grid.RowSpan="4" Visibility="Collapsed" />
   </Grid>
 </Window>

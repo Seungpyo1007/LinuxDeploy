@@ -20,12 +20,16 @@ namespace LinuxDeploy.App.Install
     /// and gets progress back the same way.
     ///
     /// Messages are lines of tab-separated fields:
-    ///   window to worker: the plan lines, then "."; later "cancel"
+    ///   window to worker: the plan lines, or the single line "rollback",
+    ///                     then "."; later "cancel"
     ///   worker to window: stage, progress, log and finally result
     /// </summary>
     public static class ElevatedWorker
     {
         public const string ApplyOption = "--apply";
+
+        /// <summary>Request that undoes the journal instead of installing.</summary>
+        public const string RollbackRequest = "rollback";
 
         private const string EndOfPlan = ".";
         private const string Cancel = "cancel";
@@ -33,7 +37,8 @@ namespace LinuxDeploy.App.Install
         private const int UserDeclinedElevation = 1223;
 
         /// <summary>Window side: starts the worker and relays its progress.</summary>
-        public static InstallResult Launch(InstallPlan plan, IInstallReporter reporter, CancellationToken cancellation)
+        /// <param name="request">The lines of a plan, or <see cref="RollbackRequest"/> alone.</param>
+        public static InstallResult Launch(IList<string> request, IInstallReporter reporter, CancellationToken cancellation)
         {
             string name = "LinuxDeploy." + Guid.NewGuid().ToString("N");
             using (var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
@@ -67,7 +72,7 @@ namespace LinuxDeploy.App.Install
 
                 var writer = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true };
                 var reader = new StreamReader(pipe, Encoding.UTF8);
-                foreach (string line in plan.ToLines())
+                foreach (string line in request)
                 {
                     writer.WriteLine(Escape(line));
                 }
@@ -130,7 +135,8 @@ namespace LinuxDeploy.App.Install
                     lines.Add(Unescape(line));
                 }
 
-                InstallPlan plan = InstallPlan.FromLines(lines);
+                bool rollback = lines.Count == 1 && lines[0] == RollbackRequest;
+                InstallPlan plan = rollback ? null : InstallPlan.FromLines(lines);
 
                 // The only message after the plan is a request to stop. A
                 // closed pipe means the window is gone, which stops too.
@@ -159,11 +165,13 @@ namespace LinuxDeploy.App.Install
                 listener.Start();
 
                 InstallResult result;
-                using (var reporter = new LoggingReporter(new PipeReporter(writer), "install"))
+                using (var reporter = new LoggingReporter(new PipeReporter(writer), rollback ? "remove" : "install"))
                 {
                     try
                     {
-                        result = InstallFactory.Run(plan, Safety.DryRun, reporter, cancellation.Token);
+                        result = rollback
+                            ? InstallFactory.Undo(Safety.DryRun, reporter)
+                            : InstallFactory.Run(plan, Safety.DryRun, reporter, cancellation.Token);
                     }
                     catch (Exception error)
                     {
@@ -178,7 +186,7 @@ namespace LinuxDeploy.App.Install
 
                 TryWrite(writer, Join("result", ((int)result.Outcome).ToString(CultureInfo.InvariantCulture),
                     result.Message ?? string.Empty));
-                return result.Outcome == InstallOutcome.Completed ? 0 : 1;
+                return result.Outcome == InstallOutcome.Completed || (rollback && result.Outcome == InstallOutcome.RolledBack) ? 0 : 1;
             }
         }
 

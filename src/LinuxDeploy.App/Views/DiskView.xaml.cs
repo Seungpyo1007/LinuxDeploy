@@ -71,7 +71,7 @@ namespace LinuxDeploy.App.Views
 
             state.LinuxSizeGib = size;
             state.FileSystem = (string)((ComboBoxItem)FileSystemBox.SelectedItem).Content;
-            state.Encrypt = EncryptCheck.IsChecked == true;
+            state.Encrypt = false;
             return null;
         }
 

@@ -139,7 +139,11 @@ namespace LinuxDeploy.App.Providers.Arch
         // Starts the default entry at once instead of showing the menu.
         private static string SkipMenu(string config)
         {
-            string[] lines = config.Replace("\r\n", "\n").Split('\n');
+            // The image's menu beeps for screen reader users; nobody is
+            // choosing anything here, so the beep goes as well.
+            string[] lines = config.Replace("\r\n", "\n").Split('\n')
+                .Where(line => !Regex.IsMatch(line, @"^beep\s"))
+                .ToArray();
             bool found = false;
             for (int i = 0; i < lines.Length; i++)
             {

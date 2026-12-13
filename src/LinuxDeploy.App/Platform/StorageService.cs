@@ -161,8 +161,9 @@ namespace LinuxDeploy.App.Platform
             using (ManagementObject target = FindPartition(partition))
             using (ManagementBaseObject parameters = target.GetMethodParameters("AddAccessPath"))
             {
+                // Only the path: Windows rejects the call when the drive
+                // letter parameter is given along with it, even as false.
                 parameters["AccessPath"] = folder;
-                parameters["AssignDriveLetter"] = false;
                 Invoke(target, "AddAccessPath", parameters).Dispose();
             }
 

@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and its first-start script in a sandbox with stand-in programs.
 - `tools/vm-test`: runs the installer, the installed system's boot menu
   and its first start in a QEMU virtual machine.
+- `tools/vm-test/windows`: puts Windows 11 in a virtual machine and runs
+  a real installation and its removal there.
 - Issue forms, a pull request template, a security policy and a code of
   conduct.
 - Build check for every pull request and a workflow that builds a release
@@ -50,6 +52,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the hardware clock is read as local time but never written, the clock
   is synchronised before packages are checked, and the first-start files
   remove themselves.
+
+- Found by a real installation in a virtual machine with Windows: the
+  installer's boot entry named its partition by the number Windows
+  reports, which is not the partition's place on the disk, so the
+  firmware started Windows again. The place is now read from the disk.
+- Mounting the installer's partition no longer fails with "invalid
+  parameter".
+- Removing Linux a second time, after a first attempt that did not
+  finish, no longer mistakes the regrown Windows partition for a
+  stranger's.
+- A second installation is refused while an earlier one is still
+  recorded.
 
 ### Changed
 

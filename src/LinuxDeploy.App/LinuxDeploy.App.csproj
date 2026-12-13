@@ -141,6 +141,7 @@
     <Compile Include="Security\Sha512Crypt.cs" />
     <Compile Include="Platform\DryRunServices.cs" />
     <Compile Include="Platform\Services.cs" />
+    <Compile Include="Platform\GptTable.cs" />
     <Compile Include="Platform\StorageService.cs" />
     <Compile Include="Platform\SystemServices.cs" />
     <Compile Include="Interop\NativeCore.cs" />

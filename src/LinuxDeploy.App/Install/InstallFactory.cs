@@ -129,6 +129,15 @@ namespace LinuxDeploy.App.Install
             }
 
             reporter.Log(dryRun ? "mode: dry run, nothing is changed" : "mode: real installation");
+
+            // A second run would add to the same journal, and removing Linux
+            // later would then undo a mixture of the two.
+            if (!dryRun && new Journal(AppPaths.JournalFile).Read().Count > 0)
+            {
+                reporter.Log("the journal still records an earlier installation; it has to be removed first");
+                return new InstallResult { Outcome = InstallOutcome.Cancelled, Message = L.T("Install_Error_Earlier") };
+            }
+
             InstallContext context = Context(plan, dryRun, reporter, cancellation);
             return new InstallRunner(Stages(Provider(plan.Provider)), L.T).Run(context);
         }

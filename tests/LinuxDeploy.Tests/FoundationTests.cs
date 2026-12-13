@@ -369,6 +369,37 @@ namespace LinuxDeploy.Tests
             }
         }
 
+        public static void RollbackCanBeRepeatedOnceWindowsHasGrownBack()
+        {
+            using (TempFolder folder = Check.Folder())
+            {
+                var reporter = new RecordingReporter();
+                DiskLayout disk = SampleDisk.Create();
+                long originalSize = disk.Windows.Size;
+                InstallContext context = Context(folder, disk, reporter);
+
+                long target = originalSize - 10 * SampleDisk.Gibibyte;
+                context.Journal.Append(JournalEntry.Shrink, "old-size", originalSize.ToString(), "new-size", target.ToString());
+                context.Storage.ResizeWindows(target);
+                long offset = context.Storage.ReadLayout().Windows.End;
+                PartitionInfo root = context.Storage.CreatePartition(offset, 5 * SampleDisk.Gibibyte,
+                    PartitionTypes.LinuxFileSystem);
+                context.Journal.Append(JournalEntry.Partition, "role", "root", "id", root.Id.ToString(),
+                    "offset", offset.ToString(), "size", root.Size.ToString());
+
+                // An earlier removal got this far and then kept the journal
+                // because of some other problem.
+                context.Storage.DeletePartition(root.Id);
+                context.Storage.ResizeWindows(originalSize);
+
+                IList<string> problems = Rollback.Run(context.Journal, context.Storage, context.Firmware,
+                    context.Settings, reporter.Log);
+
+                Check.Equal(0, problems.Count, "problems: " + string.Join("; ", problems));
+                Check.True(!context.Journal.Exists, "the journal is still there");
+            }
+        }
+
         public static void RollbackLeavesAPartitionThatIsNotWhereItWasCreated()
         {
             using (TempFolder folder = Check.Folder())

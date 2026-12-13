@@ -178,17 +178,19 @@ Stages run in this order. Each stage reports progress and can fail.
 | INS-3 | Prepare Windows | Must turn off Fast Startup. Must refuse a real install while BitLocker is on. Later: suspend BitLocker for one restart instead |
 | INS-4 | Shrink | Must shrink the Windows volume by the chosen Linux size plus the Linux boot partition; the staging partition is taken from the Linux size |
 | INS-5 | Stage | Must create the Linux boot partition (1 GiB), the Linux root partition and, at the end, the staging partition (2 GiB), and copy the installer files and unattended configuration to the staging partition |
-| INS-6 | Boot entry | Must register a boot entry for the staging partition and select it for the next start only, without changing the boot order, so a failed start returns to Windows |
+| INS-6 | Boot entry | Must register a boot entry for the staging partition and select it for the next start only, without changing the boot order, so a failed start returns to Windows. The entry names the partition by its place in the partition table on the disk, which is not the number Windows reports for a partition it has just created |
 | INS-7 | Restart | Must ask before restarting and allow "Restart later" |
 | INS-8 | Cancel | Must allow cancelling at any stage; once the journal has an entry, cancelling runs rollback |
 | INS-9 | Journal | Must record every change in a journal file so rollback works after a crash. Changes that cannot be read back afterwards are recorded before they are made |
 | INS-10 | Dry run | Must support `--dry-run`, which performs INS-1 and INS-2, reads the real disk layout, builds every file it would copy under `%ProgramData%\LinuxDeploy\dry-run`, and logs the rest. Secrets are left out of those files |
 | INS-11 | Power | Must re-check power before INS-3 and refuse to continue on battery under 30% |
 | INS-12 | Lock | Until SAF-2 is met, every run must be a dry run unless the program is started with `--unlock-disk-writes` |
+| INS-13 | One at a time | Must refuse a real installation while the journal still records an earlier one |
 
-INS-1, INS-2 and INS-10 have been run on hardware. INS-3 to INS-9 are
-written and tested against a simulated disk; they have not made a real
-change yet.
+INS-1, INS-2 and INS-10 have been run on hardware. INS-3 to INS-9 have
+made real changes in a virtual machine with Windows 11
+(`tools/vm-test/windows`), started from the stages directly; the window,
+its elevated worker and real hardware are still to come.
 
 ### Unattended installation (inside the installer)
 
@@ -204,8 +206,9 @@ change yet.
 | UNA-8 | Must connect by cable when one is plugged in, otherwise with the Wi-Fi details handed over in REV-7 |
 | UNA-9 | Must read the hardware clock as local time, as Windows does, and must not write it during installation |
 
-The unattended installer is written and its script is checked for syntax
-by the tests. It has not been started on a computer yet.
+The unattended installer has been run in a virtual machine, started by a
+boot entry LinuxDeploy made from Windows. It has not been started on
+hardware yet.
 
 ## 11. Device profiles
 
@@ -227,7 +230,7 @@ by the tests. It has not been started on a computer yet.
 | RBK-5 | Must restore the Fast Startup setting recorded in the journal |
 | RBK-6 | Later: report the result of the last unattended install (UNA-6) |
 | RBK-7 | Must also remove boot entries that start from a partition being deleted, including the one the installed system registered. Boot entries are found by partition, never by a remembered number |
-| RBK-8 | Must report, and keep the journal, when Windows did not get all its space back or when a partition it did not create lies where one of its own was |
+| RBK-8 | Must report, and keep the journal, when Windows did not get all its space back or when a partition it did not create lies where one of its own was. Windows itself, grown back over the place by an earlier removal that did not finish, does not count as one |
 
 ## 13. Safety rules
 
@@ -286,8 +289,12 @@ Animation supports orientation and never delays input.
    the boot menu offered Linux and Windows, and the first start removed
    the staging partition and grew the root partition. Without a network
    the script stopped before formatting anything and left the boot order
-   alone. Not covered there: everything LinuxDeploy does from Windows,
-   starting Windows from the boot menu, and real hardware.
+   alone. In a second virtual machine with Windows 11 in it
+   (`tools/vm-test/windows`) LinuxDeploy's own stages shrank Windows,
+   made the partitions, copied the installer and set the one-time boot
+   entry; the installer started from it, the boot menu's Windows entry
+   started Windows, and "Remove Linux" gave Windows its exact size back.
+   Not covered: real hardware.
 2. **Wi-Fi in the installer.** The network is handed over as a
    pre-written iwd file. The image enables iwd; the hand-over itself is
    untested, because the virtual machine has no Wi-Fi.
@@ -301,16 +308,24 @@ Animation supports orientation and never delays input.
 6. **Shrink limits.** The limit is reported with the achievable size
    (DSK-8). Whether to work around unmovable Windows files is open.
 
-7. **To settle in the virtual machine (SAF-2).** These depend on how
-   Windows and the firmware behave and cannot be read from the code:
-   - whether Windows deletes a partition of the EFI system type on
-     request (the program retypes its own and tries again if not);
-   - whether the partition number Windows reports is the one the
-     firmware expects in a boot entry;
-   - which spelling of a mount folder Windows wants back when the
-     staging partition is unmounted (both are tried);
-   - whether the firmware of the target device starts a `BootNext` entry
-     that is not in the boot order (the virtual machine's does).
+7. **Settled in the virtual machine (SAF-2).** These depended on how
+   Windows and the firmware behave and could not be read from the code:
+   - Windows deletes the program's partition of the EFI system type
+     (directly, or after the program retyped it; the run does not say
+     which);
+   - the partition number Windows reports is not the one the firmware
+     expects: for a new partition Windows counts on from the last
+     number, while the table on the disk is kept in the order the
+     partitions lie in. The first run's boot entry pointed at nothing and
+     Windows started again. The number is now read from the table on the
+     disk (INS-6);
+   - Windows rejects mounting to a folder when the drive letter
+     parameter is passed along, even as "no"; unmounting works with the
+     two spellings tried.
+
+   Still open: whether the firmware of the target device starts a
+   `BootNext` entry that is not in the boot order (the virtual
+   machine's does).
 8. **Who may write the journal.** The journal lies in a folder an
    unelevated user can write, and the elevated rollback reads it. RBK-4
    limits what a forged journal could reach to partitions that look like

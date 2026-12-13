@@ -130,7 +130,7 @@ in a virtual machine before it is merged.
 
 Real changes are locked. Without options the program only makes practice
 runs. To test the real path, use a virtual machine you can throw away
-(Hyper-V generation 2, with Windows installed in it) and start the program
+(`tools/vm-test/windows` builds one, see below) and start the program
 there with:
 
 ```
@@ -178,5 +178,24 @@ tools\vm-test\run.ps1 -Mode helper -Script inspect.sh -Log inspect.log   # what 
 `prep.log` must end with `PREP-DONE` and no `PREP-FAILED`; `inspect.log`
 lists the partitions, the firmware's boot entries, the install log and
 errors of the last start. `-NoNet` on the install run exercises the
-failure path. What LinuxDeploy does from Windows is not covered: that
-needs a virtual machine with Windows in it.
+failure path.
+
+`tools/vm-test/windows` covers what LinuxDeploy does from Windows. It
+needs a Release build and a Windows 11 evaluation image from Microsoft's
+Evaluation Center, saved as `win\win11-eval.iso` in the work folder (or
+named with `-WindowsIso`). Windows is put on a 100 GB disk image, then
+the stages of a real installation run inside it with the lock opened:
+
+```
+tools\vm-test\windows\windows.ps1 -Step install     # Windows, a real installation, Arch Linux; keeps running
+tools\vm-test\windows\back.ps1                      # second console, at the Linux login prompt: back to Windows
+```
+
+`windows.ps1` returns when the script in the guest has removed Linux
+again and reported `GUEST-DONE`. What it did is in `win-serial-<run>.log`
+in the work folder: the partitions and boot entries before and after,
+every stage, and the journal. The firmware's own lines at the top of each
+log say which boot entry it started. `screen.ps1 -Port 4451` and
+`keys.ps1 -Port 4451` look at and type into the running machine. The
+account and password in `autounattend.xml` and `guest.ps1` exist only in
+that machine.

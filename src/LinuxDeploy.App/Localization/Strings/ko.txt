@@ -246,6 +246,7 @@ Install_Stopped_Clean = 이 PC는 아무것도 바뀌지 않았어요.
 Install_Stopped_RolledBack = 지금까지 바꾼 내용은 모두 되돌렸어요.
 Install_Stopped_Failed = 일부 변경은 되돌리지 못했어요. LinuxDeploy를 다시 실행해서 지워 주세요.
 Install_Error_Unexpected = 예상하지 못한 문제가 생겼어요.
+Install_Error_Earlier = 이전 설치 기록이 이 컴퓨터에 남아 있어요. 먼저 제거한 뒤 다시 설치해 주세요.
 Install_Error_ReleaseList = Arch Linux 릴리스 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.
 Install_Error_Download = 어느 서버에서도 설치 이미지를 받지 못했어요. 받은 부분은 남겨 두었다가 다음에 이어서 받아요.
 Install_Error_Checksum = 받은 이미지가 공개된 체크섬과 달라서 지웠어요. 다시 시도해 주세요.

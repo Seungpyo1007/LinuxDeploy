@@ -106,9 +106,12 @@ namespace LinuxDeploy.App.Install
 
                     // Gone is fine as long as nothing unknown took its place:
                     // otherwise Linux was set up again by other means, and
-                    // saying "removed" would be untrue.
+                    // saying "removed" would be untrue. Windows itself is not
+                    // unknown: after an earlier, unfinished removal it has
+                    // already grown back over the place.
+                    Guid windows = layout.Windows == null ? Guid.Empty : layout.Windows.Id;
                     if (placed && long.TryParse(entry["size"], NumberStyles.Integer, CultureInfo.InvariantCulture, out long size)
-                        && layout.Partitions.Any(other => !partitions.Contains(other.Id)
+                        && layout.Partitions.Any(other => !partitions.Contains(other.Id) && other.Id != windows
                             && other.Offset < offset + size && offset < other.End))
                     {
                         throw new InvalidOperationException(

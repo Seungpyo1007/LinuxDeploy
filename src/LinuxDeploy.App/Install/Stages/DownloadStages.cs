@@ -45,8 +45,6 @@ namespace LinuxDeploy.App.Install.Stages
 
         public string Id => StageIds.Download;
 
-        public bool ChangesSystem => false;
-
         public bool Run(InstallContext context)
         {
             ImageInfo image;
@@ -135,8 +133,6 @@ namespace LinuxDeploy.App.Install.Stages
     public sealed class VerifyStage : IInstallStage
     {
         public string Id => StageIds.Verify;
-
-        public bool ChangesSystem => false;
 
         public bool Run(InstallContext context)
         {

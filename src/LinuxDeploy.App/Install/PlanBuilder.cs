@@ -31,6 +31,7 @@ namespace LinuxDeploy.App.Install
                 LinuxBytes = state.LinuxSizeGib * InstallPlan.Gibibyte,
                 WindowsVolumeBytes = (long)state.Report.SystemVolumeTotalBytes,
                 TurnOffFastStartup = state.Report.FastStartup == TriState.Yes,
+                BitLockerOn = state.Report.BitLocker != BitLockerState.Off,
                 CopyWifi = state.CopyWifi,
             };
 

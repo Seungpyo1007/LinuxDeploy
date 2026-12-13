@@ -3,30 +3,70 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:LinuxDeploy.App.Localization">
   <StackPanel>
-    <Border CornerRadius="8" Padding="16,12" Background="#FBEBD0">
+    <Border x:Name="DryRunBanner" CornerRadius="8" Padding="16,12" Background="#FBEBD0" Margin="0,0,0,12">
       <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#6B3F00"
-                 Text="{l:T Install_Preview}" />
+                 Text="{l:T Install_DryRun}" />
     </Border>
 
-    <Border Style="{StaticResource Card}" Padding="16,6" Margin="0,12,0,0">
+    <Border Style="{StaticResource Card}" Padding="16,6">
       <ItemsControl x:Name="StageList" Focusable="False">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <DockPanel MinHeight="44">
-              <Border DockPanel.Dock="Left" Width="66" VerticalAlignment="Center" CornerRadius="4"
-                      BorderBrush="#8A93A0" BorderThickness="1" Padding="0,2" Margin="0,0,12,0">
-                <TextBlock Text="{l:T Install_Waiting}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center"
-                           Foreground="#4A5360" />
+              <Border DockPanel.Dock="Left" Width="76" VerticalAlignment="Center" CornerRadius="4"
+                      BorderBrush="{Binding BadgeBorder}" Background="{Binding BadgeBackground}"
+                      BorderThickness="1" Padding="0,2" Margin="0,0,12,0">
+                <TextBlock Text="{Binding StateText}" FontSize="12" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Foreground="{Binding BadgeForeground}" />
               </Border>
-              <TextBlock Text="{Binding}" VerticalAlignment="Center" TextWrapping="Wrap"
-                         Foreground="{StaticResource MutedBrush}" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" Foreground="{Binding LabelBrush}" />
+                <DockPanel Visibility="{Binding ProgressVisibility}" Margin="0,4,0,2">
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" FontSize="12" Margin="10,0,0,0"
+                             Foreground="{StaticResource MutedBrush}" />
+                  <ProgressBar Height="6" Minimum="0" Maximum="1" Value="{Binding Fraction, Mode=OneWay}"
+                               IsIndeterminate="{Binding Indeterminate}" VerticalAlignment="Center"
+                               Foreground="{StaticResource AccentBrush}" Background="#E2E2E2" BorderThickness="0" />
+                </DockPanel>
+              </StackPanel>
             </DockPanel>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </Border>
 
-    <Border Style="{StaticResource Notice}" Margin="0,12,0,0">
+    <!-- Outcome of the run, with what to do next. -->
+    <Border x:Name="ResultCard" Style="{StaticResource Card}" Margin="0,12,0,0" Visibility="Collapsed">
+      <StackPanel>
+        <TextBlock x:Name="ResultTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock x:Name="ResultText" Margin="0,6,0,0" TextWrapping="Wrap" />
+        <WrapPanel Margin="0,14,0,0">
+          <Button x:Name="RestartNowButton" Content="{l:T Install_RestartNow}" Margin="0,0,10,0"
+                  Style="{StaticResource PrimaryButton}" Click="OnRestartNow" />
+          <Button x:Name="RestartLaterButton" Content="{l:T Install_RestartLater}" Margin="0,0,10,0"
+                  Style="{StaticResource SecondaryButton}" Click="OnRestartLater" />
+          <Button x:Name="RetryButton" Content="{l:T Install_Retry}" Margin="0,0,10,0"
+                  Style="{StaticResource PrimaryButton}" Click="OnRetry" />
+          <Button x:Name="OpenLogButton" Content="{l:T Install_OpenLog}"
+                  Style="{StaticResource SecondaryButton}" Click="OnOpenLog" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <DockPanel Margin="0,12,0,0">
+      <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="{l:T Install_Cancel}"
+              Style="{StaticResource SecondaryButton}" Click="OnCancel" />
+      <ToggleButton x:Name="DetailsToggle" Content="{l:T Install_Details}" Style="{StaticResource LinkToggle}"
+                    HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Checked="OnDetailsToggled" Unchecked="OnDetailsToggled" />
+    </DockPanel>
+
+    <!-- The technical log: what was done, or in a practice run what would be done. -->
+    <TextBox x:Name="DetailsBox" Visibility="Collapsed" IsReadOnly="True" Margin="0,8,0,0" Height="220"
+             FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+             AutomationProperties.Name="{l:T Install_Details}" />
+
+    <Border x:Name="NoticeCard" Style="{StaticResource Notice}" Margin="0,12,0,0">
       <TextBlock FontSize="13" TextWrapping="Wrap"
                  Text="{l:T Install_Notice}" />
     </Border>

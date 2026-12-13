@@ -51,6 +51,23 @@ namespace LinuxDeploy.App.Install
                 Cancellation = cancellation,
             };
 
+            UseServices(context, dryRun, reporter.Log);
+            if (!dryRun)
+            {
+                context.Journal = new Journal(AppPaths.JournalFile);
+                return context;
+            }
+
+            // A journal left by an earlier dry run describes nothing real.
+            context.Journal = new Journal(AppPaths.DryRunJournalFile);
+            context.Journal.Delete();
+            return context;
+        }
+
+        // Real services, or for a dry run ones that read the real state but
+        // change a copy in memory and log.
+        private static void UseServices(InstallContext context, bool dryRun, Action<string> log)
+        {
             var settings = new SystemSettings();
             var storage = new StorageService();
             if (!dryRun)
@@ -58,8 +75,7 @@ namespace LinuxDeploy.App.Install
                 context.Storage = storage;
                 context.Firmware = new FirmwareService();
                 context.Settings = settings;
-                context.Journal = new Journal(AppPaths.JournalFile);
-                return context;
+                return;
             }
 
             DiskLayout layout = storage.ReadLayout();
@@ -69,18 +85,38 @@ namespace LinuxDeploy.App.Install
             // file can be moved out of the way.
             var drive = new DriveInfo(layout.WindowsDriveLetter + ":\\");
             long minimum = layout.Windows.Size - drive.TotalFreeSpace;
-            reporter.Log(string.Format(CultureInfo.InvariantCulture,
+            log(string.Format(CultureInfo.InvariantCulture,
                 "dry run: assuming Windows can shrink to {0} bytes; the real limit may be higher", minimum));
 
-            // A journal left by an earlier dry run describes nothing real.
-            var journal = new Journal(AppPaths.DryRunJournalFile);
-            journal.Delete();
+            context.Storage = new DryRunStorage(layout, minimum, AppPaths.DryRunStaging, log);
+            context.Firmware = new DryRunFirmware(log);
+            context.Settings = new DryRunSettings(settings, log);
+        }
 
-            context.Storage = new DryRunStorage(layout, minimum, AppPaths.DryRunStaging, reporter.Log);
-            context.Firmware = new DryRunFirmware(reporter.Log);
-            context.Settings = new DryRunSettings(settings, reporter.Log);
-            context.Journal = journal;
-            return context;
+        /// <summary>
+        /// Undoes what the journal records ("Remove Linux", RBK-2). A dry run
+        /// works on a copy of the journal, so the real one stays in place.
+        /// </summary>
+        public static InstallResult Undo(bool dryRun, IInstallReporter reporter)
+        {
+            reporter.Log(dryRun ? "mode: dry run, nothing is changed" : "mode: real removal");
+            var context = new InstallContext { DryRun = dryRun, Reporter = reporter };
+            UseServices(context, dryRun, reporter.Log);
+
+            var journal = new Journal(AppPaths.JournalFile);
+            if (dryRun)
+            {
+                Directory.CreateDirectory(AppPaths.DryRunRoot);
+                File.Copy(AppPaths.JournalFile, AppPaths.DryRunJournalFile, true);
+                journal = new Journal(AppPaths.DryRunJournalFile);
+            }
+
+            IList<string> problems = Rollback.Run(journal, context.Storage, context.Firmware, context.Settings, reporter.Log);
+            return new InstallResult
+            {
+                Outcome = problems.Count == 0 ? InstallOutcome.RolledBack : InstallOutcome.Failed,
+                Message = problems.Count == 0 ? null : string.Join("\n", problems),
+            };
         }
 
         /// <summary>Runs an installation in this process.</summary>

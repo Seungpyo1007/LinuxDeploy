@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Windows;
+using LinuxDeploy.App.Install;
 using LinuxDeploy.App.Interop;
 using LinuxDeploy.App.Localization;
 using LinuxDeploy.App.Preflight;
@@ -14,12 +16,17 @@ namespace LinuxDeploy.App
     {
         private const string PreflightReportOption = "--preflight-report";
         private const string LanguageOption = "--lang";
+        private const string InstanceName = @"Local\LinuxDeploy.Instance";
+
+        // Held for as long as the window is open (SAF-4).
+        private Mutex _instance;
 
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
 
             var args = new List<string>(e.Args);
+            Safety.Configure(args);
             string language = TakeLanguage(args);
             if (args.Count > 0)
             {
@@ -30,7 +37,22 @@ namespace LinuxDeploy.App
             }
 
             Localizer.Instance.Language = language ?? Localizer.DetectLanguage();
+
+            _instance = new Mutex(true, InstanceName, out bool first);
+            if (!first)
+            {
+                MessageBox.Show(L.T("App_AlreadyRunning"), "LinuxDeploy", MessageBoxButton.OK, MessageBoxImage.Information);
+                Shutdown(0);
+                return;
+            }
+
             new MainWindow().Show();
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            _instance?.Dispose();
+            base.OnExit(e);
         }
 
         // Removes `--lang <code>` from the arguments and returns the code, or
@@ -48,10 +70,18 @@ namespace LinuxDeploy.App
             return Localizer.Languages.Any(option => option.Code == code) ? code : null;
         }
 
-        // Headless mode: `LinuxDeploy.exe --preflight-report <file>` writes the
-        // preflight result to a file and exits with 0 when nothing blocks.
+        // Modes without a window:
+        //   --preflight-report <file>  writes the preflight result to a file
+        //                              and exits with 0 when nothing blocks
+        //   --apply <pipe>             the elevated worker started by the
+        //                              window; not meant to be run by hand
         private static int RunCommandLine(List<string> args)
         {
+            if (args.Count == 2 && args[0] == ElevatedWorker.ApplyOption)
+            {
+                return ElevatedWorker.Run(args[1]);
+            }
+
             if (args.Count != 2 || args[0] != PreflightReportOption)
             {
                 return 2;

@@ -312,6 +312,39 @@ namespace LinuxDeploy.Tests
             }
         }
 
+        public static void RollbackKeepsWhatTheInstallerReported()
+        {
+            using (TempFolder folder = Check.Folder())
+            {
+                var reporter = new RecordingReporter();
+                DiskLayout disk = SampleDisk.Create();
+                InstallContext context = Context(folder, disk, reporter);
+                long originalSize = disk.Windows.Size;
+                context.Storage.ResizeWindows(originalSize - 10 * SampleDisk.Gibibyte);
+                PartitionInfo staging = context.Storage.CreatePartition(
+                    context.Storage.ReadLayout().Windows.End, SampleDisk.Gibibyte, PartitionTypes.EfiSystem);
+                context.Journal.Append(JournalEntry.Partition, "role", "staging", "id", staging.Id.ToString("D"),
+                    "offset", staging.Offset.ToString(), "size", staging.Size.ToString());
+                context.Journal.Append(JournalEntry.Staged, "id", staging.Id.ToString("D"));
+
+                string state = System.IO.Path.Combine(context.Storage.Mount(staging.Id), "linuxdeploy");
+                System.IO.Directory.CreateDirectory(state);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(state, "result.txt"), "status=failed\nstep=Connect to the network\n");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(state, "install.log"),
+                    string.Join("\n", Enumerable.Range(1, 200).Select(number => "line " + number)));
+
+                var lines = new List<string>();
+                IList<string> problems = Rollback.Run(context.Journal, context.Storage, context.Firmware,
+                    context.Settings, lines.Add);
+
+                Check.Equal(0, problems.Count, "problems: " + string.Join("; ", problems));
+                Check.True(lines.Contains("installer: status=failed"), "result");
+                Check.True(lines.Contains("installer| line 200"), "end of the log");
+                Check.True(!lines.Contains("installer| line 100"), "only the end of the log");
+                Check.True(context.Storage.ReadLayout().Find(staging.Id) == null, "staging removed");
+            }
+        }
+
         public static void RollbackFindsAPartitionThatWasNeverRecorded()
         {
             using (TempFolder folder = Check.Folder())

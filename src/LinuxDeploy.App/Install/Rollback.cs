@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Text;
 using LinuxDeploy.App.Platform;
 
 namespace LinuxDeploy.App.Install
@@ -13,6 +15,9 @@ namespace LinuxDeploy.App.Install
     /// </summary>
     public static class Rollback
     {
+        private const int InstallerLogLines = 80;
+        private const int InstallerLogBytes = 64 * 1024;
+
         /// <summary>Returns the problems met; empty when everything was undone.</summary>
         public static IList<string> Run(Journal journal, IStorageService storage, IFirmwareService firmware,
             ISystemSettings settings, Action<string> log)
@@ -59,6 +64,14 @@ namespace LinuxDeploy.App.Install
                         partitions.Add(found.Id);
                     }
                 });
+            }
+
+            // The installer leaves its result on the staging partition,
+            // which is about to go: this is the last chance to keep it.
+            JournalEntry staged = entries.LastOrDefault(entry => entry.Kind == JournalEntry.Staged);
+            if (staged != null)
+            {
+                KeepInstallerResult(Guid.Parse(staged["id"]), storage, log);
             }
 
             // Windows must be what starts next before anything is deleted
@@ -153,6 +166,66 @@ namespace LinuxDeploy.App.Install
             }
 
             return problems;
+        }
+
+        // Copies what the unattended installer reported into the log (RBK-6).
+        // Only informative, so nothing that goes wrong here stops the removal.
+        private static void KeepInstallerResult(Guid partition, IStorageService storage, Action<string> log)
+        {
+            try
+            {
+                // Linux removes the partition once it is installed.
+                if (storage.ReadLayout().Find(partition) == null)
+                {
+                    return;
+                }
+
+                string folder = Path.Combine(storage.Mount(partition), "linuxdeploy");
+                try
+                {
+                    string result = Path.Combine(folder, "result.txt");
+                    if (!File.Exists(result))
+                    {
+                        log("installer: it left no result, so it did not run or did not get to its end");
+                        return;
+                    }
+
+                    foreach (string line in LastLines(result))
+                    {
+                        log("installer: " + line);
+                    }
+
+                    string output = Path.Combine(folder, "install.log");
+                    if (File.Exists(output))
+                    {
+                        foreach (string line in LastLines(output))
+                        {
+                            log("installer| " + line);
+                        }
+                    }
+                }
+                finally
+                {
+                    storage.Unmount(partition);
+                }
+            }
+            catch (Exception error)
+            {
+                log("installer: its result could not be read: " + error.Message);
+            }
+        }
+
+        private static IEnumerable<string> LastLines(string path)
+        {
+            using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                file.Seek(-Math.Min(file.Length, InstallerLogBytes), SeekOrigin.End);
+                using (var reader = new StreamReader(file, Encoding.UTF8))
+                {
+                    string[] lines = reader.ReadToEnd().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                    return lines.Skip(Math.Max(0, lines.Length - InstallerLogLines)).ToList();
+                }
+            }
         }
     }
 }

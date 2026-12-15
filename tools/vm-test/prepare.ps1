@@ -2,7 +2,7 @@
 # the files LinuxDeploy would put on the staging partition, a script that
 # lays out a disk like a Windows computer's, and an empty disk image.
 # The image is the one a practice run of LinuxDeploy downloaded.
-param([string]$Desktop = 'none', [string]$Locale = 'ko_KR', [string]$Keyboard = 'kr', [string]$Profile = 'asus-rog-flow-z13-2025', [string]$Configuration = 'Debug', [string]$Password = 'vm-test-only', [switch]$Claude,
+param([string]$Desktop = 'none', [string]$Locale = 'ko_KR', [string]$Keyboard = 'kr', [string]$Profile = 'asus-rog-flow-z13-2025', [string]$Configuration = 'Debug', [string]$Password = 'vm-test-only', [string[]]$Programs = @('firefox'), [string]$ProgramsFile = '',
     [string]$WorkDir = (Join-Path $env:TEMP 'LinuxDeploy.vm'),
     [string]$Iso = (Get-ChildItem "$env:ProgramData\LinuxDeploy\cache\*.iso" | Sort-Object Name | Select-Object -Last 1).FullName)
 $ErrorActionPreference = 'Stop'
@@ -39,7 +39,19 @@ $plan.UserName = 'hsp'
 $plan.PasswordHash = (T 'LinuxDeploy.App.Security.Sha512Crypt').GetMethod('Hash', [type[]]@([string])).Invoke($null, @($Password))
 $plan.ComputerName = 'vmtest'; $plan.Locale = $Locale; $plan.TimeZone = 'Asia/Seoul'; $plan.Keyboard = $Keyboard
 $plan.Desktop = $Desktop; $plan.FileSystem = 'ext4'; $plan.DeviceProfile = $Profile; $plan.LinuxBytes = 24 * $GiB
-$plan.SetUpWithClaude = [bool]$Claude
+$catalog = (T 'LinuxDeploy.App.Programs.ProgramCatalog').GetMethod('BuiltIn').Invoke($null, @())
+if ($ProgramsFile) { $catalog.AddFile((Resolve-Path $ProgramsFile).Path) }
+$picked = @(); $browser = $null
+foreach ($group in $catalog.Groups) {
+    foreach ($program in $group.Programs) {
+        if ($program.Id -notin $Programs -or ($Desktop -eq 'none' -and $program.NeedsDesktop)) { continue }
+        $picked += $program
+        if ($group.Id -eq 'browser' -and -not $browser) { $browser = $program }
+    }
+}
+$chosen = [Array]::CreateInstance((T 'LinuxDeploy.App.Programs.ProgramEntry'), $picked.Count)
+for ($i = 0; $i -lt $picked.Count; $i++) { $chosen.SetValue($picked[$i], $i) }
+(T 'LinuxDeploy.App.Install.PlanBuilder').GetMethod('AddPrograms').Invoke($null, @($plan, $chosen, $browser))
 
 $reader = [Activator]::CreateInstance((T 'LinuxDeploy.App.Payload.IsoReader'), @($iso))
 try {

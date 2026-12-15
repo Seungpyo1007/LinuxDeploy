@@ -183,7 +183,7 @@ tools\vm-test\run.ps1 -Mode helper -Script inspect.sh -Log inspect.log   # what 
 
 `-Desktop` takes `none`, `plasma`, `gnome` or `hyprland`; `-Locale` and
 `-Keyboard` choose the language and layout (`ja_JP` and `jp`, for
-example). `prepare.ps1 -Claude` ticks the beta option, and `run.ps1 -Window`
+example). `prepare.ps1 -Programs firefox,codex` chooses programs, and `run.ps1 -Window`
 opens the VM in a window to use it by hand. `run.ps1 -Audio` adds a sound card for the volume keys
 (`keys.ps1 -Combo volumeup`). With a desktop,
 log in on the login screen with `keys.ps1 -Text <password>`; a key chord

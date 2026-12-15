@@ -6,7 +6,7 @@ been, the program only makes practice runs (see "The lock").
 
 ## Components
 
-The program is two binaries:
+The program is two binaries, and a third that it carries inside it:
 
 - **LinuxDeploy.exe** (WPF, .NET Framework 4.8) owns the user interface,
   all text, the rules that judge the system check, the download, the
@@ -16,6 +16,10 @@ The program is two binaries:
   access: the queries behind the system check and UEFI boot entries. It
   reports facts and carries out single operations. It never decides and
   never shows text.
+- **LinuxDeploy.Boot.efi** (C++20, no runtime library) is the boot menu of
+  the installed computer. It is a UEFI program, embedded in
+  LinuxDeploy.exe and copied to the Linux boot partition by the installer
+  (see "The boot menu").
 
 .NET Framework 4.8 ships with Windows 10 (1903 and later) and Windows 11,
 so the application runs without installing a runtime.
@@ -262,9 +266,38 @@ the root partition into it.
   on the staging partition, and the menu timeout is set to zero. Files are
   read straight out of the image with a small ISO 9660 (Joliet) reader, so
   nothing is mounted.
-- **The installed system.** GRUB on the Linux boot partition, with an
-  entry that chain-loads the Windows boot manager. Registering it with the
-  firmware is the script's last step.
+- **The installed system.** Two firmware entries on the Linux boot
+  partition: the boot menu, and behind it GRUB with an entry that
+  chain-loads the Windows boot manager. Registering them is the script's
+  last step.
+
+### The boot menu
+
+`src/LinuxDeploy.Boot` is started by the firmware and lives in
+`\EFI\LinuxDeploy` on the Linux boot partition, with two files next to it:
+
+| File | Written by | Contents |
+| --- | --- | --- |
+| `menu.bin` | The application, on Windows | The pictures and texts, already drawn. The firmware has no fonts, and Windows has them for every language |
+| `menu.conf` | `install.sh` | The countdown, the identifier of the partition Windows starts from, the kernel and its parameters, the boot loader to fall back to |
+
+It appears without a flicker because it keeps the screen mode the firmware
+chose, reads what is on the screen and dims that to black before it draws,
+and copies only finished pictures to the screen. Pictures are stored four
+times as large as a screen 800 dots high needs and are averaged down to
+the size at hand.
+
+Linux is started by loading the kernel as a UEFI program, with the
+parameters `grub-mkconfig` found; Windows by loading its own boot manager
+from its own partition, which is only read. The menu writes nothing
+anywhere, not even a setting.
+
+Three things can go wrong, and each ends in GRUB: a missing or damaged
+file or a screen the menu cannot use (it starts GRUB itself), a system
+that does not start (the same), and a missing or damaged menu program
+(the firmware goes on to its second entry). Esc opens GRUB on purpose, for
+its repair entries. Changing `/etc/default/grub` later does not change
+`menu.conf`.
 
 ### Processes
 

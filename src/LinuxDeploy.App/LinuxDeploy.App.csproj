@@ -117,6 +117,8 @@
     <Compile Include="Views\InstallView.xaml.cs">
       <DependentUpon>InstallView.xaml</DependentUpon>
     </Compile>
+    <Compile Include="BootMenu\BootMenuArt.cs" />
+    <Compile Include="BootMenu\BootMenuFiles.cs" />
     <Compile Include="Wizard\DeviceInfo.cs" />
     <Compile Include="Wizard\IWizardStep.cs" />
     <Compile Include="Wizard\Motion.cs" />
@@ -158,6 +160,11 @@
   <ItemGroup>
     <None Include="app.manifest" />
     <Resource Include="Assets\LinuxDeploy.ico" />
+    <!-- Built by LinuxDeploy.Boot, which the solution builds first. -->
+    <EmbeddedResource Include="$(OutputPath)LinuxDeploy.Boot.efi">
+      <LogicalName>LinuxDeploy.App.BootMenu.menu.efi</LogicalName>
+      <Visible>false</Visible>
+    </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\install.sh">
       <LogicalName>LinuxDeploy.App.Providers.Arch.install.sh</LogicalName>
     </EmbeddedResource>

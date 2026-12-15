@@ -114,6 +114,16 @@ USB tethering: that tells a Wi-Fi problem from any other.
 Before anything else, choose Windows in the boot menu once and check that
 it starts.
 
+The menu itself has only met the firmware of a virtual machine, which has
+no driver for a mouse or touch. Look at these as well:
+
+| Check | When it fails |
+| --- | --- |
+| The manufacturer's logo dims and the two disks rise, without a flicker | Note what is seen; a film with a phone helps |
+| The movement is smooth and takes about a second | Note how long it takes |
+| A finger on a disk starts that system | The firmware may have no touch driver; use the keyboard |
+| The arrow keys and Enter work with the keyboard attached | Wait five seconds: Linux starts by itself |
+| The menu does not appear, or stops | Hold the power button for ten seconds, open the firmware's own boot menu and choose "Arch Linux" (GRUB) or "Windows Boot Manager" |
 ## Round 5: the device in Linux
 
 | Check | How |

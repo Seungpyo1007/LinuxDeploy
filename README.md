@@ -94,6 +94,7 @@ Graphs of every step and every component are in
 | `Profiles` | Hardware-specific additions as data files |
 | `Interop` | `NativeCore` is the only place that calls the native library |
 | `LinuxDeploy.Core` | Reads firmware, registry, disk and power state, and writes UEFI boot entries. It never decides anything and never shows text |
+| `LinuxDeploy.Boot` | The boot menu of the installed computer: a UEFI program inside `LinuxDeploy.exe`. It starts Linux or Windows and writes nothing |
 
 ## Disk layout
 
@@ -158,6 +159,7 @@ Downloads, logs and the files of a practice run are kept under
 | Path | Contents |
 | --- | --- |
 | `src/LinuxDeploy.Core` | Native library. Public headers are in `include/linuxdeploy` |
+| `src/LinuxDeploy.Boot` | Boot menu, a UEFI program without a runtime library |
 | `src/LinuxDeploy.App/Views` | Wizard screens and the introduction |
 | `src/LinuxDeploy.App/Wizard` | Step interface, shared state, animations |
 | `src/LinuxDeploy.App/Localization` | Language files and their loader |

@@ -50,7 +50,13 @@ case ""$name"" in
         : > ""$t/etc/pacman.conf""
         if [ -e ""$SB/pacstrap-fails"" ]; then exit 1; fi ;;
     arch-chroot)
-        if [ ""$2"" = chpasswd ]; then cat > ""$SB/chpasswd.txt""; fi ;;
+        if [ ""$2"" = chpasswd ]; then cat > ""$SB/chpasswd.txt""; fi
+        if [ ""$2"" = grub-mkconfig ] && [ ! -e ""$SB/no-kernel-line"" ]; then
+            mkdir -p ""$1/boot/grub""
+            printf 'menu {\n\tlinux\t/vmlinuz-linux root=UUID=5E6F rw  loglevel=3 quiet \n}\n' > ""$1/boot/grub/grub.cfg""
+            : > ""$1/boot/amd-ucode.img""
+            : > ""$1/boot/initramfs-linux.img""
+        fi ;;
 esac
 exit 0
 ";
@@ -285,6 +291,56 @@ echo $? > ""$SB/exit.txt""
                 Check.True(box.Calls.Any(call => call.StartsWith("pacstrap", StringComparison.Ordinal)
                     && call.Contains(" amd-ucode") && call.Contains(" plasma-meta") && !call.Contains("btrfs-progs")),
                     "package list");
+            }
+        }
+
+        public static void TheBootMenuStartsTheKernelAndGrubStaysBehindIt()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                Directory.CreateDirectory(box.PathOf("media/linuxdeploy/boot"));
+                box.Write("media/linuxdeploy/boot/menu.efi", "program");
+                box.Write("media/linuxdeploy/boot/menu.bin", "pictures");
+                box.Run();
+                Check.Equal(0, box.ExitCode, "exit code: " + box.Output);
+
+                const string Folder = "target/boot/EFI/LinuxDeploy/";
+                Check.Equal("program", box.Read(Folder + "menu.efi"), "program");
+                Check.Equal("pictures", box.Read(Folder + "menu.bin"), "pictures");
+                Check.Equal("timeout=5\nwindows=" + ScriptSandbox.Name(box.Request.WindowsEfi)
+                    + "\nlinux=\\vmlinuz-linux\noptions=root=UUID=5E6F rw  loglevel=3 quiet initrd=\\amd-ucode.img"
+                    + " initrd=\\initramfs-linux.img\nfallback=\\EFI\\Arch\\grubx64.efi\n", box.Read(Folder + "menu.conf"), "settings");
+
+                // What is registered last is what starts.
+                List<string> entries = box.Calls.Where(call => call.StartsWith("efibootmgr --create", StringComparison.Ordinal)).ToList();
+                Check.Equal(2, entries.Count, "firmware entries");
+                Check.True(entries[0].EndsWith(@"\EFI\Arch\grubx64.efi", StringComparison.Ordinal), "first entry: " + entries[0]);
+                Check.True(entries[1].EndsWith(@"\EFI\LinuxDeploy\menu.efi", StringComparison.Ordinal), "second entry: " + entries[1]);
+            }
+        }
+
+        public static void WithoutAKernelLineTheComputerStartsWithGrub()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                Directory.CreateDirectory(box.PathOf("media/linuxdeploy/boot"));
+                box.Write("media/linuxdeploy/boot/menu.efi", "program");
+                box.Write("media/linuxdeploy/boot/menu.bin", "pictures");
+                box.Write("no-kernel-line", string.Empty);
+                box.Run();
+                Check.Equal(0, box.ExitCode, "exit code: " + box.Output);
+                Check.Equal(1, box.Calls.Count(call => call.StartsWith("efibootmgr --create", StringComparison.Ordinal)), "firmware entries");
+                Check.True(box.Output.Contains("the computer starts with GRUB"), "the log does not say so");
             }
         }
 

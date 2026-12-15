@@ -95,6 +95,7 @@ Debian などを追加できます。
 | `Profiles` | 機種ごとの追加設定を収めたデータファイル |
 | `Interop` | ネイティブライブラリを呼ぶのは `NativeCore` だけです |
 | `LinuxDeploy.Core` | ファームウェア、レジストリ、ディスク、電源の状態を読み、UEFI の起動項目を書きます。判断はせず、文言も表示しません |
+| `LinuxDeploy.Boot` | インストールした PC のブートメニュー。`LinuxDeploy.exe` に含まれる UEFI プログラムです。Linux か Windows を起動するだけで、何も書き込みません |
 
 ## ディスク構成
 
@@ -161,6 +162,7 @@ bin\Release\LinuxDeploy.exe
 | パス | 内容 |
 | --- | --- |
 | `src/LinuxDeploy.Core` | ネイティブライブラリ。公開ヘッダーは `include/linuxdeploy` にあります |
+| `src/LinuxDeploy.Boot` | ブートメニュー。ランタイムライブラリを使わない UEFI プログラム |
 | `src/LinuxDeploy.App/Views` | ウィザードの画面と紹介画面 |
 | `src/LinuxDeploy.App/Wizard` | ステップのインターフェイス、共有状態、アニメーション |
 | `src/LinuxDeploy.App/Localization` | 言語ファイルとその読み込み |

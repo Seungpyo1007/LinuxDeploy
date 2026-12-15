@@ -291,3 +291,8 @@ Manage_NotStarted = 아무것도 지우지 않았어요. Linux는 위에 적힌 
 Manage_Continue = 계속
 App_AlreadyRunning = LinuxDeploy가 이미 실행 중이에요.
 Install_Busy = 이 단계가 끝날 때까지 기다리거나 취소를 눌러 주세요.
+
+# Drawn into the pictures of the boot menu.
+Boot_Countdown = {0}초 후 자동으로 시작합니다
+Boot_ShutDown = 시스템 종료
+Boot_Restart = 재시동

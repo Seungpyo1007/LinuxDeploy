@@ -467,6 +467,10 @@ namespace LinuxDeploy.Tests
                     Check.True(!content.Files.Keys.Any(key => key.StartsWith("linuxdeploy/home/", StringComparison.Ordinal)),
                         "settings files for a desktop that needs none");
 
+                    byte[] program = content.Files["linuxdeploy/boot/menu.efi"];
+                    Check.True(program[0] == 'M' && program[1] == 'Z', "boot menu program");
+                    CheckPictures(content.Files["linuxdeploy/boot/menu.bin"]);
+
                     request.Plan.Desktop = "hyprland";
                     StagingContent hyprland = new ArchProvider(url => null).BuildStaging(request);
                     Check.Equal("fuzzel/fuzzel.ini,hypr/hypridle.conf,hypr/hyprland.lua,hypr/hyprlock.conf,kitty/kitty.conf,waybar/config.jsonc,waybar/style.css",
@@ -491,6 +495,26 @@ namespace LinuxDeploy.Tests
             request.ReadImageFile = path => new byte[0];
 
             Check.Throws<InstallException>(() => new ArchProvider(url => null).BuildStaging(request), "no loader entries");
+        }
+
+        // Reads the file the way the boot menu does.
+        private static void CheckPictures(byte[] file)
+        {
+            Check.Equal("LDMENU1\0", Encoding.ASCII.GetString(file, 0, 8), "first bytes");
+            Check.Equal(4, BitConverter.ToInt32(file, 8), "stored size");
+            int count = BitConverter.ToInt32(file, 12);
+            Check.Equal(18, count, "number of pictures");
+            int at = 16;
+            for (int i = 0; i < count; i++)
+            {
+                int id = BitConverter.ToInt32(file, at);
+                int size = BitConverter.ToInt32(file, at + 4) * BitConverter.ToInt32(file, at + 8) * BitConverter.ToInt32(file, at + 12);
+                at += 20;
+                Check.True(file.Skip(at).Take(size).Any(value => value != 0), "picture " + id + " is empty");
+                at += size;
+            }
+
+            Check.Equal(file.Length, at, "length");
         }
     }
 }

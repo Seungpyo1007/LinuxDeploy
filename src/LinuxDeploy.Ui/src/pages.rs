@@ -432,6 +432,12 @@ impl Window {
                     .into(),
             );
         }
+        if !report.hardware.is_empty() {
+            children.push(heading(self.t("Hardware_Title")).into());
+            children.push(hint(self.t("Hardware_Hint")).margin(Thickness::new(1.0, 0.0, 0.0, 6.0)).into());
+            let rows: Vec<View> = report.hardware.iter().map(hardware_row).collect();
+            children.push(padded(StackPanel::new().spacing(12.0).children(rows)).into());
+        }
         if !passed.is_empty() {
             children.push(heading(self.t("Check_Passed")).into());
             let rows: Vec<View> = passed
@@ -937,4 +943,23 @@ impl Window {
             ))
             .into()
     }
+}
+
+/// What to expect from one part: never in colour alone, always in words too.
+fn hardware_row(part: &model::Part) -> View {
+    let (code, brush) = match part.status.as_str() {
+        "confirmed" | "works" => ("\u{E73E}", ThemeBrush::AccentText),
+        "no" => ("\u{E711}", ThemeBrush::SystemCritical),
+        _ => ("\u{E9CE}", ThemeBrush::PrimaryText),
+    };
+    let about = [&part.name, &part.note].into_iter().filter(|text| !text.is_empty()).cloned().collect::<Vec<_>>();
+    Grid::new()
+        .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
+        .column_spacing(16.0)
+        .children((
+            glyph(code).foreground(brush).vertical_alignment(VerticalAlignment::Center),
+            Border::new().grid_column(1).content(label(part.kind.clone(), about.join("\n"))),
+            hint(part.text.clone()).vertical_alignment(VerticalAlignment::Center).grid_column(2),
+        ))
+        .into()
 }

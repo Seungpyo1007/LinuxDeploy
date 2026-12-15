@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
+using LinuxDeploy.Engine.Hardware;
 using LinuxDeploy.Engine.Install;
 using LinuxDeploy.Engine.Interop;
 using LinuxDeploy.Engine.Localization;
@@ -27,6 +28,9 @@ namespace LinuxDeploy.Engine.Serve
         public virtual PreflightReport Check() => NativeCore.RunPreflight();
 
         public virtual DeviceProfile FindProfile() => DeviceInfo.FindProfile();
+
+        /// <summary>The parts of the computer, or null when Windows does not tell.</summary>
+        public virtual IList<HardwareDevice> Hardware() => HardwareInventory.Read();
 
         /// <summary>A list of programs that is read without being asked for (docs/PROGRAMS.md).</summary>
         public virtual string ProgramsFile => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ProgramCatalog.FileName);
@@ -113,6 +117,7 @@ namespace LinuxDeploy.Engine.Serve
         private readonly string _programsError;
 
         private PreflightReport? _report;
+        private HardwareResult _hardware;
         private CancellationTokenSource _cancellation;
         private Task _work;
 
@@ -266,16 +271,19 @@ namespace LinuxDeploy.Engine.Serve
 
         private object Check(bool again)
         {
-            if (_report == null || again)
+            if (again)
             {
-                _report = _host.Check();
+                _report = null;
             }
+
+            Inspect();
 
             PreflightReport report = _report.Value;
             List<PreflightCheck> checks = PreflightEvaluator.Evaluate(report).ToList();
             int passed = checks.Count(check => check.Status == CheckStatus.Pass);
             int blocked = checks.Count(check => check.Status == CheckStatus.Blocked);
-            int attention = checks.Count - passed;
+            bool offline = _hardware != null && _hardware.NetworkMissing;
+            int attention = checks.Count - passed + (offline ? 1 : 0);
 
             double free = report.SystemVolumeFreeBytes / Gibibyte;
             double available = free - WizardState.LinuxBootGib - WizardState.WindowsReserveGib;
@@ -291,7 +299,8 @@ namespace LinuxDeploy.Engine.Serve
                     ["name"] = check.Name, ["detail"] = check.Detail, ["help"] = check.Help, ["term"] = check.TermLine,
                     ["who"] = check.Responsibility, ["status"] = check.Status.ToString().ToLowerInvariant(),
                     ["handled"] = check.HandledAutomatically,
-                }).ToList(),
+                }).Concat(offline ? new[] { OfflineWarning() } : new Dictionary<string, object>[0]).ToList(),
+                ["hardware"] = HardwareRows(),
                 ["disk"] = new Dictionary<string, object>
                 {
                     ["windows"] = report.SystemVolumeTotalBytes / Gibibyte,
@@ -481,14 +490,55 @@ namespace LinuxDeploy.Engine.Serve
             return null;
         }
 
+        // Reads the computer once. The disks and the parts take about the same
+        // time, so they are read at the same time.
+        private void Inspect()
+        {
+            if (_report != null)
+            {
+                return;
+            }
+
+            Task<HardwareResult> hardware = Task.Run(() =>
+            {
+                IList<HardwareDevice> devices = _host.Hardware();
+                return devices == null ? null : HardwareRules.BuiltIn.Evaluate(devices, _host.FindProfile()?.Confirmed);
+            });
+            PreflightReport report = _host.Check();
+            _hardware = hardware.GetAwaiter().GetResult();
+            _report = report;
+        }
+
+        private IList<Dictionary<string, object>> HardwareRows()
+        {
+            // A computer has several sound devices; one line is enough for them.
+            return (_hardware?.Parts ?? new HardwarePart[0])
+                .GroupBy(part => part.Kind == "sound" ? part.Kind + part.Expectation : part.Kind + part.Device.Id)
+                .Select(parts => parts.First())
+                .Select(part => new Dictionary<string, object>
+                {
+                    ["kind"] = L.T("Hardware_Kind_" + part.Kind),
+                    ["name"] = part.Kind == "sound" ? string.Empty : part.Device.Name,
+                    ["note"] = part.Rule.Note == null ? string.Empty : L.T("Hardware_Note_" + part.Rule.Note),
+                    ["text"] = L.T("Hardware_" + part.Expectation),
+                    ["status"] = part.Expectation.ToString().ToLowerInvariant(),
+                }).ToList();
+        }
+
+        private static Dictionary<string, object> OfflineWarning()
+        {
+            return new Dictionary<string, object>
+            {
+                ["name"] = L.T("Hardware_Offline"), ["detail"] = L.T("Hardware_Offline_Detail"), ["help"] = L.T("Hardware_Offline_Help"),
+                ["term"] = L.F("Check_Term", "Wi-Fi, Ethernet"), ["who"] = L.T("Check_Who_You"), ["status"] = "warning", ["handled"] = false,
+            };
+        }
+
         // The answers of the pages, turned into what the rest of the program
         // works with.
         private WizardState State(IDictionary<string, object> request, bool withPassword)
         {
-            if (_report == null)
-            {
-                _report = _host.Check();
-            }
+            Inspect();
 
             string desktop = Text(request, "desktop");
             List<string> chosen = Texts(request, "programs");

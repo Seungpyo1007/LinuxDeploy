@@ -51,11 +51,21 @@ pub struct Disk {
     pub step: f64,
 }
 
+/// A part of the computer and what to expect from it in Linux.
+pub struct Part {
+    pub kind: String,
+    pub name: String,
+    pub note: String,
+    pub text: String,
+    pub status: String,
+}
+
 pub struct Report {
     pub title: String,
     pub subtitle: String,
     pub blocked: bool,
     pub checks: Vec<Check>,
+    pub hardware: Vec<Part>,
     pub disk: Disk,
 }
 
@@ -78,6 +88,13 @@ impl Report {
                     Some("warning") => Status::Warning,
                     _ => Status::Blocked,
                 },
+            }),
+            hardware: list(value, "hardware", |part| Part {
+                kind: text(part, "kind"),
+                name: text(part, "name"),
+                note: text(part, "note"),
+                text: text(part, "text"),
+                status: text(part, "status"),
             }),
             disk: Disk {
                 windows: size("windows"),

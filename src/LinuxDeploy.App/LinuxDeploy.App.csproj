@@ -36,7 +36,10 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Xaml" />
+    <Reference Include="System.Xml" />
     <Reference Include="WindowsBase" />
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
@@ -78,6 +81,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="Views\ManageView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Views\InstallView.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -104,6 +111,9 @@
     <Compile Include="Views\ReviewView.xaml.cs">
       <DependentUpon>ReviewView.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\ManageView.xaml.cs">
+      <DependentUpon>ManageView.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\InstallView.xaml.cs">
       <DependentUpon>InstallView.xaml</DependentUpon>
     </Compile>
@@ -111,6 +121,29 @@
     <Compile Include="Wizard\IWizardStep.cs" />
     <Compile Include="Wizard\Motion.cs" />
     <Compile Include="Wizard\WizardState.cs" />
+    <Compile Include="Install\ElevatedWorker.cs" />
+    <Compile Include="Install\InstallFactory.cs" />
+    <Compile Include="Install\InstallPlan.cs" />
+    <Compile Include="Install\InstallRunner.cs" />
+    <Compile Include="Install\Journal.cs" />
+    <Compile Include="Install\PlanBuilder.cs" />
+    <Compile Include="Install\Rollback.cs" />
+    <Compile Include="Install\Safety.cs" />
+    <Compile Include="Install\Stages\DiskStages.cs" />
+    <Compile Include="Install\Stages\DownloadStages.cs" />
+    <Compile Include="Payload\Downloader.cs" />
+    <Compile Include="Payload\IsoReader.cs" />
+    <Compile Include="Profiles\DeviceProfile.cs" />
+    <Compile Include="Providers\Arch\ArchProvider.cs" />
+    <Compile Include="Providers\Arch\ArchReleases.cs" />
+    <Compile Include="Providers\IDistributionProvider.cs" />
+    <Compile Include="Providers\Staging.cs" />
+    <Compile Include="Security\Sha512Crypt.cs" />
+    <Compile Include="Platform\DryRunServices.cs" />
+    <Compile Include="Platform\Services.cs" />
+    <Compile Include="Platform\GptTable.cs" />
+    <Compile Include="Platform\StorageService.cs" />
+    <Compile Include="Platform\SystemServices.cs" />
     <Compile Include="Interop\NativeCore.cs" />
     <Compile Include="Localization\L.cs" />
     <Compile Include="Localization\Localizer.cs" />
@@ -123,6 +156,33 @@
   <ItemGroup>
     <None Include="app.manifest" />
     <Resource Include="Assets\LinuxDeploy.ico" />
+    <EmbeddedResource Include="Providers\Arch\install.sh">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.install.sh</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\fuzzel\fuzzel.ini">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/fuzzel/fuzzel.ini</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\hypr\hyprland.lua">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/hypr/hyprland.lua</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\hypr\hypridle.conf">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/hypr/hypridle.conf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\hypr\hyprlock.conf">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/hypr/hyprlock.conf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\kitty\kitty.conf">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/kitty/kitty.conf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\waybar\config.jsonc">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/waybar/config.jsonc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\waybar\style.css">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/waybar/style.css</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Profiles\asus-rog-flow-z13-2025.json">
+      <LogicalName>LinuxDeploy.App.Profiles.asus-rog-flow-z13-2025.json</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Localization\Strings\en.txt">
       <LogicalName>LinuxDeploy.App.Localization.Strings.en.txt</LogicalName>
     </EmbeddedResource>

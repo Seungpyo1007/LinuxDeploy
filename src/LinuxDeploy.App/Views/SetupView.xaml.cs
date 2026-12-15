@@ -5,6 +5,8 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using LinuxDeploy.App.Localization;
+using LinuxDeploy.App.Profiles;
+using LinuxDeploy.App.Security;
 using LinuxDeploy.App.Wizard;
 
 namespace LinuxDeploy.App.Views
@@ -16,7 +18,7 @@ namespace LinuxDeploy.App.Views
             new Regex("^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$");
 
         private bool _prefilled;
-        private string _profile;
+        private DeviceProfile _profile;
 
         public SetupView()
         {
@@ -45,7 +47,7 @@ namespace LinuxDeploy.App.Views
             L.Refresh(KeyboardBox);
             if (_profile != null)
             {
-                ProfileCheck.Content = L.F("Setup_Profile", _profile);
+                ProfileCheck.Content = L.F("Setup_Profile", _profile.Name);
             }
         }
 
@@ -66,8 +68,6 @@ namespace LinuxDeploy.App.Views
                 return L.T("Setup_Error_Password");
             }
 
-            // The password stays in the input controls; only a hash will ever
-            // be handed to the installer.
             if (PasswordInput.Password != ConfirmInput.Password)
             {
                 return L.T("Setup_Error_Mismatch");
@@ -79,9 +79,15 @@ namespace LinuxDeploy.App.Views
             state.TimeZone = L.SelectedId(TimeZoneBox);
             state.Keyboard = L.SelectedId(KeyboardBox);
             state.Desktop = DesktopGnome.IsChecked == true ? "gnome"
+                : DesktopHyprland.IsChecked == true ? "hyprland"
                 : DesktopNone.IsChecked == true ? "none"
                 : "plasma";
-            state.DeviceProfile = _profile != null && ProfileCheck.IsChecked == true ? _profile : null;
+            bool useProfile = _profile != null && ProfileCheck.IsChecked == true;
+            state.DeviceProfile = useProfile ? _profile.Name : null;
+            state.DeviceProfileId = useProfile ? _profile.Id : null;
+
+            // From here on only the salted hash exists outside the input controls.
+            state.PasswordHash = Sha512Crypt.Hash(PasswordInput.Password);
             return null;
         }
 

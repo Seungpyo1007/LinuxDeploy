@@ -1,0 +1,54 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting. If the problem could cost someone their data or
+        is a security problem, do not post it here: see the security policy.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start LinuxDeploy
+        2. Choose ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LinuxDeploy version
+      placeholder: 0.1.0-preview
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: System check report
+      description: >
+        Run `LinuxDeploy.exe --preflight-report report.txt` and paste the file
+        here. It describes the PC and contains no personal data.
+      render: text
+  - type: input
+    id: device
+    attributes:
+      label: PC model and Windows version
+      placeholder: ASUS ROG Flow Z13 (2025), Windows 11 24H2
+  - type: dropdown
+    id: language
+    attributes:
+      label: Interface language
+      options:
+        - English
+        - Korean
+        - Japanese

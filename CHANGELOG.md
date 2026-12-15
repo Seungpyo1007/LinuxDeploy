@@ -1,0 +1,117 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.2.0-preview] - 2026-12-15
+
+Installing and removing work in a virtual machine with Windows 11. On a
+real computer installation stays locked: Install starts a practice run.
+
+### Added
+
+- The install step downloads the Arch Linux image, continues an
+  interrupted download, falls back to another mirror, and checks the
+  SHA-256 checksum published on archlinux.org.
+- Practice run: every stage is carried out as far as it can be without
+  changing the computer, and each change is written to a log instead.
+  Real installation stays locked until it has been tested in a virtual
+  machine.
+- Written, and locked behind the practice run: shrinking the Windows
+  volume, creating the partitions, copying the installer, the one-time
+  boot entry, the unattended install script, the journal, rollback and a
+  manage screen that removes Linux again.
+- The review step offers to hand the current Wi-Fi network to the
+  installer and can save the plan as a text file.
+- Device profile for the ASUS ROG Flow Z13 (2025).
+- `--dry-run` option. Downloads and logs are kept under
+  `%ProgramData%\LinuxDeploy`.
+- Tests, run by the build check. They include running the install script
+  and its first-start script in a sandbox with stand-in programs.
+- `tools/vm-test`: runs the installer, the installed system's boot menu
+  and its first start in a QEMU virtual machine.
+- Hyprland as a desktop choice. It is installed ready to use: a bar, a
+  program launcher, a terminal, a lock screen, a login screen, sound
+  and, for Korean and Japanese, an input method, with their settings in
+  the new user's home folder.
+- `tools/vm-test/windows`: puts Windows 11 in a virtual machine and runs
+  a real installation and its removal there.
+- Issue forms, a pull request template, a security policy and a code of
+  conduct.
+- Build check for every pull request and a workflow that builds a release
+  from a tag.
+
+### Fixed
+
+- Rollback finds a partition that was created but not yet recorded, never
+  deletes one that is not where it was created, and says so instead of
+  reporting success when Windows did not get its space back.
+- Only partitions that can be the program's own are ever formatted or
+  deleted, whatever the journal names.
+- The installer's boot entry never takes a number the boot order still
+  names, and is removed once Linux is installed.
+- The installer is told to keep its partition mounted.
+- Found by running the installer in a virtual machine: the boot menu no
+  longer lists every firmware entry, the install log is kept in the new
+  system, waiting for a network no longer fills the screen with errors,
+  the hardware clock is read as local time but never written, the clock
+  is synchronised before packages are checked, and the first-start files
+  remove themselves.
+
+- Found by a real installation in a virtual machine with Windows: the
+  installer's boot entry named its partition by the number Windows
+  reports, which is not the partition's place on the disk, so the
+  firmware started Windows again. The place is now read from the disk.
+- Mounting the installer's partition no longer fails with "invalid
+  parameter".
+- Removing Linux a second time, after a first attempt that did not
+  finish, no longer mistakes the regrown Windows partition for a
+  stranger's.
+- A second installation is refused while an earlier one is still
+  recorded.
+- The window no longer opens taller than the screen, where its buttons
+  ended up under the taskbar.
+- The image is no longer said to be checked against a PGP signature,
+  which this version does not do.
+- Answering No to the administrator prompt when removing Linux no
+  longer reads as a removal that failed halfway.
+- When the installer fails, its reason is kept in the program's log. It
+  used to be deleted together with the installer's partition.
+- The installer gives up on a network without internet after three
+  minutes, as it says, instead of up to thirteen.
+- The line under a page title is no longer cut off when the page is
+  scrolled.
+
+### Changed
+
+- Linux always gets its own 1 GiB startup partition; the Windows startup
+  partition is never written to.
+- Encrypting the Linux partition is shown as unavailable.
+- Only one LinuxDeploy window can be open at a time.
+- The README shows drawn images only, so nothing appears as code where
+  Mermaid is not rendered.
+- The project follows Git Flow: `develop` is the default branch.
+
+## [0.1.0-preview] - 2026-12-13
+
+First preview. Nothing is installed and nothing on the disk is changed.
+
+### Added
+
+- System check: firmware, disk layout, Secure Boot, BitLocker, Fast
+  Startup, free space and power, each with a plain explanation and steps
+  to fix.
+- Animated introduction with a simple and an advanced mode.
+- Interface in English, Korean and Japanese.
+- Wizard: distribution, account, space and a review of every change.
+- `--preflight-report <file>` writes the system check to a text file
+  without opening a window.
+- `--lang` selects the interface language.
+
+[Unreleased]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.2.0-preview...develop
+[0.2.0-preview]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.1.0-preview...v0.2.0-preview
+[0.1.0-preview]: https://github.com/Seungpyo1007/LinuxDeploy/releases/tag/v0.1.0-preview

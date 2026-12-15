@@ -51,11 +51,28 @@ namespace LinuxDeploy.App.Wizard
 
         public bool Encrypt { get; set; }
 
+        /// <summary>Salted hash of the account password; the password itself is never kept.</summary>
+        public string PasswordHash { get; set; }
+
+        /// <summary>Id of the device profile to apply, or null for none.</summary>
+        public string DeviceProfileId { get; set; }
+
+        /// <summary>Name of the Wi-Fi network the computer is connected to, or null.</summary>
+        public string WifiName { get; set; }
+
+        /// <summary>True when the user agreed to hand that network to the installer.</summary>
+        public bool CopyWifi { get; set; }
+
         /// <summary>
-        /// True when the existing EFI system partition is too small to share,
-        /// so Linux gets a boot partition of its own.
+        /// Counts how often Install was pressed. The install step starts a
+        /// run when the number changed, and not when it is merely shown again.
         /// </summary>
-        public bool NeedsLinuxBootPartition =>
-            Report.EspSizeBytes < PreflightEvaluator.ComfortableEspBytes;
+        public int InstallRequests { get; set; }
+
+        /// <summary>
+        /// Linux always gets a boot partition of its own, so the EFI system
+        /// partition Windows starts from is never written to.
+        /// </summary>
+        public bool NeedsLinuxBootPartition => true;
     }
 }

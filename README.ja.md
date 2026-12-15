@@ -13,10 +13,19 @@
   <a href="README.md">English</a> | <a href="README.ko.md">한국어</a> | <b>日本語</b>
 </p>
 
+<p align="center">
+  <a href="https://github.com/Seungpyo1007/LinuxDeploy/actions/workflows/build.yml"><img src="https://github.com/Seungpyo1007/LinuxDeploy/actions/workflows/build.yml/badge.svg?branch=develop" alt="Build"></a>
+  <a href="https://github.com/Seungpyo1007/LinuxDeploy/releases"><img src="https://img.shields.io/github/v/release/Seungpyo1007/LinuxDeploy?include_prereleases&amp;label=release" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Seungpyo1007/LinuxDeploy" alt="License: GPL-3.0"></a>
+</p>
+
 > [!WARNING]
-> **プレビュー版です。** ウィザード、PC のチェック、紹介画面は動作します。
-> インストール本体はまだ実装されていないため、ディスクは一切変更されません。
-> 正式リリースが出るまでは、頼りにしないでください。
+> **プレビュー版です。実際のインストールはロックされています。** 再起動までの
+> 処理はすべて書かれ、仮想マシンで実行済みですが、実際の PC ではまだ
+> 実行していません。実際の PC での検証が終わるまで、「インストール」を押すと
+> **練習実行**が始まります。イメージをダウンロードして検証し、インストーラーに
+> 必要なファイルをすべて作りますが、変更内容はログに書くだけです。ディスクは
+> 一切変更されません。
 
 ## できること
 
@@ -33,7 +42,7 @@ Debian などを追加できます。
 
 ## 動作の流れ
 
-実線の箱は実装済み、破線の箱は予定です。
+実線のステップは動作します。破線のステップは実装済みですが、まだ実際のディスクでは実行していません。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/flow.ja.dark.svg">
@@ -47,226 +56,31 @@ Debian などを追加できます。
 | PC のチェック: ファームウェア、ディスク構成、セキュアブート、BitLocker、高速スタートアップ、空き容量、電源 | 完了 |
 | 紹介画面と、かんたん/くわしいモード | 完了 |
 | 英語・韓国語・日本語の画面 | 完了 |
-| ウィザード: ディストリビューション、アカウント、容量、確認 | 完了(回答を集めるだけ) |
-| イメージのダウンロードと SHA-256・PGP 検証 | 予定 |
-| 無人インストール設定(`archinstall`) | 予定 |
-| ボリューム縮小、パーティション、一度だけの起動項目 | 予定 |
-| 変更の記録とロールバック | 予定 |
-| デバイスプロファイル(まず ASUS ROG Flow Z13) | 予定 |
+| ウィザード: ディストリビューション、アカウント、容量、確認、Wi-Fi の引き継ぎ、計画の保存 | 完了 |
+| イメージのダウンロード(再開、別サーバーへの切り替え)と SHA-256 検証 | 完了 |
+| 練習実行: すべてのステップを進め、変更はログに書くだけ | 完了 |
+| ボリューム縮小、パーティション、インストーラーのコピー、一度だけの起動項目 | Windows 11 の仮想マシンで実際に実行済み、まだロック中 |
+| 無人インストールスクリプト(`pacstrap`)、Linux と Windows の起動メニュー | 仮想マシンで実行済み、実機では未実行 |
+| 変更の記録、ロールバック、「Linux を削除」 | Windows 11 の仮想マシンで実際に実行済み、まだロック中 |
+| デバイスプロファイル(まず ASUS ROG Flow Z13) | 仮想マシンでパッケージの導入まで確認、実機では未実行 |
+| イメージの PGP 署名検証 | 予定 |
+| Linux パーティションの暗号化、BitLocker が有効な PC へのインストール | 予定 |
 | ほかのディストリビューション(まず Debian) | 予定 |
 
 ## アーキテクチャ
 
 プログラムは 2 つのバイナリでできています。ウィンドウ、ウィザード、
-すべての文言は .NET Framework アプリケーションにあり、Win32 を直接扱う
-部分は小さな C インターフェイスの裏にあるネイティブライブラリにあります。
+インストールの各ステップ、すべての文言は .NET Framework アプリケーションに
+あり、PC の状態を読む部分と UEFI の起動項目を書く部分は、小さな C
+インターフェイスの裏にあるネイティブライブラリにあります。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture.ja.dark.svg">
-  <img src="docs/assets/architecture.ja.light.svg" alt="" width="100%">
+  <img src="docs/assets/architecture.ja.light.svg" alt="アーキテクチャ: アプリケーションがネイティブライブラリを呼び、ライブラリが Windows とハードウェアを読みます" width="100%">
 </picture>
 
-<details>
-<summary>詳しいグラフ</summary>
-
-安全のしくみを含むすべてのステップ:
-
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
-flowchart TD
-    classDef done fill:#D6E9FB,stroke:#0B5CAD,stroke-width:1.5px,color:#1B1B1B
-    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
-    classDef safety fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B,stroke-dasharray:5 4
-
-    subgraph WIN["Windows の中で"]
-        intro(["紹介: 言語とモードの選択"])
-        check{"PC のチェック"}
-        answers("質問に答える: アカウント、容量、オプション")
-        review("変更内容の確認")
-        image("イメージのダウンロードと検証")
-        fast("高速スタートアップを無効にする")
-        shrink("Windows のボリュームを縮小")
-        stage("パーティション作成、インストーラーをコピー")
-        entry("一度だけ使う起動項目を追加")
-    end
-
-    subgraph BOOT["再起動のあと"]
-        installer("無人インストーラー")
-        menu(["起動メニュー: Linux または Windows"])
-    end
-
-    subgraph SAFE["安全のしくみ"]
-        journal[("完了した変更の記録")]
-        rollback("元に戻す: Windows に領域を返す")
-        windows("PC はまた Windows で起動")
-    end
-
-    intro --> check
-    check -- "ブロック: 直して再チェック" --> check
-    check -- "準備完了" --> answers
-    answers --> review
-    review -- "インストール" --> image
-    image --> fast
-    fast --> shrink
-    shrink --> stage
-    stage --> entry
-    entry -- "再起動" --> installer
-    installer --> menu
-
-    fast -.-> journal
-    shrink -.-> journal
-    stage -.-> journal
-    entry -.-> journal
-    journal -- "中止または失敗" --> rollback
-    installer -- "起動できない、または失敗" --> windows
-    windows --> rollback
-
-    class intro,check,answers,review done
-    class image,fast,shrink,stage,entry,installer,menu planned
-    class journal,rollback,windows safety
-    style WIN fill:#F4F7FB,stroke:#C9D6E6
-    style BOOT fill:#F3F0FF,stroke:#CFC8FF
-    style SAFE fill:#FFF8EE,stroke:#F0C993
-```
-
-アプリケーションの内部:
-
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
-flowchart TB
-    classDef entry fill:#0B5CAD,stroke:#083F78,color:#FFFFFF
-    classDef ui fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
-    classDef logic fill:#E6E1FF,stroke:#7A6BD1,color:#1B1B1B
-    classDef text fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
-    classDef native fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
-    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
-
-    cli(["App: ウィンドウまたはコマンドライン"])
-
-    subgraph WIZ["Wizard"]
-        direction LR
-        main("MainWindow") ~~~ state("WizardState") ~~~ motion("Motion") ~~~ device("DeviceInfo")
-    end
-
-    subgraph UI["Views"]
-        direction LR
-        onboarding("OnboardingView") ~~~ syscheck("SystemCheckView") ~~~ steps("Distribution, Setup, Disk, Review, Install")
-    end
-
-    subgraph PRE["Preflight"]
-        direction LR
-        evaluator("PreflightEvaluator") ~~~ formatter("PreflightReportFormatter")
-    end
-
-    subgraph L10N["Localization"]
-        direction LR
-        localizer("Localizer") ~~~ strings("en.txt, ko.txt, ja.txt")
-    end
-
-    subgraph NEXT["予定"]
-        direction LR
-        orchestrator("インストールの進行管理と記録") ~~~ providers("プロバイダー: Arch, Debian") ~~~ payload("ペイロード: ダウンロード, SHA-256, PGP") ~~~ unattended("無人インストール設定") ~~~ profiles("デバイスプロファイル")
-    end
-
-    subgraph INTEROP["Interop"]
-        nativecore("NativeCore")
-    end
-
-    core(["LinuxDeploy.Core.dll"])
-
-    cli --> WIZ
-    cli -- "ウィンドウなしでレポート" --> PRE
-    WIZ --> UI
-    UI --> PRE
-    UI --> L10N
-    PRE --> L10N
-    UI --> INTEROP
-    UI -.-> NEXT
-    NEXT -.-> INTEROP
-    INTEROP -- "P/Invoke" --> core
-
-    class cli entry
-    class main,state,motion,device,onboarding,syscheck,steps ui
-    class evaluator,formatter logic
-    class localizer,strings text
-    class nativecore,core native
-    class orchestrator,providers,payload,unattended,profiles planned
-    style WIZ fill:#F4F7FB,stroke:#A9D4FA
-    style UI fill:#F4F7FB,stroke:#A9D4FA
-    style PRE fill:#F6F4FF,stroke:#CFC8FF
-    style L10N fill:#FFF8EE,stroke:#F0C993
-    style INTEROP fill:#F2F4F7,stroke:#B8C2CF
-    style NEXT fill:#FFFFFF,stroke:#8A93A0,stroke-dasharray:5 4
-```
-
-アプリケーションからハードウェアまで:
-
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
-flowchart LR
-    classDef native fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
-    classDef core fill:#E6E1FF,stroke:#7A6BD1,color:#1B1B1B
-    classDef os fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
-    classDef hw fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
-    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
-
-    interop(["Interop: NativeCore"])
-
-    subgraph CORE["LinuxDeploy.Core.dll - C++20, C インターフェイス"]
-        corebase("core: ld_core_version, ld_firmware_get_type")
-        preflight("preflight: ld_preflight_run")
-        volume("volume: 縮小")
-        partition("partition: 作成, フォーマット")
-        bootentry("bootentry: 一度だけの項目")
-    end
-
-    subgraph OS["Windows"]
-        fw("GetFirmwareType")
-        reg("レジストリ: セキュアブート, 高速スタートアップ")
-        shell("シェルプロパティ: BitLocker の状態")
-        power("GetSystemPowerStatus")
-        ioctl("ディスクとボリュームの IOCTL")
-        vds("ボリュームとパーティションの管理")
-        nvram("UEFI 変数へのアクセス")
-    end
-
-    subgraph HW["この PC"]
-        firmware[("UEFI ファームウェア")]
-        disk[("ディスク: 起動用パーティション, Windows, Linux")]
-    end
-
-    interop -- "P/Invoke" --> corebase
-    interop -- "P/Invoke" --> preflight
-    interop -.-> volume
-    interop -.-> partition
-    interop -.-> bootentry
-
-    corebase --> fw
-    preflight --> fw
-    preflight --> reg
-    preflight --> shell
-    preflight --> power
-    preflight --> ioctl
-    volume -.-> vds
-    partition -.-> vds
-    bootentry -.-> nvram
-
-    fw --> firmware
-    nvram -.-> firmware
-    ioctl --> disk
-    vds -.-> disk
-
-    class interop native
-    class corebase,preflight core
-    class fw,reg,shell,power,ioctl os
-    class firmware,disk hw
-    class volume,partition,bootentry,vds,nvram planned
-    style CORE fill:#F6F4FF,stroke:#CFC8FF
-    style OS fill:#F4F7FB,stroke:#A9D4FA
-    style HW fill:#FFF8EE,stroke:#F0C993
-```
-
-</details>
+すべてのステップと構成要素を示す詳しいグラフは
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) にあります(英語)。
 
 | 部分 | 役割 |
 | --- | --- |
@@ -274,51 +88,13 @@ flowchart LR
 | `Wizard` | `MainWindow` がステップ間を移動し、`WizardState` が回答を保持し、`Motion` がアニメーションを担当します |
 | `Localization` | `Localizer` が実行ファイルに埋め込まれた `key = text` ファイルを読み、言語が変わるとすべての画面に知らせます |
 | `Preflight` | `PreflightEvaluator` が生の情報を合格・注意・ブロックに変え、やさしい説明と直し方を付けます |
+| `Install` | 計画、それを実行するステップ、完了した変更の記録、ロールバック、実際の変更を行う管理者権限のワーカー |
+| `Providers` | 1 つのディストリビューションに関するすべて: イメージの場所と、質問なしでインストールするスクリプト |
+| `Payload` | 再開できるダウンロード、SHA-256、イメージ内のファイルの直接読み取り |
+| `Platform` | ディスク、ファームウェア、Windows の設定をインターフェイスの裏に置き、それぞれログに書くだけの練習用実装があります |
+| `Profiles` | 機種ごとの追加設定を収めたデータファイル |
 | `Interop` | ネイティブライブラリを呼ぶのは `NativeCore` だけです |
-| `LinuxDeploy.Core` | ファームウェア、レジストリ、ディスク、電源の状態を読みます。判断はせず、文言も表示しません |
-
-### 1 つのステップが動くとき
-
-PC のチェックは、すべての層を通るステップです。
-
-```mermaid
-sequenceDiagram
-    actor User as ユーザー
-    participant Main as MainWindow
-    participant Step as SystemCheckView
-    participant Native as NativeCore
-    participant Core as LinuxDeploy.Core.dll
-    participant Win as Windows
-    participant Eval as PreflightEvaluator
-    participant Loc as Localizer
-
-    User->>Main: 紹介を終える
-    Main->>Step: Enter(state)
-    Step->>Native: RunPreflight()
-    Native->>Core: ld_preflight_run(report)
-    Core->>Win: ファームウェア、レジストリ、ディスク、電源の照会
-    Win-->>Core: 生の情報
-    Core-->>Native: ld_preflight_report
-    Native-->>Step: PreflightReport
-    Step->>Eval: Evaluate(report)
-    Eval->>Loc: 各項目の文言
-    Eval-->>Step: チェック結果: 合格、注意、ブロック
-    Step-->>Main: HeaderChanged
-
-    User->>Main: 次へ
-    Main->>Step: Leave(state)
-    alt ブロックされた項目がある
-        Step-->>Main: 表示するメッセージ
-    else ブロックなし
-        Step-->>Main: null
-        Main->>Main: Show(次のステップ)
-    end
-
-    User->>Main: 別の言語を選ぶ
-    Main->>Loc: Language を設定
-    Loc-->>Main: LanguageChanged
-    Main->>Step: Enter(state) をもう一度、文言を作り直す
-```
+| `LinuxDeploy.Core` | ファームウェア、レジストリ、ディスク、電源の状態を読み、UEFI の起動項目を書きます。判断はせず、文言も表示しません |
 
 ## ディスク構成
 
@@ -327,9 +103,11 @@ sequenceDiagram
   <img src="docs/assets/disk.ja.light.svg" alt="インストール前後のディスク: Windows が小さくなり、Linux が加わります" width="100%">
 </picture>
 
-Linux 起動用パーティションは、既存の起動用パーティション(EFI システム
-パーティション)が 300 MiB より小さい場合だけ別に作ります。Windows が
-入った状態で出荷された PC の多くがこれに当たります。
+Linux は常に専用の 1 GiB の起動用パーティションを持ちます。そのため、
+Windows の起動用パーティション(EFI システムパーティション)には何も
+書き込みません。インストール中は末尾の 2 GiB のパーティションに
+インストーラーが入り、終わるとこのパーティションは削除されて Linux の
+領域になります。
 
 ## 必要なもの
 
@@ -341,8 +119,14 @@ Linux 起動用パーティションは、既存の起動用パーティショ�
 | Windows ボリュームに 51 GiB の空き | 最小の Linux 30 GiB、起動用パーティション 1 GiB、Windows に残す 20 GiB |
 | 充電器を接続(推奨) | バッテリー駆動中は注意として知らせ、30% 未満ではより強く知らせます |
 
-BitLocker と高速スタートアップはインストールを妨げません。BitLocker は
-回復キーを保存するよう案内し、高速スタートアップは自動で無効にします。
+高速スタートアップはインストールを妨げません。自動で無効にします。
+BitLocker が有効な場合、PC のチェックで注意として知らせ、練習実行は
+続きますが、実際のインストールは今のところ拒否します。
+
+再起動後にインストーラーが Linux をダウンロードするため、インターネットが
+必要です。LAN ケーブル、スマートフォンの USB テザリング、または Windows が
+使っている Wi-Fi を使えます。Wi-Fi は確認のステップで引き継ぐかどうかを
+尋ねます。
 
 ## ビルド
 
@@ -367,6 +151,10 @@ bin\Release\LinuxDeploy.exe
 | --- | --- |
 | `--lang en`, `--lang ko`, `--lang ja` | Windows の表示言語の代わりに、この言語を使います |
 | `--preflight-report <file>` | ウィンドウを開かずに、PC のチェック結果をテキストファイルに書きます。終了コード 0 は準備完了、1 はブロックです |
+| `--dry-run` | 練習実行。インストールがロックされている間は、オプションなしでもこの動作になります |
+
+ダウンロードしたファイル、ログ、練習実行で作られたファイルは
+`%ProgramData%\LinuxDeploy` にあります。
 
 ## リポジトリの構成
 
@@ -377,7 +165,13 @@ bin\Release\LinuxDeploy.exe
 | `src/LinuxDeploy.App/Wizard` | ステップのインターフェイス、共有状態、アニメーション |
 | `src/LinuxDeploy.App/Localization` | 言語ファイルとその読み込み |
 | `src/LinuxDeploy.App/Preflight` | PC のチェックを判定するルール |
+| `src/LinuxDeploy.App/Install` | 計画、ステップ、変更の記録、ロールバック、管理者権限のワーカー |
+| `src/LinuxDeploy.App/Providers` | ディストリビューションのプロバイダー。`Arch/install.sh` が無人インストールスクリプトです |
+| `src/LinuxDeploy.App/Payload` | ダウンロード、チェックサム、イメージの読み取り |
+| `src/LinuxDeploy.App/Platform` | ディスク、ファームウェア、設定のサービス(実際用と練習用) |
+| `src/LinuxDeploy.App/Profiles` | デバイスプロファイル |
 | `src/LinuxDeploy.App/Interop` | P/Invoke 宣言 |
+| `tests/LinuxDeploy.Tests` | テスト。ビルドチェックで実行されます |
 | `tools` | `make-icon.ps1` がアプリのアイコンを、`make-diagrams.ps1` がこのページの図を描きます |
 | `docs` | [仕様書](docs/SPEC.md)と[アーキテクチャノート](docs/ARCHITECTURE.md)(英語) |
 
@@ -388,13 +182,15 @@ bin\Release\LinuxDeploy.exe
 | 0 | ツールチェーン、リポジトリ、空のビルド | 完了 |
 | 1 | 読み取り専用の PC チェック | 完了 |
 | 1.5 | ウィザード、紹介画面、3 言語 | 完了 |
-| 2 | プロバイダーのインターフェイス、Arch イメージのダウンロードと検証 | 次 |
-| 3 | 無人インストール設定 | 予定 |
-| 4 | インストーラー用パーティションと一度だけの起動項目、ドライランモード | 予定 |
-| 5 | デバイスプロファイル | 予定 |
-| 6 | ロールバック | 予定 |
-| 7 | CI ビルドとリリース | 予定 |
-| 8 | ほかのディストリビューション | 予定 |
+| 2 | プロバイダーのインターフェイス、Arch イメージのダウンロードと検証 | 完了 |
+| 3 | 無人インストールスクリプト | 実装済み |
+| 4 | パーティションと一度だけの起動項目、練習実行 | 実装済み、練習実行は完了 |
+| 5 | デバイスプロファイル | 実装済み |
+| 6 | ロールバック | 実装済み |
+| 7 | CI ビルドとリリース | 完了 |
+| 8 | 仮想マシンと実際の PC ですべての書き込みを検証し、インストールのロックを解除 | 仮想マシンは完了 |
+| 9 | PGP 検証、暗号化、BitLocker | 予定 |
+| 10 | ほかのディストリビューション | 予定 |
 
 ## コントリビュート
 

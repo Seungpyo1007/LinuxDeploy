@@ -1,0 +1,45 @@
+name: Release
+
+# Pushing a tag such as v0.2.0 builds the zip and attaches it to a draft
+# release. The maintainer reviews the notes and publishes it.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build
+        run: msbuild LinuxDeploy.sln /p:Configuration=Release /p:Platform=x64 /m /nologo /v:minimal
+
+      - name: Package
+        id: package
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          $name = "LinuxDeploy-$version-x64"
+          New-Item -ItemType Directory -Force "stage/$name" | Out-Null
+          Copy-Item bin/Release/LinuxDeploy.exe, bin/Release/LinuxDeploy.Core.dll, LICENSE, README.md, README.ko.md, README.ja.md "stage/$name"
+          Compress-Archive -Path "stage/$name/*" -DestinationPath "$name.zip"
+          $hash = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name.zip" | Out-File -Encoding ascii "$name.zip.sha256"
+          "zip=$name.zip" >> $env:GITHUB_OUTPUT
+
+      - name: Create the draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $flags = @('--draft', '--generate-notes', '--title', "LinuxDeploy $($tag.TrimStart('v'))")
+          if ($tag -match '-') { $flags += '--prerelease' }
+          gh release create $tag '${{ steps.package.outputs.zip }}' '${{ steps.package.outputs.zip }}.sha256' @flags

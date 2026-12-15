@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem or data loss
+    url: https://github.com/Seungpyo1007/LinuxDeploy/security/advisories/new
+    about: Report it privately, not as a public issue.

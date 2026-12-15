@@ -34,6 +34,12 @@ namespace LinuxDeploy.App
         {
             InitializeComponent();
 
+            // A tablet screen is often 1280 by 800 once Windows has scaled
+            // it; at its usual size the window would put its buttons under
+            // the taskbar there.
+            Width = Math.Min(Width, SystemParameters.WorkArea.Width);
+            Height = Math.Min(Height, SystemParameters.WorkArea.Height);
+
             _allSteps = new IWizardStep[]
             {
                 new SystemCheckView(),
@@ -50,6 +56,16 @@ namespace LinuxDeploy.App
                 {
                     dynamic.HeaderChanged += OnHeaderChanged;
                 }
+
+                if (step is IBusyStep busy)
+                {
+                    busy.BusyChanged += (sender, e) => ShowButtons();
+                }
+
+                if (step is InstallView install)
+                {
+                    install.RetryRequested += OnRetry;
+                }
             }
 
             LanguageBox.ItemsSource = Localizer.Languages;
@@ -58,10 +74,32 @@ namespace LinuxDeploy.App
             LanguageBox.SelectionChanged += OnLanguageSelected;
             Localizer.Instance.LanguageChanged += OnLanguageChanged;
             Onboarding.Finished += OnOnboardingFinished;
+            Manage.Finished += (sender, e) => Onboarding.Open(_state.SimpleMode);
 
             ApplyMode();
             Show(0);
-            Onboarding.Open(_state.SimpleMode);
+
+            // Changes from an earlier run come first: they are undone, or the
+            // installer is left to finish, before a new plan is made.
+            if (ManageView.IsNeeded())
+            {
+                Manage.Open();
+            }
+            else
+            {
+                Onboarding.Open(_state.SimpleMode);
+            }
+        }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            if (_steps[_index] is IBusyStep busy && busy.BlocksClose)
+            {
+                e.Cancel = true;
+                ErrorText.Text = L.T("Install_Busy");
+            }
+
+            base.OnClosing(e);
         }
 
         // Simple mode leaves out the steps that only offer optional choices.
@@ -109,7 +147,18 @@ namespace LinuxDeploy.App
                 return;
             }
 
+            if (_steps[_index + 1] is InstallView)
+            {
+                _state.InstallRequests++;
+            }
+
             Show(_index + 1);
+        }
+
+        private void OnRetry(object sender, EventArgs e)
+        {
+            _state.InstallRequests++;
+            Show(_index);
         }
 
         private void OnHeaderChanged(object sender, EventArgs e)
@@ -149,14 +198,23 @@ namespace LinuxDeploy.App
             ShowHeader();
             ErrorText.Text = string.Empty;
 
-            bool isLast = index == _steps.Length - 1;
-            BackButton.Visibility = index == 0 ? Visibility.Hidden : Visibility.Visible;
-            NextButton.Visibility = isLast ? Visibility.Collapsed : Visibility.Visible;
-            NextButton.Content = L.T(index == _steps.Length - 2 ? "Button_Install" : "Button_Next");
-
+            ShowButtons();
             BuildStepper(index);
             Motion.Enter(HeaderPanel, 0, 0);
             Motion.Enter(StepHost, slide, slide == 0 ? StepRise : 0);
+        }
+
+        private void ShowButtons()
+        {
+            bool isLast = _index == _steps.Length - 1;
+            bool blocked = _steps[_index] is IBusyStep busy && busy.BlocksBack;
+            BackButton.Visibility = _index == 0 || blocked ? Visibility.Hidden : Visibility.Visible;
+            NextButton.Visibility = isLast ? Visibility.Collapsed : Visibility.Visible;
+            NextButton.Content = L.T(_index == _steps.Length - 2 ? "Button_Install" : "Button_Next");
+            if (!blocked)
+            {
+                ErrorText.Text = string.Empty;
+            }
         }
 
         private void ShowHeader()

@@ -10,6 +10,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LinuxDeploy.App", "src\Linu
 		{3F2A6C1E-7B4D-4E8A-9C15-2D6E8F0A1B31} = {3F2A6C1E-7B4D-4E8A-9C15-2D6E8F0A1B31}
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LinuxDeploy.Tests", "tests\LinuxDeploy.Tests\LinuxDeploy.Tests.csproj", "{5E1B7C94-2A6D-4F38-B0C1-7D9E4A3F6B58}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -24,6 +26,10 @@ Global
 		{A9D4E7B2-5C3F-4A16-8E27-6B1F0C9D3E42}.Debug|x64.Build.0 = Debug|x64
 		{A9D4E7B2-5C3F-4A16-8E27-6B1F0C9D3E42}.Release|x64.ActiveCfg = Release|x64
 		{A9D4E7B2-5C3F-4A16-8E27-6B1F0C9D3E42}.Release|x64.Build.0 = Release|x64
+		{5E1B7C94-2A6D-4F38-B0C1-7D9E4A3F6B58}.Debug|x64.ActiveCfg = Debug|x64
+		{5E1B7C94-2A6D-4F38-B0C1-7D9E4A3F6B58}.Debug|x64.Build.0 = Debug|x64
+		{5E1B7C94-2A6D-4F38-B0C1-7D9E4A3F6B58}.Release|x64.ActiveCfg = Release|x64
+		{5E1B7C94-2A6D-4F38-B0C1-7D9E4A3F6B58}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

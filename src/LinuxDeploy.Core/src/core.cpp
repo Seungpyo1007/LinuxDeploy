@@ -3,7 +3,7 @@
 #include <windows.h>
 
 const wchar_t* __cdecl ld_core_version(void) {
-    return L"0.1.0";
+    return L"0.2.0";
 }
 
 ld_firmware_type __cdecl ld_firmware_get_type(void) {

@@ -13,10 +13,19 @@
   <a href="README.md">English</a> | <b>한국어</b> | <a href="README.ja.md">日本語</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/Seungpyo1007/LinuxDeploy/actions/workflows/build.yml"><img src="https://github.com/Seungpyo1007/LinuxDeploy/actions/workflows/build.yml/badge.svg?branch=develop" alt="Build"></a>
+  <a href="https://github.com/Seungpyo1007/LinuxDeploy/releases"><img src="https://img.shields.io/github/v/release/Seungpyo1007/LinuxDeploy?include_prereleases&amp;label=release" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Seungpyo1007/LinuxDeploy" alt="License: GPL-3.0"></a>
+</p>
+
 > [!WARNING]
-> **미리보기 버전이에요.** 마법사, PC 점검, 소개 화면은 동작해요.
-> 실제 설치는 아직 구현되지 않아서 디스크는 전혀 바뀌지 않아요.
-> 정식 릴리스가 나오기 전에는 믿고 쓰지 마세요.
+> **미리보기 버전이에요. 실제 설치는 잠겨 있어요.** 다시 시작하기 전까지의
+> 과정은 모두 만들어졌고 가상 머신에서 돌려 봤지만, 실제 PC에서는 아직
+> 돌려 보지 않았어요. 실제 PC 검증이 끝날 때까지 설치하기를 누르면
+> **연습 실행**이 시작돼요. 이미지를 내려받아 검증하고 설치 프로그램에 필요한
+> 파일을 모두 만들지만, 바뀔 내용은 기록에만 적어요. 디스크는 전혀 바뀌지
+> 않아요.
 
 ## 무엇을 하나요
 
@@ -32,7 +41,7 @@
 
 ## 어떻게 동작하나요
 
-실선 상자는 지금 구현된 것, 점선 상자는 예정된 것이에요.
+실선 단계는 지금 동작해요. 점선 단계는 만들어졌지만 아직 실제 디스크에서 돌려 보지 않았어요.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/flow.ko.dark.svg">
@@ -46,226 +55,30 @@
 | PC 점검: 펌웨어, 디스크 구성, 보안 부팅, BitLocker, 빠른 시작, 남은 공간, 전원 | 완료 |
 | 소개 화면과 간단/자세히 모드 | 완료 |
 | 영어·한국어·일본어 화면 | 완료 |
-| 마법사: 배포판, 계정, 공간, 확인 | 완료(답만 모아요) |
-| 이미지 다운로드와 SHA-256·PGP 검증 | 예정 |
-| 무인 설치 설정(`archinstall`) | 예정 |
-| 볼륨 축소, 파티션, 일회성 부팅 항목 | 예정 |
-| 작업 기록과 되돌리기 | 예정 |
-| 기기 프로파일(ASUS ROG Flow Z13부터) | 예정 |
+| 마법사: 배포판, 계정, 공간, 확인, Wi-Fi 넘겨주기, 계획 저장 | 완료 |
+| 이미지 다운로드(이어받기, 다른 서버로 전환)와 SHA-256 검증 | 완료 |
+| 연습 실행: 모든 단계를 진행하고, 바뀔 내용은 기록만 해요 | 완료 |
+| 볼륨 축소, 파티션, 설치 파일 복사, 일회성 부팅 항목 | Windows 11 가상 머신에서 실제로 실행함, 아직 잠겨 있음 |
+| 무인 설치 스크립트(`pacstrap`), Linux·Windows 부팅 메뉴 | 가상 머신에서 실행함, 실제 기기에서는 아직 |
+| 작업 기록, 되돌리기, "Linux 제거" | Windows 11 가상 머신에서 실제로 실행함, 아직 잠겨 있음 |
+| 기기 프로파일(ASUS ROG Flow Z13부터) | 가상 머신에서 패키지 설치까지 확인, 실제 기기에서는 아직 |
+| 이미지 PGP 서명 검증 | 예정 |
+| Linux 파티션 암호화, BitLocker가 켜진 PC에 설치 | 예정 |
 | 다른 배포판(Debian부터) | 예정 |
 
 ## 아키텍처
 
-프로그램은 바이너리 두 개로 이루어져요. 창, 마법사, 모든 문구는 .NET
-Framework 애플리케이션에 있고, Win32를 직접 다뤄야 하는 부분은 작은 C
-인터페이스 뒤의 네이티브 라이브러리에 있어요.
+프로그램은 바이너리 두 개로 이루어져요. 창, 마법사, 설치 단계, 모든 문구는
+.NET Framework 애플리케이션에 있고, PC 상태를 읽고 UEFI 부팅 항목을 쓰는
+부분은 작은 C 인터페이스 뒤의 네이티브 라이브러리에 있어요.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture.ko.dark.svg">
-  <img src="docs/assets/architecture.ko.light.svg" alt="" width="100%">
+  <img src="docs/assets/architecture.ko.light.svg" alt="아키텍처: 애플리케이션이 네이티브 라이브러리를 부르고, 라이브러리가 Windows와 하드웨어를 읽어요" width="100%">
 </picture>
 
-<details>
-<summary>자세한 그래프</summary>
-
-안전장치까지 포함한 전체 단계:
-
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
-flowchart TD
-    classDef done fill:#D6E9FB,stroke:#0B5CAD,stroke-width:1.5px,color:#1B1B1B
-    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
-    classDef safety fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B,stroke-dasharray:5 4
-
-    subgraph WIN["Windows 안에서"]
-        intro(["소개: 언어와 모드 선택"])
-        check{"PC 점검"}
-        answers("질문에 답하기: 계정, 공간, 옵션")
-        review("바뀌는 내용 확인")
-        image("설치 이미지 내려받고 검증")
-        fast("빠른 시작 끄기")
-        shrink("Windows 볼륨 줄이기")
-        stage("파티션 만들고 설치 프로그램 복사")
-        entry("한 번만 쓰는 부팅 항목 추가")
-    end
-
-    subgraph BOOT["다시 시작한 뒤"]
-        installer("무인 설치 프로그램")
-        menu(["부팅 메뉴: Linux 또는 Windows"])
-    end
-
-    subgraph SAFE["안전장치"]
-        journal[("끝낸 작업 기록")]
-        rollback("되돌리기: Windows에 공간 반환")
-        windows("PC가 다시 Windows로 켜짐")
-    end
-
-    intro --> check
-    check -- "막힘: 해결하고 다시 점검" --> check
-    check -- "준비됨" --> answers
-    answers --> review
-    review -- "설치하기" --> image
-    image --> fast
-    fast --> shrink
-    shrink --> stage
-    stage --> entry
-    entry -- "다시 시작" --> installer
-    installer --> menu
-
-    fast -.-> journal
-    shrink -.-> journal
-    stage -.-> journal
-    entry -.-> journal
-    journal -- "취소 또는 실패" --> rollback
-    installer -- "시작 못 함 또는 실패" --> windows
-    windows --> rollback
-
-    class intro,check,answers,review done
-    class image,fast,shrink,stage,entry,installer,menu planned
-    class journal,rollback,windows safety
-    style WIN fill:#F4F7FB,stroke:#C9D6E6
-    style BOOT fill:#F3F0FF,stroke:#CFC8FF
-    style SAFE fill:#FFF8EE,stroke:#F0C993
-```
-
-애플리케이션 내부:
-
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
-flowchart TB
-    classDef entry fill:#0B5CAD,stroke:#083F78,color:#FFFFFF
-    classDef ui fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
-    classDef logic fill:#E6E1FF,stroke:#7A6BD1,color:#1B1B1B
-    classDef text fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
-    classDef native fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
-    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
-
-    cli(["App: 창 또는 명령줄"])
-
-    subgraph WIZ["Wizard"]
-        direction LR
-        main("MainWindow") ~~~ state("WizardState") ~~~ motion("Motion") ~~~ device("DeviceInfo")
-    end
-
-    subgraph UI["Views"]
-        direction LR
-        onboarding("OnboardingView") ~~~ syscheck("SystemCheckView") ~~~ steps("Distribution, Setup, Disk, Review, Install")
-    end
-
-    subgraph PRE["Preflight"]
-        direction LR
-        evaluator("PreflightEvaluator") ~~~ formatter("PreflightReportFormatter")
-    end
-
-    subgraph L10N["Localization"]
-        direction LR
-        localizer("Localizer") ~~~ strings("en.txt, ko.txt, ja.txt")
-    end
-
-    subgraph NEXT["예정"]
-        direction LR
-        orchestrator("설치 진행 관리와 작업 기록") ~~~ providers("프로바이더: Arch, Debian") ~~~ payload("페이로드: 다운로드, SHA-256, PGP") ~~~ unattended("무인 설치 설정") ~~~ profiles("기기 프로파일")
-    end
-
-    subgraph INTEROP["Interop"]
-        nativecore("NativeCore")
-    end
-
-    core(["LinuxDeploy.Core.dll"])
-
-    cli --> WIZ
-    cli -- "창 없이 보고서만" --> PRE
-    WIZ --> UI
-    UI --> PRE
-    UI --> L10N
-    PRE --> L10N
-    UI --> INTEROP
-    UI -.-> NEXT
-    NEXT -.-> INTEROP
-    INTEROP -- "P/Invoke" --> core
-
-    class cli entry
-    class main,state,motion,device,onboarding,syscheck,steps ui
-    class evaluator,formatter logic
-    class localizer,strings text
-    class nativecore,core native
-    class orchestrator,providers,payload,unattended,profiles planned
-    style WIZ fill:#F4F7FB,stroke:#A9D4FA
-    style UI fill:#F4F7FB,stroke:#A9D4FA
-    style PRE fill:#F6F4FF,stroke:#CFC8FF
-    style L10N fill:#FFF8EE,stroke:#F0C993
-    style INTEROP fill:#F2F4F7,stroke:#B8C2CF
-    style NEXT fill:#FFFFFF,stroke:#8A93A0,stroke-dasharray:5 4
-```
-
-애플리케이션에서 하드웨어까지:
-
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
-flowchart LR
-    classDef native fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
-    classDef core fill:#E6E1FF,stroke:#7A6BD1,color:#1B1B1B
-    classDef os fill:#D6E9FB,stroke:#0B5CAD,color:#1B1B1B
-    classDef hw fill:#FFE9CC,stroke:#C9801F,color:#1B1B1B
-    classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
-
-    interop(["Interop: NativeCore"])
-
-    subgraph CORE["LinuxDeploy.Core.dll - C++20, C 인터페이스"]
-        corebase("core: ld_core_version, ld_firmware_get_type")
-        preflight("preflight: ld_preflight_run")
-        volume("volume: 축소")
-        partition("partition: 생성, 포맷")
-        bootentry("bootentry: 일회성 항목")
-    end
-
-    subgraph OS["Windows"]
-        fw("GetFirmwareType")
-        reg("레지스트리: 보안 부팅, 빠른 시작")
-        shell("셸 속성: BitLocker 상태")
-        power("GetSystemPowerStatus")
-        ioctl("디스크·볼륨 IOCTL")
-        vds("볼륨·파티션 관리")
-        nvram("UEFI 변수 접근")
-    end
-
-    subgraph HW["이 PC"]
-        firmware[("UEFI 펌웨어")]
-        disk[("디스크: 시작용 파티션, Windows, Linux")]
-    end
-
-    interop -- "P/Invoke" --> corebase
-    interop -- "P/Invoke" --> preflight
-    interop -.-> volume
-    interop -.-> partition
-    interop -.-> bootentry
-
-    corebase --> fw
-    preflight --> fw
-    preflight --> reg
-    preflight --> shell
-    preflight --> power
-    preflight --> ioctl
-    volume -.-> vds
-    partition -.-> vds
-    bootentry -.-> nvram
-
-    fw --> firmware
-    nvram -.-> firmware
-    ioctl --> disk
-    vds -.-> disk
-
-    class interop native
-    class corebase,preflight core
-    class fw,reg,shell,power,ioctl os
-    class firmware,disk hw
-    class volume,partition,bootentry,vds,nvram planned
-    style CORE fill:#F6F4FF,stroke:#CFC8FF
-    style OS fill:#F4F7FB,stroke:#A9D4FA
-    style HW fill:#FFF8EE,stroke:#F0C993
-```
-
-</details>
+모든 단계와 구성 요소를 담은 자세한 그래프는
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있어요(영어).
 
 | 부분 | 맡은 일 |
 | --- | --- |
@@ -273,51 +86,13 @@ flowchart LR
 | `Wizard` | `MainWindow`가 단계 사이를 옮겨 다니고, `WizardState`가 답을 들고 있고, `Motion`이 애니메이션을 맡아요 |
 | `Localization` | `Localizer`가 실행 파일에 포함된 `key = text` 파일을 읽고, 언어가 바뀌면 모든 화면에 알려요 |
 | `Preflight` | `PreflightEvaluator`가 날것의 사실을 통과·주의·막힘으로 바꾸고, 쉬운 설명과 해결 방법을 붙여요 |
+| `Install` | 계획, 계획을 실행하는 단계들, 끝낸 변경의 기록, 되돌리기, 실제 변경을 맡는 관리자 권한 작업자 |
+| `Providers` | 배포판 하나에 대한 모든 것: 이미지가 어디 있는지, 질문 없이 설치하는 스크립트 |
+| `Payload` | 이어받기가 되는 다운로드, SHA-256, 이미지 안의 파일을 바로 읽기 |
+| `Platform` | 디스크, 펌웨어, Windows 설정을 인터페이스 뒤에 두고, 각각 기록만 하는 연습용 구현이 있어요 |
+| `Profiles` | 기기별 추가 설정을 담은 데이터 파일 |
 | `Interop` | 네이티브 라이브러리를 부르는 곳은 `NativeCore` 하나뿐이에요 |
-| `LinuxDeploy.Core` | 펌웨어, 레지스트리, 디스크, 전원 상태를 읽어요. 판단하지 않고, 문구도 보여 주지 않아요 |
-
-### 한 단계가 실행될 때
-
-PC 점검은 모든 계층을 거치는 단계예요.
-
-```mermaid
-sequenceDiagram
-    actor User as 사용자
-    participant Main as MainWindow
-    participant Step as SystemCheckView
-    participant Native as NativeCore
-    participant Core as LinuxDeploy.Core.dll
-    participant Win as Windows
-    participant Eval as PreflightEvaluator
-    participant Loc as Localizer
-
-    User->>Main: 소개를 끝냄
-    Main->>Step: Enter(state)
-    Step->>Native: RunPreflight()
-    Native->>Core: ld_preflight_run(report)
-    Core->>Win: 펌웨어, 레지스트리, 디스크, 전원 조회
-    Win-->>Core: 날것의 사실
-    Core-->>Native: ld_preflight_report
-    Native-->>Step: PreflightReport
-    Step->>Eval: Evaluate(report)
-    Eval->>Loc: 각 항목의 문구
-    Eval-->>Step: 점검 결과: 통과, 주의, 막힘
-    Step-->>Main: HeaderChanged
-
-    User->>Main: 다음
-    Main->>Step: Leave(state)
-    alt 막힌 항목이 있음
-        Step-->>Main: 보여 줄 메시지
-    else 막힌 항목이 없음
-        Step-->>Main: null
-        Main->>Main: Show(다음 단계)
-    end
-
-    User->>Main: 다른 언어 선택
-    Main->>Loc: Language 설정
-    Loc-->>Main: LanguageChanged
-    Main->>Step: Enter(state) 다시 호출, 문구를 새로 만듦
-```
+| `LinuxDeploy.Core` | 펌웨어, 레지스트리, 디스크, 전원 상태를 읽고 UEFI 부팅 항목을 써요. 판단하지 않고, 문구도 보여 주지 않아요 |
 
 ## 디스크 구성
 
@@ -326,9 +101,10 @@ sequenceDiagram
   <img src="docs/assets/disk.ko.light.svg" alt="설치 전후의 디스크: Windows가 줄어들고 Linux가 추가돼요" width="100%">
 </picture>
 
-Linux 시작용 파티션은 기존 시작용 파티션(EFI 시스템 파티션)이 300 MiB보다
-작을 때만 따로 만들어요. Windows가 설치된 채로 나온 PC는 대부분 여기에
-해당해요.
+Linux는 항상 1 GiB짜리 시작용 파티션을 따로 가져요. 그래서 Windows 시작용
+파티션(EFI 시스템 파티션)에는 아무것도 쓰지 않아요. 설치하는 동안에는 맨
+끝의 2 GiB 파티션에 설치 프로그램이 들어가고, 설치가 끝나면 이 파티션은
+지워져서 Linux 공간이 돼요.
 
 ## 필요한 것
 
@@ -340,8 +116,13 @@ Linux 시작용 파티션은 기존 시작용 파티션(EFI 시스템 파티션)
 | Windows 볼륨에 51 GiB 여유 | 가장 작은 Linux 30 GiB, 시작용 파티션 1 GiB, Windows에 남길 20 GiB |
 | 충전기 연결(권장) | 배터리로 쓰고 있으면 주의로 알려 주고, 30% 아래면 더 강하게 알려요 |
 
-BitLocker와 빠른 시작은 설치를 막지 않아요. BitLocker는 복구 키를 저장해
-두라고 안내하고, 빠른 시작은 알아서 꺼 드려요.
+빠른 시작은 설치를 막지 않아요. 알아서 꺼 드려요. BitLocker가 켜져 있으면
+PC 점검에서 주의로 알려 주고 연습 실행은 계속되지만, 실제 설치는 아직
+거절해요.
+
+다시 시작한 뒤 설치 프로그램이 Linux를 내려받기 때문에 인터넷이 필요해요.
+랜선, 휴대폰 USB 테더링, 또는 Windows가 쓰고 있는 Wi-Fi를 쓸 수 있고,
+Wi-Fi는 확인 단계에서 넘겨줄지 물어봐요.
 
 ## 빌드
 
@@ -366,6 +147,10 @@ bin\Release\LinuxDeploy.exe
 | --- | --- |
 | `--lang en`, `--lang ko`, `--lang ja` | Windows 표시 언어 대신 이 언어를 써요 |
 | `--preflight-report <file>` | 창을 띄우지 않고 PC 점검 결과를 텍스트 파일로 써요. 종료 코드 0은 준비됨, 1은 막힘이에요 |
+| `--dry-run` | 연습 실행. 설치가 잠겨 있는 동안에는 옵션이 없어도 이렇게 동작해요 |
+
+내려받은 파일, 기록, 연습 실행이 만든 파일은 `%ProgramData%\LinuxDeploy`에
+있어요.
 
 ## 저장소 구성
 
@@ -376,7 +161,13 @@ bin\Release\LinuxDeploy.exe
 | `src/LinuxDeploy.App/Wizard` | 단계 인터페이스, 공유 상태, 애니메이션 |
 | `src/LinuxDeploy.App/Localization` | 언어 파일과 로더 |
 | `src/LinuxDeploy.App/Preflight` | PC 점검을 판정하는 규칙 |
+| `src/LinuxDeploy.App/Install` | 계획, 단계, 작업 기록, 되돌리기, 관리자 권한 작업자 |
+| `src/LinuxDeploy.App/Providers` | 배포판 프로바이더. `Arch/install.sh`가 무인 설치 스크립트예요 |
+| `src/LinuxDeploy.App/Payload` | 다운로드, 체크섬, 이미지 읽기 |
+| `src/LinuxDeploy.App/Platform` | 디스크, 펌웨어, 설정 서비스(실제용과 연습용) |
+| `src/LinuxDeploy.App/Profiles` | 기기 프로파일 |
 | `src/LinuxDeploy.App/Interop` | P/Invoke 선언 |
+| `tests/LinuxDeploy.Tests` | 테스트. 빌드 검사에서 실행돼요 |
 | `tools` | `make-icon.ps1`이 앱 아이콘을, `make-diagrams.ps1`이 이 페이지의 그림을 그려요 |
 | `docs` | [명세서](docs/SPEC.md)와 [아키텍처 노트](docs/ARCHITECTURE.md)(영어) |
 
@@ -387,13 +178,15 @@ bin\Release\LinuxDeploy.exe
 | 0 | 툴체인, 저장소, 빈 빌드 | 완료 |
 | 1 | 읽기 전용 PC 점검 | 완료 |
 | 1.5 | 마법사, 소개 화면, 3개 언어 | 완료 |
-| 2 | 프로바이더 인터페이스, Arch 이미지 다운로드와 검증 | 다음 |
-| 3 | 무인 설치 설정 | 예정 |
-| 4 | 설치용 파티션과 일회성 부팅 항목, 드라이런 모드 | 예정 |
-| 5 | 기기 프로파일 | 예정 |
-| 6 | 되돌리기 | 예정 |
-| 7 | CI 빌드와 릴리스 | 예정 |
-| 8 | 다른 배포판 | 예정 |
+| 2 | 프로바이더 인터페이스, Arch 이미지 다운로드와 검증 | 완료 |
+| 3 | 무인 설치 스크립트 | 구현됨 |
+| 4 | 파티션과 일회성 부팅 항목, 연습 실행 | 구현됨, 연습 실행은 완료 |
+| 5 | 기기 프로파일 | 구현됨 |
+| 6 | 되돌리기 | 구현됨 |
+| 7 | CI 빌드와 릴리스 | 완료 |
+| 8 | 가상 머신과 실제 PC에서 모든 쓰기 검증, 그다음 설치 잠금 해제 | 가상 머신 완료 |
+| 9 | PGP 검증, 암호화, BitLocker | 예정 |
+| 10 | 다른 배포판 | 예정 |
 
 ## 기여
 

@@ -19,6 +19,18 @@ namespace LinuxDeploy.App.Wizard
         string Leave(WizardState state);
     }
 
+    /// <summary>A step that does work the user must not walk away from.</summary>
+    public interface IBusyStep
+    {
+        /// <summary>True while going back would leave work half done or repeat it.</summary>
+        bool BlocksBack { get; }
+
+        /// <summary>True while closing the window would abandon work that changes the computer.</summary>
+        bool BlocksClose { get; }
+
+        event EventHandler BusyChanged;
+    }
+
     /// <summary>A step whose title or subtitle can change while it is shown.</summary>
     public interface IDynamicHeader
     {

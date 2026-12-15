@@ -41,9 +41,24 @@ save_result() {
     return 0
 }
 
+# Windows keeps the hardware clock in local time, the live system takes it for
+# UTC. As soon as the time is synchronised the kernel writes it to the clock,
+# as UTC, and Windows would show the wrong time. This puts the local time back
+# and, by telling the system so, ends that writing. Without synchronised time
+# the clock was never touched and stays as it is.
+keep_clock_local() {
+    if [ -z "${LD_TIMEZONE:-}" ] || [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" != yes ]; then return 0; fi
+    if ! timedatectl set-timezone "$LD_TIMEZONE" || ! timedatectl set-local-rtc 1; then
+        echo "Warning: the hardware clock could not be set to local time."
+        return 0
+    fi
+    systemctl restart systemd-timesyncd.service
+}
+
 fail() {
     say "FAILED during: $STEP"
     if [ $# -gt 0 ]; then printf '%s\n' "$*"; fi
+    keep_clock_local
     umount -R "$TARGET" 2>/dev/null
     save_result failed
     echo "This computer restarts into Windows in 15 seconds."
@@ -116,6 +131,7 @@ for _ in $(seq 1 30); do
     if [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ]; then break; fi
     sleep 2
 done
+keep_clock_local
 
 # The live image prepares the package keyring in the background.
 for _ in $(seq 1 180); do
@@ -519,6 +535,9 @@ mkdir -p "$TARGET/var/log"
 cp "$LOG" "$TARGET/var/log/linuxdeploy-install.log" 2>/dev/null && chmod 600 "$TARGET/var/log/linuxdeploy-install.log"
 sync
 umount -R "$TARGET" 2>/dev/null
+
+# Once more, for a time that arrived after the wait above was over.
+keep_clock_local
 
 say "Installation finished. Restarting."
 sleep 5

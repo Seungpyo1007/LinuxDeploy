@@ -212,7 +212,7 @@ hardware is still to come.
 | UNA-6 | Must write a result file and its log to the staging partition at every step and at the end, and show that it is alive while it waits |
 | UNA-7 | On failure, must leave Windows as the default boot target: the Linux boot entry is registered as the very last step |
 | UNA-8 | Must connect by cable when one is plugged in, otherwise with the Wi-Fi details handed over in REV-7 |
-| UNA-9 | Must read the hardware clock as local time, as Windows does, and must not write it during installation |
+| UNA-9 | Must read the hardware clock as local time, as Windows does, and must leave it in local time, whether the installation succeeds or fails |
 
 ### Programs
 

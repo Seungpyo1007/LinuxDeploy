@@ -32,6 +32,7 @@ case ""$name"" in
         esac ;;
     findmnt) exit 1 ;;
     blkid) echo 1A2B-3C4D ;;
+    timedatectl) if [ ""$1"" = show ] && [ ! -e ""$SB/no-time"" ]; then echo yes; fi ;;
     curl) if [ -e ""$SB/offline"" ]; then exit 7; fi ;;
     mount)
         if [ ""$1"" = --mkdir ]; then mkdir -p ""${@: -1}""; fi
@@ -481,6 +482,40 @@ echo $? > ""$SB/exit.txt""
                 Check.Equal("status=running step=Connect to the network ", saved[0], "first record");
                 Check.Equal("status=running step=Register Linux with the firmware ", saved[saved.Length - 2], "last step");
                 Check.Equal("status=ok step=finished ", saved[saved.Length - 1], "last record");
+            }
+        }
+
+        public static void TheHardwareClockIsLeftInLocalTime()
+        {
+            foreach (string trouble in new[] { null, "pacstrap-fails", "no-time" })
+            {
+                using (ScriptSandbox box = Open(Samples.Request()))
+                {
+                    if (box == null)
+                    {
+                        return;
+                    }
+
+                    if (trouble != null)
+                    {
+                        box.Write(trouble, string.Empty);
+                    }
+
+                    box.Run();
+                    string[] clock = box.Calls.Where(call => call.StartsWith("timedatectl set-", StringComparison.Ordinal)
+                        || call == "systemctl restart systemd-timesyncd.service").ToArray();
+                    Check.Equal("timedatectl set-ntp true", clock[0], "the time is fetched first");
+                    if (trouble == "no-time")
+                    {
+                        Check.Equal(1, clock.Length, "a clock nobody changed was written");
+                        continue;
+                    }
+
+                    // After the time arrived, and again before the restart.
+                    const string Local = "timedatectl set-timezone Asia/Seoul,timedatectl set-local-rtc 1,systemctl restart systemd-timesyncd.service";
+                    Check.Equal(Local + "," + Local, string.Join(",", clock.Skip(1)), trouble ?? "a whole installation");
+                    Check.True(box.IndexOf("timedatectl set-local-rtc") < box.IndexOf("mkfs"), "only after formatting");
+                }
             }
         }
 

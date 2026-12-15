@@ -266,12 +266,14 @@ a whole installation there is still to come.
 
 | ID | Requirement |
 | --- | --- |
-| NFR-1 | Runs on .NET Framework 4.8 with no additional runtime |
-| NFR-2 | Single folder distribution: `LinuxDeploy.exe` and `LinuxDeploy.Core.dll` |
+| NFR-1 | Runs on a fresh Windows 10 (22H2) or Windows 11 without installing a runtime first |
+| NFR-2 | Single folder distribution: the window, the engine, the native library and the parts of WinUI the window needs |
 | NFR-3 | User interface in English, Korean and Japanese (ONB-2); code, comments and documentation stay in English |
 | NFR-4 | Log files under `%ProgramData%\LinuxDeploy\logs`, without passwords, hashes or network keys |
 | NFR-5 | Keyboard accessible; all controls reachable with Tab and labelled for screen readers |
 | NFR-6 | The window stays responsive during long operations |
+| NFR-7 | The window follows Windows' light or dark mode and accent colour, and can be used with a finger |
+| NFR-8 | The window cannot change the computer by itself; the engine judges every request, and the lock (INS-12) is the engine's |
 
 ### Motion
 
@@ -279,24 +281,21 @@ Animation supports orientation and never delays input.
 
 | ID | Requirement |
 | --- | --- |
-| MOT-1 | Step change: content fades in over 220 ms while sliding 28 px, from the right going forward and from the left going back |
-| MOT-2 | First screen and list items rise 10 to 12 px while fading in; list items start 50 ms apart |
-| MOT-3 | Buttons cross-fade to their hover colour in 120 ms and shrink to 97% while pressed |
-| MOT-4 | Validation messages fade in over 150 ms |
-| MOT-5 | In the wizard all movement uses ease-out; nothing loops or bounces |
-| MOT-7 | The introduction is livelier: page parts enter 70 ms apart, the mark pops in and sways, illustrations act out their message, and soft colour fields drift in the background |
-| MOT-8 | Repeating animations run only while the introduction is visible |
-| MOT-6 | When animations are turned off in Windows, every element appears at once |
+| MOT-1 | Movement is what WinUI's own controls and theme transitions do, so it feels like the rest of Windows |
+| MOT-2 | A new page plays the entrance transition once; changes within a page play nothing |
+| MOT-3 | Nothing loops except the indicators of work under way |
+| MOT-4 | When animations are turned off in Windows, every element appears at once |
 
 ## 15. Command line
 
 | Option | Behaviour |
 | --- | --- |
-| `--preflight-report <file>` | Write preflight results and exit: 0 ready, 1 blocked |
+| `LinuxDeploy.Engine.exe --preflight-report <file>` | Write preflight results and exit: 0 ready, 1 blocked |
 | `--lang <en\|ko\|ja>` | Use this language instead of the Windows display language; reports default to English |
 | `--dry-run` | Run the wizard, log planned changes instead of making them (INS-10). Wins over `--unlock-disk-writes` |
 | `--unlock-disk-writes` | For testing in a virtual machine only: make real changes (INS-12) |
-| `--apply <pipe>` | Internal: the elevated worker the window starts for a real run |
+| `--serve` | Internal: how the window starts the engine |
+| `--apply <pipe>` | Internal: the elevated worker the engine starts for a real run |
 | `--rollback` | Later: run "Remove Linux" without the window |
 
 ## 16. Open questions
@@ -331,7 +330,7 @@ Animation supports orientation and never delays input.
 3. **Secure Boot.** Whether a signed boot path is worth supporting after
    1.0.
 4. **PGP.** .NET Framework has no OpenPGP implementation; verifying the
-   image signature needs either a library, which breaks the two-file
+   image signature needs either a library, which adds to the
    distribution (NFR-2), or an implementation in the native library.
 5. **BitLocker.** Suspending protection for one restart instead of
    refusing to install.

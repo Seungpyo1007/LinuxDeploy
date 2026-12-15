@@ -56,11 +56,12 @@ Same as a release, but the branch starts from `main` and is named
 
 Versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the
 minor number is raised for new features and the patch number for fixes.
-The version is set in three places that must agree:
+The version is set in four places that must agree:
 
 - `ld_core_version` in `src/LinuxDeploy.Core/src/core.cpp`,
 - `AssemblyVersion` and `AssemblyFileVersion` in
-  `src/LinuxDeploy.App/Properties/AssemblyInfo.cs`,
+  `src/LinuxDeploy.Engine/Properties/AssemblyInfo.cs`,
+- `version` in `src/LinuxDeploy.Ui/Cargo.toml`,
 - the heading in `CHANGELOG.md`.
 
 Tags are `v<version>`, with a suffix such as `-preview` for pre-releases.
@@ -84,13 +85,13 @@ This project follows [Conventional Commits](https://www.conventionalcommits.org/
 Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `build`, `ci`,
 `chore`.
 
-Scopes: `core`, `app`, `providers`, `profiles`, `docs`.
+Scopes: `core`, `boot`, `engine`, `ui`, `providers`, `profiles`, `docs`.
 
 Examples:
 
 ```
 feat(core): detect BitLocker protection state
-fix(app): keep the window responsive during ISO download
+fix(ui): keep the window responsive during ISO download
 ```
 
 Keep each commit to one logical change that builds on its own.
@@ -106,7 +107,7 @@ Keep each commit to one logical change that builds on its own.
 ## Issues
 
 Use the forms: a bug report asks for the output of
-`LinuxDeploy.exe --preflight-report report.txt`, which describes the PC
+`LinuxDeploy.Engine.exe --preflight-report report.txt`, which describes the PC
 without any personal data. Security problems are reported privately, see
 [SECURITY.md](SECURITY.md).
 
@@ -117,9 +118,11 @@ without any personal data. Security problems are reported privately, see
 - C++: C++20, warnings are errors (`/W4 /WX`). Nothing but plain C types
   crosses the `LinuxDeploy.Core` ABI.
 - C#: targets .NET Framework 4.8, warnings are errors.
+- Rust: `cargo clippy` without remarks. The window decides nothing about the
+  computer; a rule belongs in the engine, where it can be tested.
 - Formatting follows `.editorconfig`.
 - A new interface text is added to all three files in
-  `src/LinuxDeploy.App/Localization/Strings`.
+  `src/LinuxDeploy.Engine/Localization/Strings`.
 
 ## Safety
 
@@ -145,7 +148,8 @@ screen only simulates the removal.
 
 `tests/LinuxDeploy.Tests` is a console program without dependencies. Every
 public static method without parameters in a class whose name ends in
-`Tests` is a test. The build puts it next to the application:
+`Tests` is a test. The window's tests are next to its code. `tools\build.ps1`
+`-Test` runs both. The build puts the first next to the program:
 
 ```
 bin\Debug\LinuxDeploy.Tests.exe            # all tests

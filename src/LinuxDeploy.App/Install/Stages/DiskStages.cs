@@ -76,6 +76,11 @@ namespace LinuxDeploy.App.Install.Stages
     /// <summary>Makes the Windows volume smaller (INS-4, DSK-4, DSK-8).</summary>
     public sealed class ShrinkStage : IInstallStage
     {
+        private const int MostFilesMoved = 8;
+
+        // Keeps what is moved clear of the new end of the volume.
+        private const long MoveMargin = InstallPlan.Gibibyte;
+
         public string Id => StageIds.Shrink;
 
         public bool Run(InstallContext context)
@@ -96,21 +101,26 @@ namespace LinuxDeploy.App.Install.Stages
             long minimum = context.Storage.GetMinimumWindowsSize();
             context.Log(string.Format(CultureInfo.InvariantCulture,
                 "Windows partition: {0} bytes now, {1} wanted, {2} is the smallest possible", windows.Size, target, minimum));
-            if (target < minimum)
+
+            // Files Windows does not move by itself limit how far the volume
+            // shrinks. Those of NTFS can be moved for it, one after another:
+            // Windows only ever names the last one.
+            string file = null;
+            for (int attempt = 0; target < minimum; attempt++)
             {
-                // Files Windows cannot move limit how far the volume shrinks.
-                long possible = windows.Size - minimum - InstallPlan.LinuxBootBytes;
-                string message = L.F("Install_Error_Shrink", Sizes.Gib(Math.Max(possible, 0)));
-                string file = context.DryRun
-                    ? null
-                    : UnmovableFile.Find(context.Storage.ReadLayout().WindowsDriveLetter, context.Log);
-                if (file != null)
+                string before = file;
+                file = context.DryRun ? null : UnmovableFile.Find(windows.DriveLetter, context.Log);
+                context.Log("the file in the way: " + (file ?? "not known"));
+                if (attempt == MostFilesMoved || file == before || !TryMove(context, windows.DriveLetter, file, target))
                 {
-                    context.Log("the file in the way: " + file);
-                    message += "\n" + UnmovableFile.Advice(file);
+                    long possible = windows.Size - minimum - InstallPlan.LinuxBootBytes;
+                    string advice = UnmovableFile.Advice(file);
+                    throw new InstallException(L.F("Install_Error_Shrink", Sizes.Gib(Math.Max(possible, 0)))
+                        + (advice == null ? string.Empty : "\n" + advice));
                 }
 
-                throw new InstallException(message);
+                minimum = context.Storage.GetMinimumWindowsSize();
+                context.Log(string.Format(CultureInfo.InvariantCulture, "{0} is the smallest possible now", minimum));
             }
 
             context.Journal.Append(JournalEntry.Shrink,
@@ -118,6 +128,24 @@ namespace LinuxDeploy.App.Install.Stages
                 "new-size", target.ToString(CultureInfo.InvariantCulture));
             context.Storage.ResizeWindows(target);
             return true;
+        }
+
+        private static bool TryMove(InstallContext context, char driveLetter, string file, long target)
+        {
+            if (!VolumeFiles.IsFileSystemFile(file))
+            {
+                return false;
+            }
+
+            try
+            {
+                return VolumeFiles.MoveBetween(driveLetter, file, 0, target - MoveMargin, context.Log) > 0;
+            }
+            catch (Exception error)
+            {
+                context.Log("it could not be moved: " + error.Message);
+                return false;
+            }
         }
     }
 

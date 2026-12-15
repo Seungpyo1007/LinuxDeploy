@@ -93,6 +93,7 @@
 | `Profiles` | 기기별 추가 설정을 담은 데이터 파일 |
 | `Interop` | 네이티브 라이브러리를 부르는 곳은 `NativeCore` 하나뿐이에요 |
 | `LinuxDeploy.Core` | 펌웨어, 레지스트리, 디스크, 전원 상태를 읽고 UEFI 부팅 항목을 써요. 판단하지 않고, 문구도 보여 주지 않아요 |
+| `LinuxDeploy.Boot` | 설치한 PC의 부팅 메뉴. `LinuxDeploy.exe` 안에 들어 있는 UEFI 프로그램이에요. Linux나 Windows를 시작할 뿐, 아무것도 쓰지 않아요 |
 
 ## 디스크 구성
 
@@ -157,6 +158,7 @@ bin\Release\LinuxDeploy.exe
 | 경로 | 내용 |
 | --- | --- |
 | `src/LinuxDeploy.Core` | 네이티브 라이브러리. 공개 헤더는 `include/linuxdeploy`에 있어요 |
+| `src/LinuxDeploy.Boot` | 부팅 메뉴. 런타임 라이브러리 없이 도는 UEFI 프로그램 |
 | `src/LinuxDeploy.App/Views` | 마법사 화면과 소개 화면 |
 | `src/LinuxDeploy.App/Wizard` | 단계 인터페이스, 공유 상태, 애니메이션 |
 | `src/LinuxDeploy.App/Localization` | 언어 파일과 로더 |

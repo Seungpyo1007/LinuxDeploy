@@ -200,7 +200,7 @@ hardware is still to come.
 | --- | --- |
 | UNA-1 | Must install without any keyboard input |
 | UNA-2 | Must only write to the partitions created in INS-5, found by the identifiers Windows gave them, and only after their size and type match the plan |
-| UNA-3 | Must install a bootloader on the Linux boot partition that offers both Linux and Windows |
+| UNA-3 | Must install a boot menu on the Linux boot partition that offers both Linux and Windows, and GRUB as what starts when the menu cannot |
 | UNA-4 | Must apply the device profile when one was selected |
 | UNA-5 | Must remove the staging partition and give its space to Linux, on the first start of the installed system |
 | UNA-6 | Must write a result file and its log to the staging partition when it fails |
@@ -302,6 +302,9 @@ Animation supports orientation and never delays input.
    was being copied, "Try again", "Restart later", No at the
    administrator prompt for both installing and removing, a power cut
    during the copy, and an installer that found no network.
+   Both tests were repeated with the program's own boot menu: it started
+   Linux and Windows, GRUB took over when the menu's files were damaged or
+   missing, and the removal took both of its firmware entries away.
    Not covered: real hardware. [HARDWARE-TEST.md](HARDWARE-TEST.md) is
    the plan for it.
 2. **Wi-Fi in the installer.** The network is handed over as a
@@ -350,7 +353,8 @@ Animation supports orientation and never delays input.
    limits what a forged journal could reach to partitions that look like
    the program's own; restricting the folder to administrators is open.
 
-Decided since the first draft: the installed system uses GRUB on its own
-boot partition and the existing EFI system partition is left alone
+Decided since the first draft: the installed system uses the program's
+own boot menu with GRUB behind it, both on the Linux boot partition, and
+the existing EFI system partition is left alone
 (DSK-5); the password leaves the program as a SHA-512 crypt hash computed
 in the application (SET-3).

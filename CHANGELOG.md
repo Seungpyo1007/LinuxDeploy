@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A boot menu of its own, `LinuxDeploy.Boot`: a graphical screen to choose
+  Linux or Windows with the keyboard, a mouse or a finger, in the language
+  of the installation. It starts the Linux kernel directly, so no text
+  shows between the menu and the system. GRUB stays behind it: Esc opens
+  it, and it starts by itself when the menu cannot.
+
 ### Changed
 
 - When Windows cannot be made small enough, the message names the file in

@@ -308,6 +308,13 @@ EOF
     fi
 fi
 
+# Tells which parts of the computer have a driver.
+if [ -r "$STATE/linuxdeploy-hardware" ]; then
+    run mkdir -p "$TARGET/usr/local/bin"
+    run cp "$STATE/linuxdeploy-hardware" "$TARGET/usr/local/bin/linuxdeploy-hardware"
+    run chmod 755 "$TARGET/usr/local/bin/linuxdeploy-hardware"
+fi
+
 # The chosen browser is the one links and the shortcut open.
 if [ -n "${LD_BROWSER:-}" ] && [ -f "$TARGET/etc/skel/.config/hypr/hyprland.lua" ]; then
     run sed -i "s/^\(local browser *= \).*/\1\"$LD_BROWSER\"/" "$TARGET/etc/skel/.config/hypr/hyprland.lua"

@@ -464,6 +464,7 @@ namespace LinuxDeploy.Tests
                     Check.Equal(@"\EFI\BOOT\BOOTx64.EFI", content.BootLoaderPath, "loader path");
                     Check.True(content.Files.ContainsKey("linuxdeploy/install.sh"), "script");
                     Check.True(content.Files.ContainsKey("linuxdeploy/config.env"), "config");
+                    Check.True(content.Files.ContainsKey(ArchProvider.HardwarePath), "hardware check");
                     Check.True(!content.Files.Keys.Any(key => key.StartsWith("linuxdeploy/home/", StringComparison.Ordinal)),
                         "settings files for a desktop that needs none");
 

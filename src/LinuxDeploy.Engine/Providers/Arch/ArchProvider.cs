@@ -25,10 +25,14 @@ namespace LinuxDeploy.Engine.Providers.Arch
         /// <summary>Settings files for a new user's home folder, when the desktop needs any.</summary>
         public const string HomePath = "linuxdeploy/home/";
 
+        /// <summary>The command that tells in Linux which parts have a driver (HW-7).</summary>
+        public const string HardwarePath = "linuxdeploy/linuxdeploy-hardware";
+
         /// <summary>Placeholder written instead of a secret in a dry run.</summary>
         public const string Redacted = "REDACTED";
 
         private const string ScriptResource = "LinuxDeploy.Engine.Providers.Arch.install.sh";
+        private const string HardwareResource = "LinuxDeploy.Engine.Providers.Arch.linuxdeploy-hardware.sh";
         private const string HomeResources = "LinuxDeploy.Engine.Providers.Arch.";
         private const string BootLoader = "EFI/BOOT/BOOTx64.EFI";
 
@@ -125,6 +129,7 @@ namespace LinuxDeploy.Engine.Providers.Arch
 
             content.Files[ScriptPath] = new UTF8Encoding(false).GetBytes(LoadScript());
             content.Files[ConfigPath] = new UTF8Encoding(false).GetBytes(BuildConfig(request));
+            content.Files[HardwarePath] = new UTF8Encoding(false).GetBytes(LoadHardwareCheck());
             foreach (KeyValuePair<string, string> file in LoadHomeFiles(request.Plan.Desktop))
             {
                 content.Files[HomePath + file.Key] = new UTF8Encoding(false).GetBytes(file.Value);
@@ -256,10 +261,15 @@ namespace LinuxDeploy.Engine.Providers.Arch
         }
 
         /// <summary>The installer script, with Unix line endings whatever the checkout used.</summary>
-        public static string LoadScript()
+        public static string LoadScript() => ReadScript(ScriptResource);
+
+        /// <summary>The command that tells in Linux which parts have a driver.</summary>
+        public static string LoadHardwareCheck() => ReadScript(HardwareResource);
+
+        private static string ReadScript(string resource)
         {
             Assembly assembly = typeof(ArchProvider).Assembly;
-            using (var reader = new StreamReader(assembly.GetManifestResourceStream(ScriptResource), Encoding.UTF8))
+            using (var reader = new StreamReader(assembly.GetManifestResourceStream(resource), Encoding.UTF8))
             {
                 return reader.ReadToEnd().Replace("\r\n", "\n");
             }

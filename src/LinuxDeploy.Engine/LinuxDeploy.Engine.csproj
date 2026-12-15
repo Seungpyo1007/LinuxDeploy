@@ -99,6 +99,9 @@
     <EmbeddedResource Include="Providers\Arch\install.sh">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.install.sh</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\linuxdeploy-hardware.sh">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.linuxdeploy-hardware.sh</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\hyprland\fuzzel\fuzzel.ini">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.hyprland/fuzzel/fuzzel.ini</LogicalName>
     </EmbeddedResource>

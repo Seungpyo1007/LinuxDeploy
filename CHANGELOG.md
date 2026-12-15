@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   NVIDIA for cards from the GTX 16 and RTX 20 series on, support for
   fingerprint readers and more. When the NVIDIA driver does not work on the
   first start, the open source driver takes over.
+- `linuxdeploy-hardware` tells in Linux which parts have a driver, and makes
+  a report without personal data to share (docs/HARDWARE.md).
 - The check page says what to expect from the graphics card, Wi-Fi, sound and
   other parts in Linux: confirmed on this model, should work, not known or
   will not work. It warns when no network device is expected to work.

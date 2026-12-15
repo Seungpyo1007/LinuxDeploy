@@ -127,6 +127,7 @@ echo $? > ""$SB/exit.txt""
             Write("run-finish.sh", FinishDriver);
             Write("install.sh", ArchProvider.LoadScript());
             Write("media/linuxdeploy/config.env", ArchProvider.BuildConfig(request));
+            Write("media/linuxdeploy/linuxdeploy-hardware", ArchProvider.LoadHardwareCheck());
             Write("cpuinfo", "vendor_id : AuthenticAMD\n");
             foreach (KeyValuePair<string, string> file in ArchProvider.LoadHomeFiles(request.Plan.Desktop))
             {
@@ -502,6 +503,62 @@ echo $? > ""$SB/exit.txt""
                     Check.Equal(!works, box.Calls.Contains("modprobe nouveau"), "open source driver started");
                     Check.Equal(works, File.Exists(box.PathOf("target/etc/mkinitcpio.conf.d/linuxdeploy-nvidia.conf")), "initramfs setting");
                     Check.True(!File.Exists(box.PathOf("target/etc/systemd/system/linuxdeploy-nvidia.service")), "it runs a second time");
+                }
+            }
+        }
+
+        public static void TheHardwareCheckTellsDriversAndNothingPersonal()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+                string script = box.Read("target/usr/local/bin/linuxdeploy-hardware");
+                Check.True(script != null, "the command is not installed");
+
+                Device("bus/pci/devices/wifi", "class=0x028000", "vendor=0x14c3", "device=0x7925", "uevent=DRIVER=mt7925e");
+                Device("bus/pci/devices/card", "class=0x038000", "vendor=0x1002", "device=0x1586", "uevent=PCI_ID=1002:1586");
+                Device("bus/pci/devices/bridge", "class=0x060400", "vendor=0x1022", "device=0x150a", "uevent=DRIVER=pcieport");
+                Device("bus/usb/devices", "idVendor=27c6", "idProduct=5110");
+                Device("bus/usb/devices/reader", "bInterfaceClass=ff", "bInterfaceSubClass=00", "bInterfaceProtocol=00");
+                Device("bus/iio/devices/iio0", "name=accel_3d");
+                Device("class/dmi/id", "sys_vendor=Maker", "product_name=Model 1", "product_serial=SECRET-1", "product_uuid=SECRET-2");
+                box.Write("readers.hwdb", "# Supported by libfprint\nusb:v27C6p5110*\n# Known unsupported devices\nusb:v27C6p5117*\n");
+                script = script.Replace("/sys/", "$SB/hw/").Replace("iio:device*", "iio*")
+                    .Replace("/usr/lib/udev/hwdb.d/60-autosuspend-libfprint-2.hwdb", "$SB/readers.hwdb");
+
+                string report = Show("--report");
+                Check.True(report.StartsWith("model: Maker Model 1\nkernel: ", StringComparison.Ordinal), "report: " + report);
+                Check.True(report.Contains("\nfingerprint usb:27C6:5110 libfprint\ngraphics pci:1002:1586 -\nrotation sensor accel_3d\nwifi pci:14C3:7925 mt7925e\n"),
+                    "parts: " + report);
+                Check.True(!report.Contains("SECRET") && !report.Contains(Environment.UserName) && !report.Contains(Environment.MachineName),
+                    "personal data: " + report);
+
+                // A reader from the list of unsupported ones has no driver.
+                box.Write("hw/bus/usb/devices/idProduct", "5117\n");
+                string plain = Show(string.Empty);
+                Check.True(plain.Contains("[OK] Wi-Fi: has a driver (mt7925e)") && plain.Contains("[--] Graphics: no driver (pci:1002:1586)")
+                    && !plain.Contains("Fingerprint"), "for people: " + plain);
+
+                void Device(string folder, params string[] files)
+                {
+                    Directory.CreateDirectory(box.PathOf("hw/" + folder));
+                    foreach (string file in files)
+                    {
+                        int split = file.IndexOf('=');
+                        box.Write("hw/" + folder + "/" + file.Substring(0, split), file.Substring(split + 1) + "\n");
+                    }
+                }
+
+                string Show(string option)
+                {
+                    box.Write("target/usr/local/lib/linuxdeploy/finish.sh", "LANG=C\nset -- " + option + "\n" + script);
+                    box.RunFirstStart();
+                    return box.Output;
                 }
             }
         }

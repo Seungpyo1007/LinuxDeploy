@@ -87,8 +87,11 @@ fi
 online() { curl -fs --max-time 10 -o /dev/null https://archlinux.org/ 2>/dev/null; }
 
 echo "Waiting for an internet connection, for three minutes at most."
+# The clock ends the wait as well as the count: on a network that leads
+# nowhere each attempt takes ten seconds by itself.
+give_up=$((SECONDS + 180))
 for _ in $(seq 1 60); do
-    if online; then break; fi
+    if online || [ "$SECONDS" -ge "$give_up" ]; then break; fi
     sleep 3
 done
 online || fail "There is no internet connection."

@@ -4,9 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using LinuxDeploy.App.Platform;
-using LinuxDeploy.App.Providers;
-using LinuxDeploy.App.Providers.Arch;
+using LinuxDeploy.Engine.Platform;
+using LinuxDeploy.Engine.Providers;
+using LinuxDeploy.Engine.Providers.Arch;
 
 namespace LinuxDeploy.Tests
 {

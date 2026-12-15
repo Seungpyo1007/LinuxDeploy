@@ -2,10 +2,10 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using LinuxDeploy.App.Install;
-using LinuxDeploy.App.Programs;
-using LinuxDeploy.App.Providers;
-using LinuxDeploy.App.Providers.Arch;
+using LinuxDeploy.Engine.Install;
+using LinuxDeploy.Engine.Programs;
+using LinuxDeploy.Engine.Providers;
+using LinuxDeploy.Engine.Providers.Arch;
 
 namespace LinuxDeploy.Tests
 {

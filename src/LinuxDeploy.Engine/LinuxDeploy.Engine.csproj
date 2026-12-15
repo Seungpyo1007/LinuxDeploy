@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">x64</Platform>
+    <ProjectGuid>{A9D4E7B2-5C3F-4A16-8E27-6B1F0C9D3E42}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>LinuxDeploy.Engine</RootNamespace>
+    <AssemblyName>LinuxDeploy.Engine</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <LangVersion>7.3</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <WarningLevel>4</WarningLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\LinuxDeploy.ico</ApplicationIcon>
+    <OutputPath>$(MSBuildThisFileDirectory)..\..\bin\$(Configuration)\</OutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\..\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <IntermediateOutputPath>$(BaseIntermediateOutputPath)$(Configuration)\</IntermediateOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <DefineConstants>TRACE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="System.Xml" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="Serve\ReviewText.cs" />
+    <Compile Include="Serve\Session.cs" />
+    <Compile Include="BootMenu\BootMenuArt.cs" />
+    <Compile Include="BootMenu\BootMenuFiles.cs" />
+    <Compile Include="Wizard\DeviceInfo.cs" />
+    <Compile Include="Wizard\WizardState.cs" />
+    <Compile Include="Install\ElevatedWorker.cs" />
+    <Compile Include="Install\InstallFactory.cs" />
+    <Compile Include="Install\InstallPlan.cs" />
+    <Compile Include="Install\InstallRunner.cs" />
+    <Compile Include="Install\Journal.cs" />
+    <Compile Include="Install\PlanBuilder.cs" />
+    <Compile Include="Install\Rollback.cs" />
+    <Compile Include="Install\Safety.cs" />
+    <Compile Include="Install\Stages\DiskStages.cs" />
+    <Compile Include="Install\Stages\DownloadStages.cs" />
+    <Compile Include="Payload\Downloader.cs" />
+    <Compile Include="Payload\IsoReader.cs" />
+    <Compile Include="Profiles\DeviceProfile.cs" />
+    <Compile Include="Programs\ProgramCatalog.cs" />
+    <Compile Include="Providers\Arch\ArchProvider.cs" />
+    <Compile Include="Providers\Arch\ArchReleases.cs" />
+    <Compile Include="Providers\IDistributionProvider.cs" />
+    <Compile Include="Providers\Staging.cs" />
+    <Compile Include="Security\Sha512Crypt.cs" />
+    <Compile Include="Platform\DryRunServices.cs" />
+    <Compile Include="Platform\Services.cs" />
+    <Compile Include="Platform\GptTable.cs" />
+    <Compile Include="Platform\StorageService.cs" />
+    <Compile Include="Platform\UnmovableFile.cs" />
+    <Compile Include="Platform\VolumeFiles.cs" />
+    <Compile Include="Platform\SystemServices.cs" />
+    <Compile Include="Interop\NativeCore.cs" />
+    <Compile Include="Localization\L.cs" />
+    <Compile Include="Localization\Localizer.cs" />
+    <Compile Include="Preflight\PreflightCheck.cs" />
+    <Compile Include="Preflight\PreflightEvaluator.cs" />
+    <Compile Include="Preflight\PreflightReportFormatter.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="app.manifest" />
+    <!-- Built by LinuxDeploy.Boot, which the solution builds first. -->
+    <EmbeddedResource Include="$(OutputPath)LinuxDeploy.Boot.efi">
+      <LogicalName>LinuxDeploy.Engine.BootMenu.menu.efi</LogicalName>
+      <Visible>false</Visible>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\install.sh">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.install.sh</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\fuzzel\fuzzel.ini">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.hyprland/fuzzel/fuzzel.ini</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\hypr\hyprland.lua">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.hyprland/hypr/hyprland.lua</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\hypr\hypridle.conf">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.hyprland/hypr/hypridle.conf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\hypr\hyprlock.conf">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.hyprland/hypr/hyprlock.conf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\kitty\kitty.conf">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.hyprland/kitty/kitty.conf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\waybar\config.jsonc">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.hyprland/waybar/config.jsonc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\waybar\style.css">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.hyprland/waybar/style.css</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Programs\programs.json">
+      <LogicalName>LinuxDeploy.Engine.Programs.programs.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Profiles\asus-rog-flow-z13-2025.json">
+      <LogicalName>LinuxDeploy.Engine.Profiles.asus-rog-flow-z13-2025.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Localization\Strings\en.txt">
+      <LogicalName>LinuxDeploy.Engine.Localization.Strings.en.txt</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Localization\Strings\ko.txt">
+      <LogicalName>LinuxDeploy.Engine.Localization.Strings.ko.txt</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Localization\Strings\ja.txt">
+      <LogicalName>LinuxDeploy.Engine.Localization.Strings.ja.txt</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

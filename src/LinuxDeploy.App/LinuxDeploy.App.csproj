@@ -73,6 +73,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="Views\ProgramsView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Views\DiskView.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -105,6 +109,9 @@
     <Compile Include="Views\SetupView.xaml.cs">
       <DependentUpon>SetupView.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\ProgramsView.xaml.cs">
+      <DependentUpon>ProgramsView.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\DiskView.xaml.cs">
       <DependentUpon>DiskView.xaml</DependentUpon>
     </Compile>
@@ -136,6 +143,7 @@
     <Compile Include="Payload\Downloader.cs" />
     <Compile Include="Payload\IsoReader.cs" />
     <Compile Include="Profiles\DeviceProfile.cs" />
+    <Compile Include="Programs\ProgramCatalog.cs" />
     <Compile Include="Providers\Arch\ArchProvider.cs" />
     <Compile Include="Providers\Arch\ArchReleases.cs" />
     <Compile Include="Providers\IDistributionProvider.cs" />
@@ -168,12 +176,6 @@
     <EmbeddedResource Include="Providers\Arch\install.sh">
       <LogicalName>LinuxDeploy.App.Providers.Arch.install.sh</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="Providers\Arch\claude\first-prompt.md">
-      <LogicalName>LinuxDeploy.App.Providers.Arch.claude/first-prompt.md</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Providers\Arch\claude\linuxdeploy-claude">
-      <LogicalName>LinuxDeploy.App.Providers.Arch.claude/linuxdeploy-claude</LogicalName>
-    </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\hyprland\fuzzel\fuzzel.ini">
       <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/fuzzel/fuzzel.ini</LogicalName>
     </EmbeddedResource>
@@ -194,6 +196,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\hyprland\waybar\style.css">
       <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/waybar/style.css</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Programs\programs.json">
+      <LogicalName>LinuxDeploy.App.Programs.programs.json</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Profiles\asus-rog-flow-z13-2025.json">
       <LogicalName>LinuxDeploy.App.Profiles.asus-rog-flow-z13-2025.json</LogicalName>

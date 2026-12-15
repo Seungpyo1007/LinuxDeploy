@@ -1,0 +1,45 @@
+<UserControl x:Class="LinuxDeploy.App.Views.ProgramsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:LinuxDeploy.App.Localization">
+  <StackPanel>
+    <!-- One card for each group of the program list. -->
+    <ItemsControl x:Name="GroupList" Focusable="False">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="{Binding Name}" Style="{StaticResource FieldLabel}" />
+              <TextBlock Text="{Binding About}" Style="{StaticResource Hint}" Margin="0,-2,0,6"
+                         Visibility="{Binding AboutVisibility}" />
+              <ItemsControl ItemsSource="{Binding Programs}" Focusable="False" Margin="-5,0,-5,-4">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="2" VerticalAlignment="Top" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <CheckBox Style="{StaticResource CheckCard}" Margin="5,4" IsChecked="{Binding Selected}"
+                              AutomationProperties.Name="{Binding Name}">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding About}" Style="{StaticResource Hint}" Margin="0,3,0,0" />
+                      </StackPanel>
+                    </CheckBox>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <DockPanel Margin="4,0">
+      <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center"
+              Margin="16,0,0,0" Content="{l:T Programs_Add}" Click="OnAddFile" />
+      <TextBlock x:Name="FileText" Style="{StaticResource Hint}" VerticalAlignment="Center" />
+    </DockPanel>
+  </StackPanel>
+</UserControl>

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using LinuxDeploy.App.Interop;
+using LinuxDeploy.App.Programs;
 using LinuxDeploy.App.Wizard;
 
 namespace LinuxDeploy.App.Install
@@ -33,11 +35,30 @@ namespace LinuxDeploy.App.Install
                 TurnOffFastStartup = state.Report.FastStartup == TriState.Yes,
                 BitLockerOn = state.Report.BitLocker != BitLockerState.Off,
                 CopyWifi = state.CopyWifi,
-                SetUpWithClaude = state.SetUpWithClaude,
             };
 
+            AddPrograms(plan, state.Programs, state.Browser);
             Validate(plan, (long)state.Report.SystemVolumeFreeBytes);
             return plan;
+        }
+
+        /// <summary>Turns the chosen programs into what the installer needs to know.</summary>
+        public static void AddPrograms(InstallPlan plan, IEnumerable<ProgramEntry> programs, ProgramEntry browser)
+        {
+            string language = plan.Locale.Substring(0, 2);
+            List<ProgramEntry> chosen = programs.ToList();
+            plan.ProgramPackages = chosen
+                .SelectMany(program => program.LanguagePackages.TryGetValue(language, out IList<string> extra)
+                    ? program.Packages.Concat(extra)
+                    : program.Packages)
+                .Distinct()
+                .ToList();
+            plan.ProgramInstallers = chosen.Where(program => program.Installer != null)
+                .Select(program => program.Installer)
+                .Distinct()
+                .ToList();
+            plan.BrowserCommand = browser?.Command;
+            plan.BrowserFile = browser?.DesktopFile;
         }
 
         /// <summary>
@@ -80,12 +101,13 @@ namespace LinuxDeploy.App.Install
                 "locale: " + plan.Locale + ", time zone: " + plan.TimeZone + ", keyboard: " + plan.Keyboard,
                 "desktop: " + plan.Desktop + ", file system: " + plan.FileSystem
                     + ", device profile: " + (plan.DeviceProfile ?? "none"),
+                "programs: " + (plan.ProgramPackages.Count + plan.ProgramInstallers.Count == 0
+                    ? "none" : string.Join(" ", plan.ProgramPackages.Concat(plan.ProgramInstallers))),
                 "Windows volume: " + Gib(plan.WindowsVolumeBytes) + ", shrink by " + Gib(plan.ShrinkBytes),
                 "new partitions: boot " + Gib(InstallPlan.LinuxBootBytes) + ", root " + Gib(plan.RootBytes)
                     + ", staging " + Gib(InstallPlan.StagingBytes),
                 "turn off Fast Startup: " + (plan.TurnOffFastStartup ? "yes" : "no")
-                    + ", hand over Wi-Fi: " + (plan.CopyWifi ? "yes" : "no")
-                    + ", open Claude Code at the first login: " + (plan.SetUpWithClaude ? "yes" : "no"),
+                    + ", hand over Wi-Fi: " + (plan.CopyWifi ? "yes" : "no"),
             };
         }
     }

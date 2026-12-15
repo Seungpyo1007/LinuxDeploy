@@ -90,7 +90,7 @@ namespace LinuxDeploy.Tests
                 UserName = "hsp", PasswordHash = "$6$salt$hash=with=equals", ComputerName = "tablet",
                 Locale = "ko_KR", TimeZone = "Asia/Seoul", Keyboard = "kr", Desktop = "plasma",
                 FileSystem = "ext4", LinuxBytes = 200 * SampleDisk.Gibibyte,
-                WindowsVolumeBytes = 952 * SampleDisk.Gibibyte, TurnOffFastStartup = true, CopyWifi = true, SetUpWithClaude = true,
+                WindowsVolumeBytes = 952 * SampleDisk.Gibibyte, TurnOffFastStartup = true, CopyWifi = true,
             };
 
             InstallPlan copy = InstallPlan.FromLines(plan.ToLines());
@@ -98,7 +98,7 @@ namespace LinuxDeploy.Tests
             Check.Equal(plan.PasswordHash, copy.PasswordHash, "hash");
             Check.Equal(plan.LinuxBytes, copy.LinuxBytes, "linux bytes");
             Check.Equal(null, copy.DeviceProfile, "profile");
-            Check.True(copy.TurnOffFastStartup && copy.CopyWifi && copy.SetUpWithClaude, "flags");
+            Check.True(copy.TurnOffFastStartup && copy.CopyWifi, "flags");
             Check.Equal(string.Join("\n", plan.ToLines()), string.Join("\n", copy.ToLines()), "lines");
         }
 

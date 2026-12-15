@@ -12,6 +12,7 @@ using LinuxDeploy.App.Install;
 using LinuxDeploy.App.Localization;
 using LinuxDeploy.App.Platform;
 using LinuxDeploy.App.Profiles;
+using LinuxDeploy.App.Programs;
 
 namespace LinuxDeploy.App.Providers.Arch
 {
@@ -24,13 +25,11 @@ namespace LinuxDeploy.App.Providers.Arch
         /// <summary>Settings files for a new user's home folder, when the desktop needs any.</summary>
         public const string HomePath = "linuxdeploy/home/";
 
-        /// <summary>Beta: what opens Claude Code at the first login. Only there when it was chosen.</summary>
-        public const string ClaudePath = "linuxdeploy/claude/";
-
         /// <summary>Placeholder written instead of a secret in a dry run.</summary>
         public const string Redacted = "REDACTED";
 
-        private const string Resources = "LinuxDeploy.App.Providers.Arch.";
+        private const string ScriptResource = "LinuxDeploy.App.Providers.Arch.install.sh";
+        private const string HomeResources = "LinuxDeploy.App.Providers.Arch.";
         private const string BootLoader = "EFI/BOOT/BOOTx64.EFI";
 
         // Where the live image mounts the partition it started from.
@@ -136,25 +135,7 @@ namespace LinuxDeploy.App.Providers.Arch
                 content.Files[file.Key] = file.Value;
             }
 
-            if (request.Plan.SetUpWithClaude)
-            {
-                var text = new UTF8Encoding(false);
-                content.Files[ClaudePath + "linuxdeploy-claude"] = text.GetBytes(LoadText("claude/linuxdeploy-claude"));
-                content.Files[ClaudePath + "first-prompt.md"] = text.GetBytes(FirstPrompt(request.Plan));
-            }
-
             return content;
-        }
-
-        /// <summary>What Claude Code is told when it opens for the first time.</summary>
-        public static string FirstPrompt(InstallPlan plan)
-        {
-            DeviceProfile profile = plan.DeviceProfile == null ? null : DeviceProfile.FindById(plan.DeviceProfile);
-            string language = plan.Locale == "ko_KR" ? "Korean" : plan.Locale == "ja_JP" ? "Japanese" : "English";
-            return LoadText("claude/first-prompt.md")
-                .Replace("{desktop}", plan.Desktop)
-                .Replace("{device}", profile == null ? "not known" : profile.Name)
-                .Replace("{language}", language);
         }
 
         /// <summary>Adds the parameter that starts the unattended installer to every boot entry.</summary>
@@ -231,6 +212,22 @@ namespace LinuxDeploy.App.Providers.Arch
             Add("LD_STAGING_PARTUUID", PartUuid(request.Staging));
             Add("LD_WINDOWS_ESP_PARTUUID", request.WindowsEfi == null ? string.Empty : PartUuid(request.WindowsEfi));
 
+            // Checked again here: the list may come from a file of the user's.
+            Add("LD_PROGRAMS", string.Join(" ",
+                plan.ProgramPackages.Select(package => Require(package, ProgramCatalog.PackagePattern, "package name"))));
+            var installers = new HashSet<string>(ProgramCatalog.KnownInstallers());
+            Add("LD_INSTALLERS", string.Join(" ",
+                plan.ProgramInstallers.Select(installer => Require(installer, installers, "install script"))));
+            if (plan.BrowserCommand != null)
+            {
+                Add("LD_BROWSER", Require(plan.BrowserCommand, ProgramCatalog.CommandPattern, "browser"));
+            }
+
+            if (plan.BrowserFile != null)
+            {
+                Add("LD_BROWSER_FILE", Require(plan.BrowserFile, ProgramCatalog.DesktopFilePattern, "browser entry"));
+            }
+
             if (request.Wifi != null && !request.Wifi.Unsupported)
             {
                 Add("LD_WIFI_SSID", request.Wifi.Name);
@@ -256,13 +253,10 @@ namespace LinuxDeploy.App.Providers.Arch
         }
 
         /// <summary>The installer script, with Unix line endings whatever the checkout used.</summary>
-        public static string LoadScript() => LoadText("install.sh");
-
-        /// <summary>A text file of this provider, with Unix line endings.</summary>
-        public static string LoadText(string name)
+        public static string LoadScript()
         {
             Assembly assembly = typeof(ArchProvider).Assembly;
-            using (var reader = new StreamReader(assembly.GetManifestResourceStream(Resources + name), Encoding.UTF8))
+            using (var reader = new StreamReader(assembly.GetManifestResourceStream(ScriptResource), Encoding.UTF8))
             {
                 return reader.ReadToEnd().Replace("\r\n", "\n");
             }
@@ -281,7 +275,7 @@ namespace LinuxDeploy.App.Providers.Arch
             }
 
             Assembly assembly = typeof(ArchProvider).Assembly;
-            string prefix = Resources + desktop + "/";
+            string prefix = HomeResources + desktop + "/";
             foreach (string name in assembly.GetManifestResourceNames())
             {
                 if (!name.StartsWith(prefix, StringComparison.Ordinal))

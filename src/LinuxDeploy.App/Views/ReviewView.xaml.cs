@@ -134,11 +134,13 @@ namespace LinuxDeploy.App.Views
 
         private static IList<KeyValuePair<string, string>> Choices(WizardState state)
         {
-            var rows = new List<KeyValuePair<string, string>>
+            return new[]
             {
                 Row(L.T("Row_Distribution"), state.Distribution),
                 Row(L.T("Row_Mirror"), L.T("Mirror_" + state.Mirror)),
                 Row(L.T("Row_Desktop"), L.T("Desktop_" + state.Desktop)),
+                Row(L.T("Row_Programs"), state.Programs.Count == 0
+                    ? L.T("Review_None") : string.Join(", ", state.Programs.Select(program => program.Name))),
                 Row(L.T("Row_User"), state.UserName),
                 Row(L.T("Row_ComputerName"), state.ComputerName),
                 Row(L.T("Row_Region"), L.F("Review_Region",
@@ -147,12 +149,6 @@ namespace LinuxDeploy.App.Views
                     L.T(state.Encrypt ? "Review_Encrypted" : "Review_NotEncrypted"))),
                 Row(L.T("Row_Profile"), state.DeviceProfile ?? L.T("Review_None")),
             };
-            if (state.SetUpWithClaude)
-            {
-                rows.Add(Row(L.T("Row_Claude"), L.T("Review_Claude")));
-            }
-
-            return rows;
         }
 
         private static IEnumerable<string> DescribeChanges(WizardState state)

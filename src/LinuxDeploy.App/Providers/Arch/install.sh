@@ -172,13 +172,13 @@ if grep -q GenuineIntel /proc/cpuinfo; then packages+=(intel-ucode); fi
 if [ "$LD_FS" = btrfs ]; then packages+=(btrfs-progs); fi
 
 case "$LD_DESKTOP" in
-    plasma) packages+=(plasma-meta sddm konsole dolphin firefox noto-fonts noto-fonts-cjk) ;;
-    gnome) packages+=(gnome gdm firefox noto-fonts noto-fonts-cjk) ;;
+    plasma) packages+=(plasma-meta sddm konsole dolphin noto-fonts noto-fonts-cjk) ;;
+    gnome) packages+=(gnome gdm noto-fonts noto-fonts-cjk) ;;
     hyprland)
         # Hyprland is only a window manager; everything a desktop needs
         # around it is chosen here and set up by the files in $STATE/home.
         packages+=(hyprland sddm xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent
-            hyprlock hypridle waybar fuzzel mako kitty thunar gvfs firefox
+            hyprlock hypridle waybar fuzzel mako kitty thunar gvfs
             pipewire pipewire-pulse wireplumber pavucontrol network-manager-applet
             brightnessctl playerctl grim slurp wl-clipboard qt5-wayland qt6-wayland
             noto-fonts noto-fonts-cjk noto-fonts-emoji ttf-jetbrains-mono)
@@ -190,10 +190,6 @@ case "$LD_DESKTOP" in
     none) ;;
     *) fail "Unknown desktop: $LD_DESKTOP" ;;
 esac
-
-# Beta: Claude Code opens at the first login and goes on with the setup.
-CLAUDE=no
-if [ -r "$STATE/claude/linuxdeploy-claude" ]; then CLAUDE=yes; packages+=(git); fi
 
 # Present before the first initramfs is built, which reads it.
 run mkdir -p "$TARGET/etc"
@@ -245,9 +241,6 @@ if [ "$LD_DESKTOP" = hyprland ]; then
             printf '\nhl.env("XMODIFIERS", "@im=fcitx")\nhl.env("QT_IM_MODULE", "fcitx")\n'
             printf 'hl.on("hyprland.start", function()\n    hl.exec_cmd("fcitx5 -d")\nend)\n'
         fi
-        if [ "$CLAUDE" = yes ]; then
-            printf '\nhl.on("hyprland.start", function()\n    hl.exec_cmd("kitty linuxdeploy-claude --first")\nend)\n'
-        fi
     } > "$skel/hypr/linuxdeploy.lua"
 
     if [ -n "$INPUT_METHOD" ]; then
@@ -273,21 +266,16 @@ EOF
     fi
 fi
 
-if [ "$CLAUDE" = yes ]; then
-    run install -D -m 755 "$STATE/claude/linuxdeploy-claude" "$TARGET/usr/local/bin/linuxdeploy-claude"
-    run install -D -m 644 "$STATE/claude/first-prompt.md" "$TARGET/etc/skel/.config/linuxdeploy/claude-first-prompt.md"
-
-    # Hyprland has no folder for programs that start with it; see above.
-    case "$LD_DESKTOP" in
-        plasma) claude_terminal='konsole -e' ;;
-        gnome) claude_terminal='kgx --' ;;
-        *) claude_terminal= ;;
-    esac
-    if [ -n "$claude_terminal" ]; then
-        run mkdir -p "$TARGET/etc/skel/.config/autostart"
-        printf '[Desktop Entry]\nType=Application\nName=LinuxDeploy: Claude Code\nExec=%s linuxdeploy-claude --first\n' \
-            "$claude_terminal" > "$TARGET/etc/skel/.config/autostart/linuxdeploy-claude.desktop"
-    fi
+# The chosen browser is the one links and the shortcut open.
+if [ -n "${LD_BROWSER:-}" ] && [ -f "$TARGET/etc/skel/.config/hypr/hyprland.lua" ]; then
+    run sed -i "s/^\(local browser *= \).*/\1\"$LD_BROWSER\"/" "$TARGET/etc/skel/.config/hypr/hyprland.lua"
+fi
+if [ -n "${LD_BROWSER_FILE:-}" ]; then
+    run mkdir -p "$TARGET/etc/skel/.config"
+    {
+        printf '[Default Applications]\n'
+        for kind in text/html x-scheme-handler/http x-scheme-handler/https; do printf '%s=%s\n' "$kind" "$LD_BROWSER_FILE"; done
+    } > "$TARGET/etc/skel/.config/mimeapps.list"
 fi
 
 if [ -d "$TARGET/etc/skel/.config" ]; then
@@ -319,6 +307,33 @@ if [ -n "${LD_WIFI_SSID:-}" ]; then
         printf '[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n'
     } > "$wifi_connection"
     run chmod 600 "$wifi_connection"
+fi
+
+# --------------------------------------------------------------------------
+# Extras, like a device profile: Linux works without them, so one that
+# cannot be installed is left out and named in the log.
+if [ -n "${LD_PROGRAMS:-}${LD_INSTALLERS:-}" ]; then
+    step "Install the chosen programs"
+
+    # shellcheck disable=SC2086
+    if [ -n "${LD_PROGRAMS:-}" ] && ! arch-chroot "$TARGET" pacman -S --noconfirm --needed $LD_PROGRAMS; then
+        echo "Trying the programs one by one."
+        for program in $LD_PROGRAMS; do
+            arch-chroot "$TARGET" pacman -S --noconfirm --needed "$program" || echo "Warning: $program was not installed."
+        done
+    fi
+
+    if [ -n "${LD_INSTALLERS:-}" ]; then
+        # These install into the user's own folder, as the user. The path
+        # comes first, so that they find it set up.
+        # shellcheck disable=SC2016
+        printf '\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$TARGET/home/$LD_USER/.bashrc"
+        for address in $LD_INSTALLERS; do
+            arch-chroot "$TARGET" su -l "$LD_USER" -c \
+                "export PATH=\"\$HOME/.local/bin:\$PATH\"; f=\"\$(mktemp)\" && curl -fsSL --retry 3 '$address' -o \"\$f\" && bash \"\$f\"" \
+                || echo "Warning: the program from $address was not installed."
+        done
+    fi
 fi
 
 # --------------------------------------------------------------------------

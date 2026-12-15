@@ -61,8 +61,17 @@ namespace LinuxDeploy.App.Install
         /// <summary>True when the user agreed to hand the current Wi-Fi network to the installer.</summary>
         public bool CopyWifi { get; set; }
 
-        /// <summary>Beta: True when Claude Code opens at the first login to go on with the setup.</summary>
-        public bool SetUpWithClaude { get; set; }
+        /// <summary>Packages of the chosen programs.</summary>
+        public IList<string> ProgramPackages { get; set; } = new List<string>();
+
+        /// <summary>Install scripts of the chosen programs, run as the new user.</summary>
+        public IList<string> ProgramInstallers { get; set; } = new List<string>();
+
+        /// <summary>What starts the chosen browser, or null.</summary>
+        public string BrowserCommand { get; set; }
+
+        /// <summary>The chosen browser's entry in the program menu, or null.</summary>
+        public string BrowserFile { get; set; }
 
         public long ShrinkBytes => LinuxBytes + LinuxBootBytes;
 
@@ -96,7 +105,10 @@ namespace LinuxDeploy.App.Install
             Add("fast-startup-off", TurnOffFastStartup ? "1" : "0");
             Add("bitlocker", BitLockerOn ? "1" : "0");
             Add("wifi", CopyWifi ? "1" : "0");
-            Add("claude", SetUpWithClaude ? "1" : "0");
+            Add("programs", string.Join(" ", ProgramPackages));
+            Add("installers", string.Join(" ", ProgramInstallers));
+            Add("browser", BrowserCommand);
+            Add("browser-file", BrowserFile);
             return lines;
         }
 
@@ -132,12 +144,20 @@ namespace LinuxDeploy.App.Install
                     case "fast-startup-off": plan.TurnOffFastStartup = value == "1"; break;
                     case "bitlocker": plan.BitLockerOn = value == "1"; break;
                     case "wifi": plan.CopyWifi = value == "1"; break;
-                    case "claude": plan.SetUpWithClaude = value == "1"; break;
+                    case "programs": plan.ProgramPackages = Words(value); break;
+                    case "installers": plan.ProgramInstallers = Words(value); break;
+                    case "browser": plan.BrowserCommand = value; break;
+                    case "browser-file": plan.BrowserFile = value; break;
                     default: throw new FormatException("Unknown plan key: " + key);
                 }
             }
 
             return plan;
+        }
+
+        private static IList<string> Words(string value)
+        {
+            return value.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
         }
     }
 }

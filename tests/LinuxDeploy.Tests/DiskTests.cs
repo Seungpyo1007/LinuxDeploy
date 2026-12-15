@@ -318,6 +318,15 @@ namespace LinuxDeploy.Tests
             Check.Equal(string.Empty, fields[3], "empty field");
         }
 
+        public static void AFileInTheWayOfShrinkingComesWithAdvice()
+        {
+            Check.Equal(L.T("Install_Shrink_Restart"),
+                UnmovableFile.Advice(@"\$Extend\$Deleted\000800000007CBBE19D545FA::$DATA"), "deleted file still in use");
+            Check.Equal(L.F("Install_Shrink_File", @"\pagefile.sys::$DATA"),
+                UnmovableFile.Advice(@"\pagefile.sys::$DATA"), "any other file");
+            Check.Equal(null, UnmovableFile.Advice(null), "nothing known");
+        }
+
         public static void TheRealDiskCanBeRead()
         {
             DiskLayout layout = new StorageService().ReadLayout();

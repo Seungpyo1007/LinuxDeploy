@@ -51,6 +51,11 @@ hl.config({
         rounding = 8,
     },
 
+    -- No news window after the first start and after every update.
+    ecosystem = {
+        no_update_news = true,
+    },
+
     dwindle = {
         preserve_split = true,
     },

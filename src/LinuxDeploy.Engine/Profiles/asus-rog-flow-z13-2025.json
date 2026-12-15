@@ -9,7 +9,7 @@
       "key": "8F654886F17D497FEFE3DB448B15A6B0E9A3FA35"
     }
   ],
-  "packages": ["asusctl", "rog-control-center", "power-profiles-daemon"],
+  "packages": ["asusctl", "rog-control-center", "power-profiles-daemon", "iio-sensor-proxy"],
   "services": ["power-profiles-daemon.service"],
   "kernelParameters": []
 }

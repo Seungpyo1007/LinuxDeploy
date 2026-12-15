@@ -388,6 +388,43 @@ echo $? > ""$SB/exit.txt""
             }
         }
 
+        public static void TheScreenTurnsWithTheDevice()
+        {
+            StagingRequest request = Samples.Request();
+            request.Plan.Desktop = "hyprland";
+            using (ScriptSandbox box = Open(request))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                // What both programs really print, shortened.
+                const string Monitor = "{\n    \"id\": 0,\n    \"name\": \"NAME\",\n    \"description\": \"x\",\n    \"width\": 2560,\n    \"height\": 1600,\n" +
+                    "    \"refreshRate\": 180.00200,\n    \"activeWorkspace\": {\n        \"id\": 1,\n        \"name\": \"1\"\n    },\n" +
+                    "    \"specialWorkspace\": {\n        \"name\": \"\"\n    },\n    \"scale\": 1.60,\n    \"transform\": 0\n}";
+                box.Write("monitors.json", "[" + Monitor.Replace("NAME", "HDMI-A-1").Replace("2560", "1920") + "," + Monitor.Replace("NAME", "eDP-1") + "]\n");
+                box.Write("sensor.txt", "    Waiting for iio-sensor-proxy to appear\n+++ iio-sensor-proxy appeared\n=== Has accelerometer (orientation: normal)\n" +
+                    "    Accelerometer orientation changed: left-up\n    Accelerometer orientation changed: undefined\n" +
+                    "    Accelerometer orientation changed: bottom-up\n    Accelerometer orientation changed: right-up\n");
+                box.Write("bin/monitor-sensor", "#!/usr/bin/env bash\ncat \"$SB/sensor.txt\"\n");
+                box.Write("bin/hyprctl", "#!/usr/bin/env bash\nif [ \"$1\" = monitors ]; then cat \"$SB/monitors.json\"; else printf '%s;' \"$2\" >> \"$SB/turns.txt\"; fi\n");
+                Directory.CreateDirectory(box.PathOf("target/usr/local/lib/linuxdeploy"));
+                box.Write("target/usr/local/lib/linuxdeploy/finish.sh", ArchProvider.LoadHomeFiles("hyprland")["hypr/rotate.sh"]);
+                box.RunFirstStart();
+
+                string[] turns = box.Read("turns.txt").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                Check.Equal(4, turns.Length, "turns: " + string.Join("\n", turns));
+                for (int i = 0; i < 4; i++)
+                {
+                    int side = i;
+                    Check.True(turns[i].Contains("output = \"eDP-1\", mode = \"2560x1600@180.00200\", position = \"auto\", scale = 1.60, transform = " + side + " }"),
+                        "screen " + i + ": " + turns[i]);
+                    Check.True(turns[i].Contains("touchdevice = { transform = " + side + " }, tablet = { transform = " + side + " }"), "touch " + i);
+                }
+            }
+        }
+
         public static void EveryDesktopComesWithBluetooth()
         {
             foreach (string desktop in new[] { "hyprland", "plasma", "gnome", "none" })

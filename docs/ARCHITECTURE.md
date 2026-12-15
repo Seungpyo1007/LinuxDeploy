@@ -299,8 +299,17 @@ that does not start (the same), and a missing or damaged menu program
 its repair entries. Changing `/etc/default/grub` later does not change
 `menu.conf`.
 
-### Processes
+### Going on in Linux (beta)
 
+When it is chosen, two files from `Providers/Arch/claude` travel with the
+installer: `linuxdeploy-claude`, a script that goes to `/usr/local/bin`,
+and the first prompt, filled in with the desktop, the device and the
+language. The script runs at login (autostart entry, or Hyprland's
+settings), waits for the internet, installs Claude Code for that user with
+Anthropic's installer and starts it with the prompt. A marker in
+`~/.config/linuxdeploy` keeps it from opening a second time.
+
+### Processes
 The window never runs elevated. For a real run it starts
 `LinuxDeploy.exe --apply <pipe>` with the `runas` verb. The plan,
 including the password hash, travels over a named pipe and is not written

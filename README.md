@@ -62,6 +62,7 @@ Solid steps work today. Dashed steps are written but have not been run on a real
 | Unattended install script (`pacstrap`), boot menu with Linux and Windows | Run in a virtual machine; not yet on hardware |
 | Journal, rollback and "Remove Linux" | Run for real in a virtual machine with Windows 11; still locked |
 | Device profiles (ASUS ROG Flow Z13 first) | Packages installed in a virtual machine; not yet on the device |
+| Beta: going on with the setup in Linux with Claude Code | Opens at the first login in a virtual machine; off unless chosen |
 | PGP signature verification of the image | Planned |
 | Encrypting the Linux partition, installing next to BitLocker | Planned |
 | More distributions (Debian first) | Planned |

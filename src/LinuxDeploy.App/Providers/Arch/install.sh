@@ -322,6 +322,32 @@ fi
 in_target grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=Arch --no-nvram --recheck
 in_target grub-mkconfig -o /boot/grub/grub.cfg
 
+# The menu the computer starts with. It starts the kernel itself, with the
+# parameters GRUB would use; GRUB stays behind it for when anything fails.
+MENU_READY=no
+if [ -r "$STATE/boot/menu.efi" ] && [ -r "$STATE/boot/menu.bin" ]; then
+    linux_line="$(grep -m 1 -E '^[[:space:]]*linux[[:space:]]+/vmlinuz-linux[[:space:]]' "$TARGET/boot/grub/grub.cfg")"
+    linux_options="$(printf '%s\n' "$linux_line" | sed -E 's/^[[:space:]]*linux[[:space:]]+[^[:space:]]+[[:space:]]+//; s/[[:space:]]+$//')"
+    if [[ "$linux_options" == *root=* ]]; then
+        initrds=
+        for image in amd-ucode.img intel-ucode.img initramfs-linux.img; do
+            if [ -e "$TARGET/boot/$image" ]; then initrds+=" initrd=\\$image"; fi
+        done
+        run mkdir -p "$TARGET/boot/EFI/LinuxDeploy"
+        run cp "$STATE/boot/menu.efi" "$STATE/boot/menu.bin" "$TARGET/boot/EFI/LinuxDeploy/"
+        {
+            printf 'timeout=5\n'
+            if [ -n "$WINDOWS_UUID" ]; then printf 'windows=%s\n' "$LD_WINDOWS_ESP_PARTUUID"; fi
+            printf 'linux=\\vmlinuz-linux\n'
+            printf 'options=%s%s\n' "$linux_options" "$initrds"
+            printf 'fallback=\\EFI\\Arch\\grubx64.efi\n'
+        } > "$TARGET/boot/EFI/LinuxDeploy/menu.conf" || fail "Could not write the boot menu's settings."
+        MENU_READY=yes
+    else
+        echo "Warning: the kernel parameters were not found; the computer starts with GRUB."
+    fi
+fi
+
 # --------------------------------------------------------------------------
 # A device profile is an extra: when it cannot be applied the installation
 # still succeeds, and the log says what was left out.
@@ -419,7 +445,13 @@ step "Register Linux with the firmware"
 
 # From here on the computer starts Linux first. Everything before this
 # line leaves Windows as what starts.
+# GRUB is registered first: the last entry made is the one that starts, and
+# the firmware goes on with GRUB when it cannot start the menu.
 run efibootmgr --create --disk "$DISK" --part "$BOOT_NUMBER" --label "Arch Linux" --loader '\EFI\Arch\grubx64.efi'
+if [ "$MENU_READY" = yes ]; then
+    run efibootmgr --create --disk "$DISK" --part "$BOOT_NUMBER" --label "LinuxDeploy boot menu" \
+        --loader '\EFI\LinuxDeploy\menu.efi'
+fi
 
 # The entry that started this installer points at a partition that goes away
 # on the first start. Removing it is tidying up; a failure changes nothing.

@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using LinuxDeploy.App.BootMenu;
 using LinuxDeploy.App.Install;
 using LinuxDeploy.App.Localization;
 using LinuxDeploy.App.Platform;
@@ -126,6 +127,11 @@ namespace LinuxDeploy.App.Providers.Arch
             foreach (KeyValuePair<string, string> file in LoadHomeFiles(request.Plan.Desktop))
             {
                 content.Files[HomePath + file.Key] = new UTF8Encoding(false).GetBytes(file.Value);
+            }
+
+            foreach (KeyValuePair<string, byte[]> file in BootMenuFiles.Build(Name))
+            {
+                content.Files[file.Key] = file.Value;
             }
 
             return content;

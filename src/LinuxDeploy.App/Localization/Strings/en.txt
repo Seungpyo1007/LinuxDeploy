@@ -291,3 +291,8 @@ Manage_NotStarted = Nothing was removed. Linux is still set up as listed above.
 Manage_Continue = Continue
 App_AlreadyRunning = LinuxDeploy is already running.
 Install_Busy = Wait until this step finishes, or press Cancel.
+
+# Drawn into the pictures of the boot menu.
+Boot_Countdown = Starting in {0} s
+Boot_ShutDown = Shut Down
+Boot_Restart = Restart

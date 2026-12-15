@@ -322,6 +322,8 @@ namespace LinuxDeploy.Tests
         {
             Check.Equal(L.T("Install_Shrink_Restart"),
                 UnmovableFile.Advice(@"\$Extend\$Deleted\000800000007CBBE19D545FA::$DATA"), "deleted file still in use");
+            Check.Equal(L.T("Install_Shrink_RestorePoint"),
+                UnmovableFile.Advice(@"\System Volume Information\{0a9b}{3808}::$DATA"), "restore point");
             Check.Equal(L.F("Install_Shrink_File", @"\pagefile.sys::$DATA"),
                 UnmovableFile.Advice(@"\pagefile.sys::$DATA"), "any other file");
             Check.Equal(null, UnmovableFile.Advice(null), "nothing known");

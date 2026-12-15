@@ -57,8 +57,15 @@ namespace LinuxDeploy.App.Platform
 
             // Deleted while a program still had it open. It is gone for good
             // once that program ends, which a restart makes sure of.
-            return file.StartsWith(@"\$Extend\$Deleted\", StringComparison.OrdinalIgnoreCase)
-                ? L.T("Install_Shrink_Restart")
+            if (file.StartsWith(@"\$Extend\$Deleted\", StringComparison.OrdinalIgnoreCase))
+            {
+                return L.T("Install_Shrink_Restart");
+            }
+
+            // Where Windows keeps restore points. Deleting them is for the
+            // user to decide, so the program only says where that is done.
+            return file.StartsWith(@"\System Volume Information\{", StringComparison.OrdinalIgnoreCase)
+                ? L.T("Install_Shrink_RestorePoint")
                 : L.F("Install_Shrink_File", file);
         }
     }

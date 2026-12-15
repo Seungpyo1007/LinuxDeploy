@@ -554,10 +554,10 @@ if drives_a_card; then
 else
     echo "The NVIDIA driver does not work with this computer. Changing to the open source driver."
     modprobe -r nvidia-drm nvidia-modeset nvidia-uvm nvidia
-    pacman -Rdd --noconfirm nvidia-open nvidia-utils
+    # First, because removing the packages builds the initramfs again.
     rm -f /etc/mkinitcpio.conf.d/linuxdeploy-nvidia.conf
+    pacman -Rdd --noconfirm nvidia-open nvidia-utils
     modprobe nouveau
-    mkinitcpio -P
 fi
 
 systemctl disable linuxdeploy-nvidia.service

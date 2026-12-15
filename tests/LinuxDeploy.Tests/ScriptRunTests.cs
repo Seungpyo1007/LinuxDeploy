@@ -102,7 +102,7 @@ echo $? > ""$SB/exit.txt""
         {
             "mount", "umount", "systemctl", "sleep", "sync", "curl", "timedatectl", "udevadm", "blockdev", "lsblk",
             "findmnt", "mkfs.fat", "mkfs.ext4", "mkfs.btrfs", "pacstrap", "genfstab", "arch-chroot", "blkid",
-            "efibootmgr", "pacman", "modprobe", "mkinitcpio", "ln", "chmod", "dmesg", "parted", "growpart", "resize2fs", "btrfs",
+            "efibootmgr", "pacman", "modprobe", "ln", "chmod", "dmesg", "parted", "growpart", "resize2fs", "btrfs",
         };
 
         private readonly TempFolder _folder = Check.Folder();

@@ -203,7 +203,7 @@ hardware is still to come.
 | UNA-3 | Must install a bootloader on the Linux boot partition that offers both Linux and Windows |
 | UNA-4 | Must apply the device profile when one was selected |
 | UNA-5 | Must remove the staging partition and give its space to Linux, on the first start of the installed system |
-| UNA-6 | Must write a result file to the Linux boot partition |
+| UNA-6 | Must write a result file and its log to the staging partition when it fails |
 | UNA-7 | On failure, must leave Windows as the default boot target: the Linux boot entry is registered as the very last step |
 | UNA-8 | Must connect by cable when one is plugged in, otherwise with the Wi-Fi details handed over in REV-7 |
 | UNA-9 | Must read the hardware clock as local time, as Windows does, and must not write it during installation |
@@ -230,7 +230,7 @@ hardware yet.
 | RBK-3 | Must restore Windows as the default boot target before deleting anything |
 | RBK-4 | Must only delete partitions recorded in the journal, and only while they are where they were created. Whatever the journal says, a partition is deleted only if it lies on the Windows disk behind the Windows partition, has no drive letter and has one of the three types the program creates |
 | RBK-5 | Must restore the Fast Startup setting recorded in the journal |
-| RBK-6 | Later: report the result of the last unattended install (UNA-6) |
+| RBK-6 | Must copy the result and the end of the log of the unattended install (UNA-6) into the program's own log before the staging partition is deleted. Later: show them in the window |
 | RBK-7 | Must also remove boot entries that start from a partition being deleted, including the one the installed system registered. Boot entries are found by partition, never by a remembered number |
 | RBK-8 | Must report, and keep the journal, when Windows did not get all its space back or when a partition it did not create lies where one of its own was. Windows itself, grown back over the place by an earlier removal that did not finish, does not count as one |
 
@@ -298,10 +298,12 @@ Animation supports orientation and never delays input.
    started Windows, and "Remove Linux" gave Windows its exact size back.
    The same was done by hand in the window: Install on the review page,
    "Restart now", and the removal from the manage screen; also simple
-   mode, Cancel while the volume was shrinking, "Try again", "Restart
-   later", and No at the administrator prompt for both installing and
-   removing.
-   Not covered: real hardware.
+   mode, Cancel while the volume was shrinking and while the installer
+   was being copied, "Try again", "Restart later", No at the
+   administrator prompt for both installing and removing, a power cut
+   during the copy, and an installer that found no network.
+   Not covered: real hardware. [HARDWARE-TEST.md](HARDWARE-TEST.md) is
+   the plan for it.
 2. **Wi-Fi in the installer.** The network is handed over as a
    pre-written iwd file. The image enables iwd; the hand-over itself is
    untested, because the virtual machine has no Wi-Fi.

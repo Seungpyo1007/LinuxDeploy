@@ -74,6 +74,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   which this version does not do.
 - Answering No to the administrator prompt when removing Linux no
   longer reads as a removal that failed halfway.
+- When the installer fails, its reason is kept in the program's log. It
+  used to be deleted together with the installer's partition.
+- The installer gives up on a network without internet after three
+  minutes, as it says, instead of up to thirteen.
+- The line under a page title is no longer cut off when the page is
+  scrolled.
 
 ### Changed
 

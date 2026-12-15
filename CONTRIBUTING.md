@@ -156,6 +156,12 @@ The exit code is the number of failed tests. Tests never write to a real
 disk: they use a made-up disk layout, a made-up image and a web server on
 this computer.
 
+### On a real computer
+
+[docs/HARDWARE-TEST.md](docs/HARDWARE-TEST.md) is the plan: seven rounds,
+from a backup to a full installation and its removal. The virtual machine
+comes first.
+
 ### In a virtual machine
 
 `tools/vm-test` runs the Linux half of an installation in QEMU (with the

@@ -4,10 +4,11 @@ Everything below has passed in a virtual machine (`tools/vm-test`). This
 plan covers what a virtual machine cannot show: the firmware, Wi-Fi, the
 graphics and the buttons of a real device. It is written for the first
 target, the ASUS ROG Flow Z13 (2025), and fits other computers as well.
-On that device, rounds 1 and 2 have passed; rounds 3 to 6 are open. Round
-3 was tried once without an answer: the computer was switched off by hand
-after about four minutes, and the installer of that day saved nothing
-before its end. It now saves how far it came at every step.
+On that device, rounds 1 to 3 have passed; rounds 4 to 6 are open. In
+round 3 the one-time entry started the installer, which waited for a
+network, recorded `status=failed` at `Connect to the network` and went
+back to Windows, 4 minutes 12 seconds after Windows had stopped. Its
+kernel found the Wi-Fi chip and the graphics and loaded their firmware.
 
 The rounds go from no risk to more. Each one answers one question, and a
 round is only started when the one before it passed. Rounds 0 to 2 leave

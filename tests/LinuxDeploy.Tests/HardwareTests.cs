@@ -1,7 +1,10 @@
 using System.IO;
 using System.Linq;
 using LinuxDeploy.Engine.Hardware;
+using LinuxDeploy.Engine.Install;
 using LinuxDeploy.Engine.Profiles;
+using LinuxDeploy.Engine.Providers;
+using LinuxDeploy.Engine.Providers.Arch;
 
 namespace LinuxDeploy.Tests
 {
@@ -95,6 +98,17 @@ namespace LinuxDeploy.Tests
                     Check.True(texts.Contains("\nHardware_" + key + " = "), language + " has no text for " + key);
                 }
             }
+        }
+
+        public static void TheInstallerGetsThePackagesOnlyWhenTheyAreSafe()
+        {
+            StagingRequest request = Samples.Request();
+            request.Plan.HardwarePackages = new[] { "nvidia-open", "nvidia-utils" };
+            request.Plan = InstallPlan.FromLines(request.Plan.ToLines());
+            Check.True(ArchProvider.BuildConfig(request).Contains("LD_HARDWARE_PACKAGES='nvidia-open nvidia-utils'\n"), "packages");
+
+            request.Plan.HardwarePackages = new[] { "mesa; reboot" };
+            Check.Throws<System.InvalidOperationException>(() => ArchProvider.BuildConfig(request), "a package name with a command");
         }
 
         public static void AMistakeInTheRulesIsRefused()

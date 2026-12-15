@@ -31,6 +31,7 @@ case ""$name"" in
             PKNAME) echo sda ;;
         esac ;;
     findmnt) exit 1 ;;
+    pacman) if [ ""$1"" = -Si ] && [ ""$2"" = gone ]; then exit 1; fi ;;
     blkid) echo 1A2B-3C4D ;;
     timedatectl) if [ ""$1"" = show ] && [ ! -e ""$SB/no-time"" ]; then echo yes; fi ;;
     curl) if [ -e ""$SB/offline"" ]; then exit 7; fi ;;
@@ -74,7 +75,6 @@ sed -e ""s#/run/archiso/bootmnt#$SB/media#g"" \
     -e ""s#/var/lib/iwd#$SB/iwd#g"" \
     -e ""s#/proc/cpuinfo#$SB/cpuinfo#g"" \
     -e ""s#/sys/class/block#$SB/sys#g"" \
-    -e ""s#/sys/bus/pci/devices#$SB/pci#g"" \
     -e ""s#/dev/disk/by-partuuid#$SB/dev#g"" \
     -e 's#\[ -b #[ -e #g' \
     -e 's#seq 1 60#seq 1 2#' \
@@ -102,7 +102,7 @@ echo $? > ""$SB/exit.txt""
         {
             "mount", "umount", "systemctl", "sleep", "sync", "curl", "timedatectl", "udevadm", "blockdev", "lsblk",
             "findmnt", "mkfs.fat", "mkfs.ext4", "mkfs.btrfs", "pacstrap", "genfstab", "arch-chroot", "blkid",
-            "efibootmgr", "ln", "chmod", "dmesg", "parted", "growpart", "resize2fs", "btrfs",
+            "efibootmgr", "pacman", "modprobe", "mkinitcpio", "ln", "chmod", "dmesg", "parted", "growpart", "resize2fs", "btrfs",
         };
 
         private readonly TempFolder _folder = Check.Folder();
@@ -113,7 +113,7 @@ echo $? > ""$SB/exit.txt""
             _bash = bash;
             Request = request;
 
-            foreach (string name in new[] { "bin", "media/linuxdeploy", "target", "dev", "size", "type", "sys", "pci/sound" })
+            foreach (string name in new[] { "bin", "media/linuxdeploy", "target", "dev", "size", "type", "sys" })
             {
                 Directory.CreateDirectory(Path.Combine(_folder.Path, name));
             }
@@ -128,8 +128,6 @@ echo $? > ""$SB/exit.txt""
             Write("install.sh", ArchProvider.LoadScript());
             Write("media/linuxdeploy/config.env", ArchProvider.BuildConfig(request));
             Write("cpuinfo", "vendor_id : AuthenticAMD\n");
-            Write("pci/sound/class", "0x040300\n");
-            Write("pci/sound/vendor", "0x8086\n");
             foreach (KeyValuePair<string, string> file in ArchProvider.LoadHomeFiles(request.Plan.Desktop))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(PathOf("media/linuxdeploy/home/" + file.Key)));
@@ -449,41 +447,60 @@ echo $? > ""$SB/exit.txt""
             }
         }
 
-        public static void EachGraphicsCardGetsItsVulkanDriver()
+        public static void TheChosenDriversAreInstalled()
         {
-            var cases = new Dictionary<string, string>
+            StagingRequest request = Samples.Request();
+            request.Plan.HardwarePackages = new[] { "vulkan-radeon", "gone", "fprintd" };
+            using (ScriptSandbox box = Open(request))
             {
-                { "0x1002", "vulkan-radeon" }, { "0x8086", "vulkan-intel" }, { "0x10de", "vulkan-nouveau" },
-                { "0x8086 0x10de", "vulkan-intel vulkan-nouveau" }, { "0x1234", string.Empty }, { string.Empty, string.Empty },
-            };
-            foreach (KeyValuePair<string, string> item in cases)
-            {
-                foreach (string desktop in new[] { "hyprland", "none" })
+                if (box == null)
                 {
-                    StagingRequest request = Samples.Request();
-                    request.Plan.Desktop = desktop;
-                    using (ScriptSandbox box = Open(request))
+                    return;
+                }
+
+                box.Run();
+                string packages = box.Calls.First(call => call.StartsWith("pacstrap", StringComparison.Ordinal));
+                Check.True(packages.EndsWith(" vulkan-radeon fprintd", StringComparison.Ordinal), "packages: " + packages);
+                Check.True(box.Output.Contains("gone does not exist any more"), "nothing said about the missing package");
+                Check.True(!File.Exists(box.PathOf("target/etc/systemd/system/linuxdeploy-nvidia.service")), "a check for NVIDIA");
+            }
+        }
+
+        public static void ADriverFromNvidiaIsCheckedAtTheFirstStart()
+        {
+            foreach (bool works in new[] { true, false })
+            {
+                StagingRequest request = Samples.Request();
+                request.Plan.HardwarePackages = new[] { "nvidia-open", "nvidia-utils", "vulkan-nouveau" };
+                using (ScriptSandbox box = Open(request))
+                {
+                    if (box == null)
                     {
-                        if (box == null)
-                        {
-                            return;
-                        }
-
-                        int slot = 1;
-                        foreach (string vendor in item.Key.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
-                        {
-                            string device = "pci/graphics" + slot++;
-                            Directory.CreateDirectory(box.PathOf(device));
-                            box.Write(device + "/class", "0x030000\n");
-                            box.Write(device + "/vendor", vendor + "\n");
-                        }
-
-                        box.Run();
-                        string packages = box.Calls.First(call => call.StartsWith("pacstrap", StringComparison.Ordinal));
-                        Check.Equal(desktop == "none" ? string.Empty : item.Value,
-                            string.Join(" ", packages.Split(' ').Where(name => name.StartsWith("vulkan", StringComparison.Ordinal))),
-                            desktop + " with " + item.Key);
+                        return;
                     }
+
+                    box.Run();
+                    Check.True(box.Calls.Any(call => call.EndsWith("systemctl enable linuxdeploy-nvidia.service", StringComparison.Ordinal)),
+                        "the check is not enabled");
+                    Check.True(box.Read("target/etc/mkinitcpio.conf.d/linuxdeploy-nvidia.conf").Contains("HOOKS=(${HOOKS[@]/kms/})"),
+                        "the open source driver stays in the initramfs");
+
+                    if (works)
+                    {
+                        Directory.CreateDirectory(box.PathOf("nvidia/0000_01"));
+                    }
+
+                    // The card's folder has a colon in its name, which Windows does not allow.
+                    box.Write("target/usr/local/lib/linuxdeploy/finish.sh", box.Read("target/usr/local/lib/linuxdeploy-nvidia.sh")
+                        .Replace("'/sys/bus/pci/drivers/nvidia/*:*'", "\"$SB/nvidia/*_*\"")
+                        .Replace(" /etc/", " $SB/target/etc/")
+                        .Replace(" /usr/local/", " $SB/target/usr/local/"));
+                    box.RunFirstStart();
+
+                    Check.Equal(!works, box.Calls.Contains("pacman -Rdd --noconfirm nvidia-open nvidia-utils"), "removed");
+                    Check.Equal(!works, box.Calls.Contains("modprobe nouveau"), "open source driver started");
+                    Check.Equal(works, File.Exists(box.PathOf("target/etc/mkinitcpio.conf.d/linuxdeploy-nvidia.conf")), "initramfs setting");
+                    Check.True(!File.Exists(box.PathOf("target/etc/systemd/system/linuxdeploy-nvidia.service")), "it runs a second time");
                 }
             }
         }

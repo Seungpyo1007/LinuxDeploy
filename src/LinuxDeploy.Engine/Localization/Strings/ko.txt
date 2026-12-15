@@ -196,6 +196,7 @@ Row_User = 사용자
 Row_ComputerName = 컴퓨터 이름
 Row_Region = 언어·지역
 Row_LinuxSize = Linux 공간
+Row_Drivers = 부품에 맞는 패키지
 Row_Profile = 전용 설정
 Review_Region = {0}, {1}, 키보드: {2}
 Review_Size = {0} GiB, {1}, {2}

@@ -208,22 +208,34 @@ case "$LD_DESKTOP" in
 esac
 if [ "$LD_DESKTOP" != none ]; then packages+=(bluez bluez-utils); fi
 
-# Programs draw with Vulkan on the graphics card only with the driver for it.
-# A computer can have two cards, such as one in the processor and another.
-if [ "$LD_DESKTOP" != none ]; then
-    for device in /sys/bus/pci/devices/*; do
-        case "$(cat "$device/class" 2>/dev/null)" in 0x03*) ;; *) continue ;; esac
-        case "$(cat "$device/vendor" 2>/dev/null)" in
-            0x1002) packages+=(vulkan-radeon) ;;
-            0x8086) packages+=(vulkan-intel) ;;
-            0x10de) packages+=(vulkan-nouveau) ;;
-        esac
+# LinuxDeploy looked at the hardware in Windows and showed there what it
+# chose. A package that has left the repositories is named in the log and
+# does not end the installation.
+drivers=()
+if [ -n "${LD_HARDWARE_PACKAGES:-}" ]; then
+    run pacman -Sy
+    for package in $LD_HARDWARE_PACKAGES; do
+        if pacman -Si "$package" > /dev/null 2>&1; then
+            drivers+=("$package")
+        else
+            echo "Warning: the driver package $package does not exist any more."
+        fi
     done
+    packages+=("${drivers[@]}")
 fi
 
 # Present before the first initramfs is built, which reads it.
 run mkdir -p "$TARGET/etc"
 printf 'KEYMAP=%s\n' "$LD_KEYMAP" > "$TARGET/etc/vconsole.conf"
+NVIDIA=no
+if [[ " ${drivers[*]} " == *" nvidia-open "* ]]; then
+    NVIDIA=yes
+    # Without this the initramfs brings the open source driver, which takes
+    # the card before the one from NVIDIA can.
+    run mkdir -p "$TARGET/etc/mkinitcpio.conf.d"
+    printf '# Written by LinuxDeploy: leaves the graphics card to the NVIDIA driver.\nHOOKS=(${HOOKS[@]/kms/})\n' \
+        > "$TARGET/etc/mkinitcpio.conf.d/linuxdeploy-nvidia.conf"
+fi
 
 run pacstrap -K "$TARGET" "${packages[@]}"
 genfstab -U "$TARGET" >> "$TARGET/etc/fstab" || fail "Could not write the file system table."
@@ -521,6 +533,49 @@ ExecStart=/usr/local/lib/linuxdeploy/finish.sh
 WantedBy=multi-user.target
 EOF
 in_target systemctl enable linuxdeploy-finish.service
+
+if [ "$NVIDIA" = yes ]; then
+    cat > "$TARGET/usr/local/lib/linuxdeploy-nvidia.sh" <<'EOF'
+#!/usr/bin/env bash
+# Runs once, on the first start after LinuxDeploy installed this system and
+# before the login screen. When the NVIDIA driver does not take a graphics
+# card, it is removed and the open source driver takes over. Everything that
+# needs is already here, so it works without a network.
+set -u
+drives_a_card() { compgen -G '/sys/bus/pci/drivers/nvidia/*:*' > /dev/null; }
+
+modprobe nvidia-drm
+if drives_a_card; then
+    echo "The NVIDIA driver works."
+else
+    echo "The NVIDIA driver does not work with this computer. Changing to the open source driver."
+    modprobe -r nvidia-drm nvidia-modeset nvidia-uvm nvidia
+    pacman -Rdd --noconfirm nvidia-open nvidia-utils
+    rm -f /etc/mkinitcpio.conf.d/linuxdeploy-nvidia.conf
+    modprobe nouveau
+    mkinitcpio -P
+fi
+
+systemctl disable linuxdeploy-nvidia.service
+rm -f /etc/systemd/system/linuxdeploy-nvidia.service /usr/local/lib/linuxdeploy-nvidia.sh
+EOF
+    run chmod 755 "$TARGET/usr/local/lib/linuxdeploy-nvidia.sh"
+    cat > "$TARGET/etc/systemd/system/linuxdeploy-nvidia.service" <<'EOF'
+[Unit]
+Description=LinuxDeploy: check the NVIDIA driver
+After=local-fs.target systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/linuxdeploy-nvidia.sh
+
+[Install]
+WantedBy=multi-user.target graphical.target
+EOF
+    in_target systemctl enable linuxdeploy-nvidia.service
+fi
 
 # --------------------------------------------------------------------------
 step "Register Linux with the firmware"

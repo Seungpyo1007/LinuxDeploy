@@ -238,6 +238,9 @@ namespace LinuxDeploy.Engine.Providers.Arch
                 }
             }
 
+            Add("LD_HARDWARE_PACKAGES", string.Join(" ",
+                plan.HardwarePackages.Select(name => Require(name, ProgramCatalog.PackagePattern, "driver package"))));
+
             DeviceProfile profile = plan.DeviceProfile == null ? null : DeviceProfile.FindById(plan.DeviceProfile);
             if (profile != null)
             {

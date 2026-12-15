@@ -168,6 +168,12 @@
     <EmbeddedResource Include="Providers\Arch\install.sh">
       <LogicalName>LinuxDeploy.App.Providers.Arch.install.sh</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\claude\first-prompt.md">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.claude/first-prompt.md</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\claude\linuxdeploy-claude">
+      <LogicalName>LinuxDeploy.App.Providers.Arch.claude/linuxdeploy-claude</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\hyprland\fuzzel\fuzzel.ini">
       <LogicalName>LinuxDeploy.App.Providers.Arch.hyprland/fuzzel/fuzzel.ini</LogicalName>
     </EmbeddedResource>

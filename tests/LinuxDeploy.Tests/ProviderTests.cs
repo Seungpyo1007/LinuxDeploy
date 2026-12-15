@@ -471,6 +471,8 @@ namespace LinuxDeploy.Tests
                     Check.True(program[0] == 'M' && program[1] == 'Z', "boot menu program");
                     CheckPictures(content.Files["linuxdeploy/boot/menu.bin"]);
 
+                    Check.True(!content.Files.Keys.Any(key => key.Contains("claude")), "Claude Code without being asked");
+                    request.Plan.SetUpWithClaude = true;
                     request.Plan.Desktop = "hyprland";
                     StagingContent hyprland = new ArchProvider(url => null).BuildStaging(request);
                     Check.Equal("fuzzel/fuzzel.ini,hypr/hypridle.conf,hypr/hyprland.lua,hypr/hyprlock.conf,kitty/kitty.conf,waybar/config.jsonc,waybar/style.css",
@@ -478,6 +480,9 @@ namespace LinuxDeploy.Tests
                             .Where(key => key.StartsWith("linuxdeploy/home/", StringComparison.Ordinal))
                             .Select(key => key.Substring("linuxdeploy/home/".Length))
                             .OrderBy(key => key, StringComparer.Ordinal)), "Hyprland settings files");
+                    Check.True(Encoding.UTF8.GetString(hyprland.Files["linuxdeploy/claude/linuxdeploy-claude"]).StartsWith("#!/usr/bin/env bash\n", StringComparison.Ordinal), "Claude Code starter");
+                    string prompt = Encoding.UTF8.GetString(hyprland.Files["linuxdeploy/claude/first-prompt.md"]);
+                    Check.True(prompt.Contains("desktop hyprland, device ASUS ROG Flow Z13") && prompt.Contains("Speak Korean.") && !prompt.Contains("{"), "first prompt: " + prompt);
                     Check.True(!Encoding.UTF8.GetString(hyprland.Files["linuxdeploy/home/hypr/hyprland.lua"]).Contains("\r"),
                         "line endings");
                     Check.True(Encoding.ASCII.GetString(content.Files["loader/entries/01-archiso-x86_64-linux.conf"])

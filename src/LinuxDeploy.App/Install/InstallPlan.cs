@@ -61,6 +61,9 @@ namespace LinuxDeploy.App.Install
         /// <summary>True when the user agreed to hand the current Wi-Fi network to the installer.</summary>
         public bool CopyWifi { get; set; }
 
+        /// <summary>Beta: True when Claude Code opens at the first login to go on with the setup.</summary>
+        public bool SetUpWithClaude { get; set; }
+
         public long ShrinkBytes => LinuxBytes + LinuxBootBytes;
 
         public long RootBytes => LinuxBytes - StagingBytes;
@@ -93,6 +96,7 @@ namespace LinuxDeploy.App.Install
             Add("fast-startup-off", TurnOffFastStartup ? "1" : "0");
             Add("bitlocker", BitLockerOn ? "1" : "0");
             Add("wifi", CopyWifi ? "1" : "0");
+            Add("claude", SetUpWithClaude ? "1" : "0");
             return lines;
         }
 
@@ -128,6 +132,7 @@ namespace LinuxDeploy.App.Install
                     case "fast-startup-off": plan.TurnOffFastStartup = value == "1"; break;
                     case "bitlocker": plan.BitLockerOn = value == "1"; break;
                     case "wifi": plan.CopyWifi = value == "1"; break;
+                    case "claude": plan.SetUpWithClaude = value == "1"; break;
                     default: throw new FormatException("Unknown plan key: " + key);
                 }
             }

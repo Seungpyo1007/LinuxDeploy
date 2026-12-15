@@ -33,6 +33,7 @@ namespace LinuxDeploy.App.Install
                 TurnOffFastStartup = state.Report.FastStartup == TriState.Yes,
                 BitLockerOn = state.Report.BitLocker != BitLockerState.Off,
                 CopyWifi = state.CopyWifi,
+                SetUpWithClaude = state.SetUpWithClaude,
             };
 
             Validate(plan, (long)state.Report.SystemVolumeFreeBytes);
@@ -83,7 +84,8 @@ namespace LinuxDeploy.App.Install
                 "new partitions: boot " + Gib(InstallPlan.LinuxBootBytes) + ", root " + Gib(plan.RootBytes)
                     + ", staging " + Gib(InstallPlan.StagingBytes),
                 "turn off Fast Startup: " + (plan.TurnOffFastStartup ? "yes" : "no")
-                    + ", hand over Wi-Fi: " + (plan.CopyWifi ? "yes" : "no"),
+                    + ", hand over Wi-Fi: " + (plan.CopyWifi ? "yes" : "no")
+                    + ", open Claude Code at the first login: " + (plan.SetUpWithClaude ? "yes" : "no"),
             };
         }
     }

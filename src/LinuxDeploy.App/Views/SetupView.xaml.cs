@@ -85,6 +85,7 @@ namespace LinuxDeploy.App.Views
             bool useProfile = _profile != null && ProfileCheck.IsChecked == true;
             state.DeviceProfile = useProfile ? _profile.Name : null;
             state.DeviceProfileId = useProfile ? _profile.Id : null;
+            state.SetUpWithClaude = ClaudeCheck.IsChecked == true;
 
             // From here on only the salted hash exists outside the input controls.
             state.PasswordHash = Sha512Crypt.Hash(PasswordInput.Password);

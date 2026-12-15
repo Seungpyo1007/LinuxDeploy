@@ -387,4 +387,4 @@ Decided since the first draft: the installed system uses the program's
 own boot menu with GRUB behind it, both on the Linux boot partition, and
 the existing EFI system partition is left alone
 (DSK-5); the password leaves the program as a SHA-512 crypt hash computed
-in the application (SET-3).
+in the application (SET-3).

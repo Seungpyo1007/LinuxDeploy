@@ -209,8 +209,9 @@ hardware is still to come.
 | UNA-9 | Must read the hardware clock as local time, as Windows does, and must not write it during installation |
 
 The unattended installer has been run in a virtual machine, started by a
-boot entry LinuxDeploy made from Windows. It has not been started on
-hardware yet.
+boot entry LinuxDeploy made from Windows. On the target device it has
+been started the same way and stopped on purpose for want of a network;
+a whole installation there is still to come.
 
 ## 11. Device profiles
 
@@ -345,9 +346,8 @@ Animation supports orientation and never delays input.
      parameter is passed along, even as "no"; unmounting works with the
      two spellings tried.
 
-   Still open: whether the firmware of the target device starts a
-   `BootNext` entry that is not in the boot order (the virtual
-   machine's does).
+   The firmware of the target device, like the virtual machine's, starts
+   a `BootNext` entry that is not in the boot order.
 8. **Who may write the journal.** The journal lies in a folder an
    unelevated user can write, and the elevated rollback reads it. RBK-4
    limits what a forged journal could reach to partitions that look like

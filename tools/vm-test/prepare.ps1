@@ -18,13 +18,13 @@ Copy-Item (Join-Path $PSScriptRoot 'inspect.sh') $tftp
 
 $copy = Join-Path $vm 'app'
 New-Item -ItemType Directory -Force $copy | Out-Null
-Copy-Item "$repo\bin\$Configuration\LinuxDeploy.exe", "$repo\bin\$Configuration\LinuxDeploy.Core.dll" $copy -Force
-$asm = [Reflection.Assembly]::LoadFile((Join-Path $copy 'LinuxDeploy.exe'))
+Copy-Item "$repo\bin\$Configuration\LinuxDeploy.Engine.exe", "$repo\bin\$Configuration\LinuxDeploy.Core.dll" $copy -Force
+$asm = [Reflection.Assembly]::LoadFile((Join-Path $copy 'LinuxDeploy.Engine.exe'))
 function T($name) { $asm.GetType($name, $true) }
 
 $MiB = 1MB; $GiB = 1GB
 function New-Part($number, $offsetMiB, $sizeMiB, $type) {
-    $p = [Activator]::CreateInstance((T 'LinuxDeploy.App.Platform.PartitionInfo'))
+    $p = [Activator]::CreateInstance((T 'LinuxDeploy.Engine.Platform.PartitionInfo'))
     $p.Number = $number; $p.Offset = [long]$offsetMiB * $MiB; $p.Size = [long]$sizeMiB * $MiB
     $p.Type = [Guid]$type; $p.Id = [Guid]::NewGuid()
     $p
@@ -34,12 +34,12 @@ $boot    = New-Part 4 10357 1024  'c12a7328-f81f-11d2-ba4b-00a0c93ec93b'
 $root    = New-Part 5 11381 22528 '0fc63daf-8483-4772-8e79-3d69d8477de4'
 $staging = New-Part 6 33909 2048  'ebd0a0a2-b9e5-4433-87c0-68b6b72699c7'
 
-$plan = [Activator]::CreateInstance((T 'LinuxDeploy.App.Install.InstallPlan'))
+$plan = [Activator]::CreateInstance((T 'LinuxDeploy.Engine.Install.InstallPlan'))
 $plan.UserName = 'hsp'
-$plan.PasswordHash = (T 'LinuxDeploy.App.Security.Sha512Crypt').GetMethod('Hash', [type[]]@([string])).Invoke($null, @($Password))
+$plan.PasswordHash = (T 'LinuxDeploy.Engine.Security.Sha512Crypt').GetMethod('Hash', [type[]]@([string])).Invoke($null, @($Password))
 $plan.ComputerName = 'vmtest'; $plan.Locale = $Locale; $plan.TimeZone = 'Asia/Seoul'; $plan.Keyboard = $Keyboard
 $plan.Desktop = $Desktop; $plan.FileSystem = 'ext4'; $plan.DeviceProfile = $Profile; $plan.LinuxBytes = 24 * $GiB
-$catalog = (T 'LinuxDeploy.App.Programs.ProgramCatalog').GetMethod('BuiltIn').Invoke($null, @())
+$catalog = (T 'LinuxDeploy.Engine.Programs.ProgramCatalog').GetMethod('BuiltIn').Invoke($null, @())
 if ($ProgramsFile) { $catalog.AddFile((Resolve-Path $ProgramsFile).Path) }
 $picked = @(); $browser = $null
 foreach ($group in $catalog.Groups) {
@@ -49,11 +49,11 @@ foreach ($group in $catalog.Groups) {
         if ($group.Id -eq 'browser' -and -not $browser) { $browser = $program }
     }
 }
-$chosen = [Array]::CreateInstance((T 'LinuxDeploy.App.Programs.ProgramEntry'), $picked.Count)
+$chosen = [Array]::CreateInstance((T 'LinuxDeploy.Engine.Programs.ProgramEntry'), $picked.Count)
 for ($i = 0; $i -lt $picked.Count; $i++) { $chosen.SetValue($picked[$i], $i) }
-(T 'LinuxDeploy.App.Install.PlanBuilder').GetMethod('AddPrograms').Invoke($null, @($plan, $chosen, $browser))
+(T 'LinuxDeploy.Engine.Install.PlanBuilder').GetMethod('AddPrograms').Invoke($null, @($plan, $chosen, $browser))
 
-$reader = [Activator]::CreateInstance((T 'LinuxDeploy.App.Payload.IsoReader'), @($iso))
+$reader = [Activator]::CreateInstance((T 'LinuxDeploy.Engine.Payload.IsoReader'), @($iso))
 try {
     $files = $reader.Files
     $uuid = ($files | Where-Object { $_.Path -match '^boot/[^/]+\.uuid$' } | Select-Object -First 1).Path -replace '^boot/|\.uuid$', ''
@@ -62,14 +62,14 @@ try {
         [IO.File]::WriteAllBytes((Join-Path $vm $name), $reader.ReadAll($file))
     }
 
-    $request = [Activator]::CreateInstance((T 'LinuxDeploy.App.Providers.StagingRequest'))
+    $request = [Activator]::CreateInstance((T 'LinuxDeploy.Engine.Providers.StagingRequest'))
     $request.Plan = $plan
     $paths = New-Object 'System.Collections.Generic.List[string]'
     foreach ($f in $files) { $paths.Add($f.Path) }
     $request.ImagePaths = $paths
     $request.ReadImageFile = [Func[string, byte[]]] { param($path) $reader.ReadAll($reader.Find($path)) }
     $request.LinuxBoot = $boot; $request.LinuxRoot = $root; $request.Staging = $staging; $request.WindowsEfi = $esp
-    $provider = [Activator]::CreateInstance((T 'LinuxDeploy.App.Providers.Arch.ArchProvider'))
+    $provider = [Activator]::CreateInstance((T 'LinuxDeploy.Engine.Providers.Arch.ArchProvider'))
     $content = $provider.BuildStaging($request)
     $label = $reader.VolumeLabel
 }

@@ -10,7 +10,7 @@
 
 - [ ] The branch starts from `develop` (or `main` for a hotfix) and targets it
 - [ ] Commits follow Conventional Commits
-- [ ] `msbuild LinuxDeploy.sln /p:Configuration=Release /p:Platform=x64` passes without warnings
+- [ ] `tools\build.ps1 -Test` passes without warnings
 - [ ] New interface texts exist in `en.txt`, `ko.txt` and `ja.txt`
 - [ ] `CHANGELOG.md` has a line under "Unreleased" if a user can notice the change
 - [ ] Anything that writes to a disk, partition table or UEFI variable supports dry-run mode and was run in a virtual machine

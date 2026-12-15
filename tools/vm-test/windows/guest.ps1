@@ -14,7 +14,7 @@ $reporterSource = @'
 using System;
 using System.IO;
 using System.IO.Ports;
-using LinuxDeploy.App.Install;
+using LinuxDeploy.Engine.Install;
 
 public sealed class VmReporter : IInstallReporter
 {
@@ -69,10 +69,10 @@ function Show-State($title) {
 try {
     # Add-Type only takes a path as a reference when it ends in .dll, and the
     # reporter only finds the program again when both are files side by side.
-    Copy-Item 'C:\ld\LinuxDeploy.exe' 'C:\ld\LinuxDeploy.dll' -Force
-    Add-Type -ReferencedAssemblies 'C:\ld\LinuxDeploy.dll' -TypeDefinition $reporterSource `
+    Copy-Item 'C:\ld\LinuxDeploy.Engine.exe' 'C:\ld\LinuxDeploy.Engine.dll' -Force
+    Add-Type -ReferencedAssemblies 'C:\ld\LinuxDeploy.Engine.dll' -TypeDefinition $reporterSource `
         -OutputAssembly 'C:\ld\VmReporter.dll' -OutputType Library
-    $asm = [Reflection.Assembly]::LoadFrom('C:\ld\LinuxDeploy.dll')
+    $asm = [Reflection.Assembly]::LoadFrom('C:\ld\LinuxDeploy.Engine.dll')
     [void][Reflection.Assembly]::LoadFrom('C:\ld\VmReporter.dll')
     $env:PATH = "C:\ld;$env:PATH"
 
@@ -109,7 +109,7 @@ try {
         }
     }
 
-    $install = 'LinuxDeploy.App.Install'
+    $install = 'LinuxDeploy.Engine.Install'
     $options = [System.Collections.Generic.List[string]]::new()
     $options.Add('--unlock-disk-writes')
     $asm.GetType("$install.Safety", $true).GetMethod('Configure').Invoke($null, [object[]](, $options))
@@ -126,7 +126,7 @@ try {
         Show-State 'BEFORE THE INSTALLATION'
         $plan = [Activator]::CreateInstance($asm.GetType("$install.InstallPlan", $true))
         $plan.UserName = 'hsp'
-        $plan.PasswordHash = $asm.GetType('LinuxDeploy.App.Security.Sha512Crypt', $true).GetMethod('Hash', [type[]]@([string])).Invoke($null, @('vm-test-only'))
+        $plan.PasswordHash = $asm.GetType('LinuxDeploy.Engine.Security.Sha512Crypt', $true).GetMethod('Hash', [type[]]@([string])).Invoke($null, @('vm-test-only'))
         $plan.ComputerName = 'vmtest'; $plan.Locale = 'ko_KR'; $plan.TimeZone = 'Asia/Seoul'; $plan.Keyboard = 'kr'
         $plan.Desktop = 'none'; $plan.FileSystem = 'ext4'; $plan.DeviceProfile = ''
         $plan.LinuxBytes = 30GB

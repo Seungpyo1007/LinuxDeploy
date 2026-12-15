@@ -21,9 +21,9 @@
 
 > [!WARNING]
 > **Preview build. Installation is locked.** Everything up to the restart
-> is written, but the part that changes the disk has not been run on a real
-> disk yet. Until it has been tested in a virtual machine, pressing Install
-> starts a **practice run**: the image is downloaded and verified, every
+> is written and has been run in a virtual machine, but not on a real
+> computer yet. Until it has been tested there, pressing Install starts
+> a **practice run**: the image is downloaded and verified, every
 > file for the installer is built, and each change is only written to a
 > log. Nothing on your disk is changed.
 
@@ -60,7 +60,7 @@ Solid steps work today. Dashed steps are written but have not been run on a real
 | Practice run: every stage, with changes logged instead of made | Done |
 | Volume shrink, partitions, installer files, one-time boot entry | Run for real in a virtual machine with Windows 11; still locked |
 | Unattended install script (`pacstrap`), boot menu with Linux and Windows | Run in a virtual machine; not yet on hardware |
-| Journal, rollback and "Remove Linux" | Written, tested against a simulated disk only |
+| Journal, rollback and "Remove Linux" | Run for real in a virtual machine with Windows 11; still locked |
 | Device profiles (ASUS ROG Flow Z13 first) | Packages installed in a virtual machine; not yet on the device |
 | PGP signature verification of the image | Planned |
 | Encrypting the Linux partition, installing next to BitLocker | Planned |
@@ -185,7 +185,7 @@ Downloads, logs and the files of a practice run are kept under
 | 5 | Device profiles | Written |
 | 6 | Rollback | Written |
 | 7 | CI builds and releases | Done |
-| 8 | Testing every write in a virtual machine, then unlocking installation | In progress |
+| 8 | Testing every write in a virtual machine, then on a real computer, then unlocking installation | Virtual machine done |
 | 9 | PGP verification, encryption, BitLocker | Planned |
 | 10 | More distributions | Planned |
 

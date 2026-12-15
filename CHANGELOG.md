@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0-preview] - 2026-12-15
+
+Installing and removing work in a virtual machine with Windows 11. On a
+real computer installation stays locked: Install starts a practice run.
+
 ### Added
 
 - The install step downloads the Arch Linux image, continues an
@@ -107,5 +112,6 @@ First preview. Nothing is installed and nothing on the disk is changed.
   without opening a window.
 - `--lang` selects the interface language.
 
-[Unreleased]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.1.0-preview...develop
+[Unreleased]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.2.0-preview...develop
+[0.2.0-preview]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.1.0-preview...v0.2.0-preview
 [0.1.0-preview]: https://github.com/Seungpyo1007/LinuxDeploy/releases/tag/v0.1.0-preview

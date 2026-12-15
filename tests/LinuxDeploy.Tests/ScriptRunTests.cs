@@ -385,6 +385,30 @@ echo $? > ""$SB/exit.txt""
             }
         }
 
+        public static void EveryDesktopComesWithBluetooth()
+        {
+            foreach (string desktop in new[] { "hyprland", "plasma", "gnome", "none" })
+            {
+                StagingRequest request = Samples.Request();
+                request.Plan.Desktop = desktop;
+                using (ScriptSandbox box = Open(request))
+                {
+                    if (box == null)
+                    {
+                        return;
+                    }
+
+                    box.Run();
+                    Check.Equal(0, box.ExitCode, desktop + ": " + box.Output);
+                    string packages = box.Calls.First(call => call.StartsWith("pacstrap", StringComparison.Ordinal)) + " ";
+                    Check.Equal(desktop != "none", packages.Contains(" bluez bluez-utils "), desktop + ": packages");
+                    Check.Equal(desktop == "hyprland", packages.Contains(" blueman "), desktop + ": a window to pair devices");
+                    Check.Equal(desktop != "none", box.Calls.Any(call => call.EndsWith("systemctl enable bluetooth.service", StringComparison.Ordinal)),
+                        desktop + ": service");
+                }
+            }
+        }
+
         public static void OtherDesktopsGetNoSettingsFiles()
         {
             using (ScriptSandbox box = Open(Samples.Request()))

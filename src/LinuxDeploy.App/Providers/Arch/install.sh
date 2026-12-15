@@ -22,14 +22,20 @@ exec > >(tee -a "$LOG") 2>&1
 
 say() { printf '\n==> %s\n' "$*"; }
 
-step() { STEP="$1"; say "$1"; }
+# Saved at every step: when the computer is switched off halfway, Windows
+# can still tell how far the installer came.
+step() { STEP="$1"; say "$1"; save_result running; }
 
 # Keeps the outcome where LinuxDeploy can read it from Windows. The live
 # medium is mounted read-only, so it is opened for writing just for this.
 save_result() {
-    mount -o remount,rw "$MEDIA" 2>/dev/null || return 0
+    if ! mount -o remount,rw "$MEDIA"; then
+        echo "Warning: the progress could not be saved for Windows."
+        return 0
+    fi
     printf 'status=%s\nstep=%s\ntime=%s\n' "$1" "$STEP" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$STATE/result.txt"
     cp "$LOG" "$STATE/install.log" 2>/dev/null
+    if [ ! -e "$STATE/kernel.log" ]; then dmesg > "$STATE/kernel.log" 2>/dev/null; fi
     sync
     mount -o remount,ro "$MEDIA" 2>/dev/null
     return 0
@@ -90,8 +96,14 @@ echo "Waiting for an internet connection, for three minutes at most."
 # The clock ends the wait as well as the count: on a network that leads
 # nowhere each attempt takes ten seconds by itself.
 give_up=$((SECONDS + 180))
+next_note=$SECONDS
 for _ in $(seq 1 60); do
     if online || [ "$SECONDS" -ge "$give_up" ]; then break; fi
+    # Without a sign of life the screen looks frozen.
+    if [ "$SECONDS" -ge "$next_note" ]; then
+        echo "No connection yet. Trying for $((give_up - SECONDS)) more seconds, then Windows starts again."
+        next_note=$((SECONDS + 10))
+    fi
     sleep 3
 done
 online || fail "There is no internet connection."

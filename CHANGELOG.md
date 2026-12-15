@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of the file table, are moved out of the way with the interface Windows'
   own defragmenter uses.
 
+### Fixed
+
+- The installer saves how far it came at every step, so a computer that
+  was switched off halfway leaves a trace, and shows the time left while
+  it waits for the internet instead of looking frozen.
+
 ## [0.2.0-preview] - 2026-12-15
 
 Installing and removing work in a virtual machine with Windows 11. On a

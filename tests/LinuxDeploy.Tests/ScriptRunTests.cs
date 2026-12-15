@@ -33,7 +33,10 @@ case ""$name"" in
     findmnt) exit 1 ;;
     blkid) echo 1A2B-3C4D ;;
     curl) if [ -e ""$SB/offline"" ]; then exit 7; fi ;;
-    mount) if [ ""$1"" = --mkdir ]; then mkdir -p ""${@: -1}""; fi ;;
+    mount)
+        if [ ""$1"" = --mkdir ]; then mkdir -p ""${@: -1}""; fi
+        # Writing is about to end: note what Windows would find now.
+        if [ ""$2"" = remount,ro ]; then head -n 2 ""$SB/media/linuxdeploy/result.txt"" | tr '\n' ' ' >> ""$SB/progress.txt""; echo >> ""$SB/progress.txt""; fi ;;
     genfstab) echo '# file system table' ;;
     efibootmgr)
         if [ $# -eq 0 ]; then
@@ -97,7 +100,7 @@ echo $? > ""$SB/exit.txt""
         {
             "mount", "umount", "systemctl", "sleep", "sync", "curl", "timedatectl", "udevadm", "blockdev", "lsblk",
             "findmnt", "mkfs.fat", "mkfs.ext4", "mkfs.btrfs", "pacstrap", "genfstab", "arch-chroot", "blkid",
-            "efibootmgr", "ln", "chmod", "parted", "growpart", "resize2fs", "btrfs",
+            "efibootmgr", "ln", "chmod", "dmesg", "parted", "growpart", "resize2fs", "btrfs",
         };
 
         private readonly TempFolder _folder = Check.Folder();
@@ -460,6 +463,24 @@ echo $? > ""$SB/exit.txt""
                 box.Run();
 
                 AssertStoppedBeforeAnyChange(box, "Connect to the network");
+                Check.True(box.Output.Contains("No connection yet. Trying for "), "the wait shows no sign of life");
+            }
+        }
+
+        public static void HowFarItCameIsSavedAtEveryStep()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+                string[] saved = box.Read("progress.txt").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                Check.Equal("status=running step=Connect to the network ", saved[0], "first record");
+                Check.Equal("status=running step=Register Linux with the firmware ", saved[saved.Length - 2], "last step");
+                Check.Equal("status=ok step=finished ", saved[saved.Length - 1], "last record");
             }
         }
 

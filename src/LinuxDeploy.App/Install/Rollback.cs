@@ -186,7 +186,7 @@ namespace LinuxDeploy.App.Install
                     string result = Path.Combine(folder, "result.txt");
                     if (!File.Exists(result))
                     {
-                        log("installer: it left no result, so it did not run or did not get to its end");
+                        log("installer: it left no result, so it did not run");
                         return;
                     }
 

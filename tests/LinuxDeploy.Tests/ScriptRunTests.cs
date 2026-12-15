@@ -74,6 +74,7 @@ sed -e ""s#/run/archiso/bootmnt#$SB/media#g"" \
     -e ""s#/var/lib/iwd#$SB/iwd#g"" \
     -e ""s#/proc/cpuinfo#$SB/cpuinfo#g"" \
     -e ""s#/sys/class/block#$SB/sys#g"" \
+    -e ""s#/sys/bus/pci/devices#$SB/pci#g"" \
     -e ""s#/dev/disk/by-partuuid#$SB/dev#g"" \
     -e 's#\[ -b #[ -e #g' \
     -e 's#seq 1 60#seq 1 2#' \
@@ -112,7 +113,7 @@ echo $? > ""$SB/exit.txt""
             _bash = bash;
             Request = request;
 
-            foreach (string name in new[] { "bin", "media/linuxdeploy", "target", "dev", "size", "type", "sys" })
+            foreach (string name in new[] { "bin", "media/linuxdeploy", "target", "dev", "size", "type", "sys", "pci/sound" })
             {
                 Directory.CreateDirectory(Path.Combine(_folder.Path, name));
             }
@@ -127,6 +128,8 @@ echo $? > ""$SB/exit.txt""
             Write("install.sh", ArchProvider.LoadScript());
             Write("media/linuxdeploy/config.env", ArchProvider.BuildConfig(request));
             Write("cpuinfo", "vendor_id : AuthenticAMD\n");
+            Write("pci/sound/class", "0x040300\n");
+            Write("pci/sound/vendor", "0x8086\n");
             foreach (KeyValuePair<string, string> file in ArchProvider.LoadHomeFiles(request.Plan.Desktop))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(PathOf("media/linuxdeploy/home/" + file.Key)));
@@ -405,6 +408,45 @@ echo $? > ""$SB/exit.txt""
                     Check.Equal(desktop == "hyprland", packages.Contains(" blueman "), desktop + ": a window to pair devices");
                     Check.Equal(desktop != "none", box.Calls.Any(call => call.EndsWith("systemctl enable bluetooth.service", StringComparison.Ordinal)),
                         desktop + ": service");
+                }
+            }
+        }
+
+        public static void EachGraphicsCardGetsItsVulkanDriver()
+        {
+            var cases = new Dictionary<string, string>
+            {
+                { "0x1002", "vulkan-radeon" }, { "0x8086", "vulkan-intel" }, { "0x10de", "vulkan-nouveau" },
+                { "0x8086 0x10de", "vulkan-intel vulkan-nouveau" }, { "0x1234", string.Empty }, { string.Empty, string.Empty },
+            };
+            foreach (KeyValuePair<string, string> item in cases)
+            {
+                foreach (string desktop in new[] { "hyprland", "none" })
+                {
+                    StagingRequest request = Samples.Request();
+                    request.Plan.Desktop = desktop;
+                    using (ScriptSandbox box = Open(request))
+                    {
+                        if (box == null)
+                        {
+                            return;
+                        }
+
+                        int slot = 1;
+                        foreach (string vendor in item.Key.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            string device = "pci/graphics" + slot++;
+                            Directory.CreateDirectory(box.PathOf(device));
+                            box.Write(device + "/class", "0x030000\n");
+                            box.Write(device + "/vendor", vendor + "\n");
+                        }
+
+                        box.Run();
+                        string packages = box.Calls.First(call => call.StartsWith("pacstrap", StringComparison.Ordinal));
+                        Check.Equal(desktop == "none" ? string.Empty : item.Value,
+                            string.Join(" ", packages.Split(' ').Where(name => name.StartsWith("vulkan", StringComparison.Ordinal))),
+                            desktop + " with " + item.Key);
+                    }
                 }
             }
         }

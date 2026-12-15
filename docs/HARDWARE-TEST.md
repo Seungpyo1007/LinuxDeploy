@@ -4,7 +4,10 @@ Everything below has passed in a virtual machine (`tools/vm-test`). This
 plan covers what a virtual machine cannot show: the firmware, Wi-Fi, the
 graphics and the buttons of a real device. It is written for the first
 target, the ASUS ROG Flow Z13 (2025), and fits other computers as well.
-On that device, rounds 1 and 2 have passed; rounds 3 to 6 are open.
+On that device, rounds 1 and 2 have passed; rounds 3 to 6 are open. Round
+3 was tried once without an answer: the computer was switched off by hand
+after about four minutes, and the installer of that day saved nothing
+before its end. It now saves how far it came at every step.
 
 The rounds go from no risk to more. Each one answers one question, and a
 round is only started when the one before it passed. Rounds 0 to 2 leave
@@ -93,12 +96,16 @@ this round only tests the start.
 | Text on a black screen, "Connect to the network", and after about three minutes Windows again | **Passed.** The one-time boot entry works |
 | Windows starts straight away | The firmware ignored the entry. Nothing is broken; remove Linux and keep the log |
 | A Secure Boot message | Secure Boot is on. Turn it off in the firmware settings |
-| Black screen for more than five minutes | Hold the power button for ten seconds. The entry was for one start only, so the next start is Windows |
+| The time left counts down | It is working; leave it alone |
+| Nothing changes for more than five minutes | Take a photo, then hold the power button for ten seconds. The entry was for one start only, so the next start is Windows |
 
 Then start the program and remove Linux. The details of the removal and
 the log in `%ProgramData%\LinuxDeploy\logs` now contain lines that begin
 with `installer:`; they should say `status=failed` and `step=Connect to
-the network`.
+the network`. `status=running` means the computer was switched off during
+that step, and "it left no result" that the installer never ran. In both
+cases keep `linuxdeploy\kernel.log` from the installer's partition, if it
+is there, **before** removing Linux.
 
 ## Round 4: install
 

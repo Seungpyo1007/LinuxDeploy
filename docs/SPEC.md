@@ -11,6 +11,11 @@ running Windows session. The user answers a short wizard; the program
 prepares the disk, restarts into the distribution's installer, and the
 installer runs unattended. No USB drive and no manual bootloader setup.
 
+It is for people new to Linux, who stop at the boot loader, and for people
+who know it well and are tired of doing the same setup again. Installing
+Linux with a desktop that is ready to use is the program's task. Changing
+the installed system afterwards is a beta feature (section 10, BET).
+
 ## 2. Scope
 
 ### In scope for 1.0
@@ -208,6 +213,20 @@ hardware is still to come.
 | UNA-8 | Must connect by cable when one is plugged in, otherwise with the Wi-Fi details handed over in REV-7 |
 | UNA-9 | Must read the hardware clock as local time, as Windows does, and must not write it during installation |
 
+### Beta: going on with the setup in Linux
+
+| ID | Requirement |
+| --- | --- |
+| BET-1 | Must be off unless the user ticks it; without it nothing of it is installed |
+| BET-2 | When chosen, must open Claude Code by itself at the first login in KDE Plasma, GNOME and Hyprland, and only then; `linuxdeploy-claude` opens it again |
+| BET-3 | Must leave signing in to Claude Code. The program must never ask for, store or pass on Claude credentials: Anthropic does not allow other developers' programs to do that |
+| BET-4 | Must start Claude Code in its ordinary mode, which asks before every change, and tell it to ask first what is wanted and to stay away from partitions, boot files and Windows |
+| BET-5 | Without internet, must say so and wait; a failure must not affect the installation |
+
+BET-4 is an instruction to Claude Code, not a barrier. What protects the
+computer is that every change is confirmed and that administrator rights
+need the password.
+
 The unattended installer has been run in a virtual machine, started by a
 boot entry LinuxDeploy made from Windows. On the target device it has
 been started the same way and stopped on purpose for want of a network;
@@ -357,4 +376,4 @@ Decided since the first draft: the installed system uses the program's
 own boot menu with GRUB behind it, both on the Linux boot partition, and
 the existing EFI system partition is left alone
 (DSK-5); the password leaves the program as a SHA-512 crypt hash computed
-in the application (SET-3).
+in the application (SET-3).

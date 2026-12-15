@@ -2,7 +2,7 @@
 # the files LinuxDeploy would put on the staging partition, a script that
 # lays out a disk like a Windows computer's, and an empty disk image.
 # The image is the one a practice run of LinuxDeploy downloaded.
-param([string]$Desktop = 'none', [string]$Locale = 'ko_KR', [string]$Keyboard = 'kr', [string]$Profile = 'asus-rog-flow-z13-2025', [string]$Configuration = 'Debug', [string]$Password = 'vm-test-only',
+param([string]$Desktop = 'none', [string]$Locale = 'ko_KR', [string]$Keyboard = 'kr', [string]$Profile = 'asus-rog-flow-z13-2025', [string]$Configuration = 'Debug', [string]$Password = 'vm-test-only', [switch]$Claude,
     [string]$WorkDir = (Join-Path $env:TEMP 'LinuxDeploy.vm'),
     [string]$Iso = (Get-ChildItem "$env:ProgramData\LinuxDeploy\cache\*.iso" | Sort-Object Name | Select-Object -Last 1).FullName)
 $ErrorActionPreference = 'Stop'
@@ -39,6 +39,7 @@ $plan.UserName = 'hsp'
 $plan.PasswordHash = (T 'LinuxDeploy.App.Security.Sha512Crypt').GetMethod('Hash', [type[]]@([string])).Invoke($null, @($Password))
 $plan.ComputerName = 'vmtest'; $plan.Locale = $Locale; $plan.TimeZone = 'Asia/Seoul'; $plan.Keyboard = $Keyboard
 $plan.Desktop = $Desktop; $plan.FileSystem = 'ext4'; $plan.DeviceProfile = $Profile; $plan.LinuxBytes = 24 * $GiB
+$plan.SetUpWithClaude = [bool]$Claude
 
 $reader = [Activator]::CreateInstance((T 'LinuxDeploy.App.Payload.IsoReader'), @($iso))
 try {

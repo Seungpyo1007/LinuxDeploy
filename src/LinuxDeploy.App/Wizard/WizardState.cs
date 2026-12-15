@@ -63,6 +63,9 @@ namespace LinuxDeploy.App.Wizard
         /// <summary>True when the user agreed to hand that network to the installer.</summary>
         public bool CopyWifi { get; set; }
 
+        /// <summary>Beta: True when Claude Code opens at the first login to go on with the setup.</summary>
+        public bool SetUpWithClaude { get; set; }
+
         /// <summary>
         /// Counts how often Install was pressed. The install step starts a
         /// run when the number changed, and not when it is merely shown again.

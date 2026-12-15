@@ -259,6 +259,7 @@ Install_Error_BitLocker = Windows 드라이브가 BitLocker로 보호되고 있�
 Install_Error_LayoutChanged = 디스크 상태가 계획을 세울 때와 달라졌어요. 시스템 검사부터 다시 시작해 주세요.
 Install_Error_Shrink = 옮길 수 없는 파일 때문에 Windows를 그만큼 줄일 수 없어요. 지금 Linux에 줄 수 있는 크기는 최대 약 {0}GiB예요.
 Install_Shrink_Restart = 이미 지웠지만 아직 쓰이고 있는 파일이 막고 있어요. Windows를 다시 시작한 뒤 다시 시도해 주세요.
+Install_Shrink_RestorePoint = Windows 복원 지점이 막고 있어요. 지우려면 Windows 검색에서 "복원 지점 만들기"를 열고 [구성] → [삭제]를 누른 뒤 다시 시도해 주세요.
 Install_Shrink_File = 막고 있는 파일: {0}
 Install_Error_Elevation = 관리자 권한을 허용하지 않았어요.
 Install_Error_Worker = 변경을 담당하는 프로그램이 응답하지 않았어요.

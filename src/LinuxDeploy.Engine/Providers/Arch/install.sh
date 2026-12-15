@@ -383,6 +383,10 @@ fi
 step "Install the boot loader"
 
 run sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=5/' "$TARGET/etc/default/grub"
+# The messages that scroll by while Linux starts belong to it, and they show
+# where a start hangs. Without "quiet" they are shown; the log level stays, so
+# that harmless remarks of the kernel do not mix with them.
+run sed -i '/^GRUB_CMDLINE_LINUX_DEFAULT=/s/ *\bquiet\b//' "$TARGET/etc/default/grub"
 if [ -n "${LD_PROFILE_KERNEL_PARAMS:-}" ]; then
     run sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=\"\(.*\)\"|GRUB_CMDLINE_LINUX_DEFAULT=\"\1 ${LD_PROFILE_KERNEL_PARAMS}\"|" \
         "$TARGET/etc/default/grub"

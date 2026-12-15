@@ -285,6 +285,7 @@ echo $? > ""$SB/exit.txt""
                 Check.Equal("en_US.UTF-8 UTF-8\nko_KR.UTF-8 UTF-8\n", box.Read("target/etc/locale.gen"), "locales to build");
                 Check.Equal("hsp:" + box.Request.Plan.PasswordHash + "\n", box.Read("chpasswd.txt"), "password hash");
                 Check.True(box.Read("target/etc/default/grub").Contains("GRUB_TIMEOUT=5\n"), "menu timeout");
+                Check.True(box.Read("target/etc/default/grub").Contains("GRUB_CMDLINE_LINUX_DEFAULT=\"loglevel=3\"\n"), "messages at the start");
                 Check.True(box.Read("target/etc/grub.d/40_custom").Contains("search --no-floppy --fs-uuid --set=root 1A2B-3C4D"),
                     "Windows menu entry");
                 Check.True(box.Read("target/etc/linuxdeploy/finish.conf")

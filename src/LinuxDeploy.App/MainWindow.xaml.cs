@@ -14,7 +14,7 @@ namespace LinuxDeploy.App
     {
         private static readonly string[] AllStepLabelKeys =
         {
-            "Step_Check", "Step_Distribution", "Step_Setup", "Step_Disk", "Step_Review", "Step_Install",
+            "Step_Check", "Step_Distribution", "Step_Setup", "Step_Programs", "Step_Disk", "Step_Review", "Step_Install",
         };
 
         private const double StepSlide = 28;
@@ -45,6 +45,7 @@ namespace LinuxDeploy.App
                 new SystemCheckView(),
                 new DistributionView(),
                 new SetupView(),
+                new ProgramsView(),
                 new DiskView(),
                 new ReviewView(),
                 new InstallView(),

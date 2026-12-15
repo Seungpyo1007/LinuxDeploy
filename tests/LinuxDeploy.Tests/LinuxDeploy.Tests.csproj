@@ -50,6 +50,7 @@
     <Compile Include="DiskTests.cs" />
     <Compile Include="DownloadTests.cs" />
     <Compile Include="ScriptRunTests.cs" />
+    <Compile Include="ProgramTests.cs" />
     <Compile Include="ProviderTests.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

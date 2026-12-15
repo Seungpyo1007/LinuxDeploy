@@ -1,0 +1,141 @@
+{
+  "groups": [
+    {
+      "id": "browser",
+      "name": { "en": "Web browser", "ko": "웹 브라우저", "ja": "ブラウザー" },
+      "needsDesktop": true,
+      "programs": [
+        {
+          "id": "firefox",
+          "name": "Firefox",
+          "about": {
+            "en": "Works with everything here. A good choice when unsure.",
+            "ko": "무난하게 잘 돼요. 고민되면 이걸 고르세요.",
+            "ja": "迷ったらこれ。どの環境でもよく動きます。"
+          },
+          "packages": ["firefox"],
+          "languagePackages": { "ko": ["firefox-i18n-ko"], "ja": ["firefox-i18n-ja"] },
+          "command": "firefox",
+          "desktopFile": "firefox.desktop",
+          "selected": true
+        },
+        {
+          "id": "chromium",
+          "name": "Chromium",
+          "about": {
+            "en": "What Chrome is built from, without the Google account sync.",
+            "ko": "Chrome의 바탕이 되는 브라우저예요. Google 계정 동기화는 없어요.",
+            "ja": "Chrome のもとになったブラウザー。Google アカウントの同期はありません。"
+          },
+          "packages": ["chromium"],
+          "command": "chromium",
+          "desktopFile": "chromium.desktop"
+        },
+        {
+          "id": "vivaldi",
+          "name": "Vivaldi",
+          "about": {
+            "en": "Many ways to arrange tabs. Runs Chrome extensions.",
+            "ko": "탭을 정리하는 기능이 많아요. Chrome 확장 프로그램도 돼요.",
+            "ja": "タブの整理機能が豊富。Chrome の拡張機能も使えます。"
+          },
+          "packages": ["vivaldi"],
+          "command": "vivaldi",
+          "desktopFile": "vivaldi-stable.desktop"
+        },
+        {
+          "id": "librewolf",
+          "name": "LibreWolf",
+          "about": {
+            "en": "Firefox with stricter privacy settings. Some sites need an exception.",
+            "ko": "개인정보 보호를 강화한 Firefox예요. 일부 사이트는 설정이 필요해요.",
+            "ja": "プライバシーを強化した Firefox。一部のサイトでは設定が必要です。"
+          },
+          "packages": ["librewolf"],
+          "command": "librewolf",
+          "desktopFile": "librewolf.desktop"
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "name": { "en": "AI coding tools", "ko": "AI 코딩 도구", "ja": "AI コーディングツール" },
+      "about": {
+        "en": "Used in the terminal. You sign in to each one in Linux.",
+        "ko": "터미널에서 써요. 로그인은 Linux를 켠 뒤 각 도구에서 해요.",
+        "ja": "端末で使います。サインインは Linux を起動したあと、各ツールで行います。"
+      },
+      "programs": [
+        {
+          "id": "claude-code",
+          "name": "Claude Code",
+          "about": { "en": "By Anthropic. Command: claude", "ko": "Anthropic. 명령어: claude", "ja": "Anthropic。コマンド: claude" },
+          "packages": ["git", "ripgrep"],
+          "installer": "https://claude.ai/install.sh"
+        },
+        {
+          "id": "codex",
+          "name": "Codex",
+          "about": { "en": "By OpenAI. Command: codex", "ko": "OpenAI. 명령어: codex", "ja": "OpenAI。コマンド: codex" },
+          "packages": ["openai-codex", "git"]
+        },
+        {
+          "id": "gemini-cli",
+          "name": "Gemini CLI",
+          "about": { "en": "By Google. Command: gemini", "ko": "Google. 명령어: gemini", "ja": "Google。コマンド: gemini" },
+          "packages": ["gemini-cli", "git"]
+        },
+        {
+          "id": "opencode",
+          "name": "opencode",
+          "about": {
+            "en": "Open source, works with many AI models. Command: opencode",
+            "ko": "오픈소스. 여러 AI 모델을 쓸 수 있어요. 명령어: opencode",
+            "ja": "オープンソース。さまざまな AI モデルに対応。コマンド: opencode"
+          },
+          "packages": ["opencode", "git"]
+        },
+        {
+          "id": "qwen-code",
+          "name": "Qwen Code",
+          "about": { "en": "By Alibaba. Command: qwen", "ko": "Alibaba. 명령어: qwen", "ja": "Alibaba。コマンド: qwen" },
+          "packages": ["qwen-code", "git"]
+        }
+      ]
+    },
+    {
+      "id": "editor",
+      "name": { "en": "Code editor", "ko": "코드 편집기", "ja": "コードエディター" },
+      "programs": [
+        {
+          "id": "vscode",
+          "name": "VS Code (Code - OSS)",
+          "about": {
+            "en": "The open-source build of VS Code.",
+            "ko": "VS Code의 오픈소스판이에요.",
+            "ja": "VS Code のオープンソース版です。"
+          },
+          "needsDesktop": true,
+          "packages": ["code"]
+        },
+        {
+          "id": "zed",
+          "name": "Zed",
+          "about": { "en": "Fast and simple. Command: zeditor", "ko": "빠르고 단순해요. 명령어: zeditor", "ja": "速くてシンプル。コマンド: zeditor" },
+          "needsDesktop": true,
+          "packages": ["zed"]
+        },
+        {
+          "id": "neovim",
+          "name": "Neovim",
+          "about": {
+            "en": "Runs in the terminal, driven from the keyboard. Command: nvim",
+            "ko": "터미널에서 키보드로 써요. 명령어: nvim",
+            "ja": "端末でキーボードだけで操作します。コマンド: nvim"
+          },
+          "packages": ["neovim"]
+        }
+      ]
+    }
+  ]
+}

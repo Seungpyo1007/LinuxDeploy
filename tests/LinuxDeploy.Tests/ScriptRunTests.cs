@@ -384,43 +384,6 @@ echo $? > ""$SB/exit.txt""
             }
         }
 
-        public static void ClaudeCodeOpensAtTheFirstLoginOnlyWhenChosen()
-        {
-            foreach (string desktop in new[] { "hyprland", "plasma", "gnome", "none" })
-            {
-                foreach (bool chosen in new[] { true, false })
-                {
-                    StagingRequest request = Samples.Request();
-                    request.Plan.Desktop = desktop;
-                    using (ScriptSandbox box = Open(request))
-                    {
-                        if (box == null)
-                        {
-                            return;
-                        }
-
-                        if (chosen)
-                        {
-                            Directory.CreateDirectory(box.PathOf("media/linuxdeploy/claude"));
-                            box.Write("media/linuxdeploy/claude/linuxdeploy-claude", ArchProvider.LoadText("claude/linuxdeploy-claude"));
-                            box.Write("media/linuxdeploy/claude/first-prompt.md", "prompt");
-                        }
-
-                        box.Run();
-                        string what = desktop + (chosen ? ", chosen" : ", not chosen");
-                        Check.Equal(0, box.ExitCode, what + ": " + box.Output);
-                        string skel = "target/etc/skel/.config/";
-                        Check.Equal(chosen, box.Read("target/usr/local/bin/linuxdeploy-claude") != null, what + ": program");
-                        Check.Equal(chosen ? "prompt" : null, box.Read(skel + "linuxdeploy/claude-first-prompt.md"), what + ": first prompt");
-                        Check.Equal(chosen, box.Calls.First(call => call.StartsWith("pacstrap", StringComparison.Ordinal)).Contains(" git"), what + ": git");
-
-                        string start = desktop == "hyprland" ? box.Read(skel + "hypr/linuxdeploy.lua") : box.Read(skel + "autostart/linuxdeploy-claude.desktop");
-                        Check.Equal(chosen && desktop != "none", start != null && start.Contains("linuxdeploy-claude --first"), what + ": start at login");
-                    }
-                }
-            }
-        }
-
         public static void OtherDesktopsGetNoSettingsFiles()
         {
             using (ScriptSandbox box = Open(Samples.Request()))
@@ -648,7 +611,7 @@ echo $? > ""$SB/exit.txt""
             Check.Equal("systemctl reboot", box.Calls.Last(), "last call");
         }
 
-        private static ScriptSandbox Open(StagingRequest request)
+        internal static ScriptSandbox Open(StagingRequest request)
         {
             string bash = Samples.FindBash();
             if (bash == null)

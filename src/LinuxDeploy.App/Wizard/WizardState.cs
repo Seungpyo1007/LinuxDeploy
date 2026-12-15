@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using LinuxDeploy.App.Interop;
 using LinuxDeploy.App.Preflight;
+using LinuxDeploy.App.Programs;
 
 namespace LinuxDeploy.App.Wizard
 {
@@ -45,6 +46,12 @@ namespace LinuxDeploy.App.Wizard
         /// <summary>Name of the device profile to apply, or null for none.</summary>
         public string DeviceProfile { get; set; }
 
+        /// <summary>Programs to install along with Linux, in the order of the page.</summary>
+        public IList<ProgramEntry> Programs { get; set; } = new List<ProgramEntry>();
+
+        /// <summary>The browser links open in, or null when none was chosen.</summary>
+        public ProgramEntry Browser { get; set; }
+
         public int LinuxSizeGib { get; set; }
 
         public string FileSystem { get; set; } = "ext4";
@@ -62,9 +69,6 @@ namespace LinuxDeploy.App.Wizard
 
         /// <summary>True when the user agreed to hand that network to the installer.</summary>
         public bool CopyWifi { get; set; }
-
-        /// <summary>Beta: True when Claude Code opens at the first login to go on with the setup.</summary>
-        public bool SetUpWithClaude { get; set; }
 
         /// <summary>
         /// Counts how often Install was pressed. The install step starts a

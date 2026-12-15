@@ -244,6 +244,43 @@
       </Setter>
     </Style>
 
+    <!-- Like ChoiceCard, but any number of them can be ticked. -->
+    <Style x:Key="CheckCard" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Grid>
+              <Border x:Name="Chrome" Background="White" BorderBrush="{StaticResource LineBrush}"
+                      BorderThickness="1" CornerRadius="10" />
+              <Border x:Name="Ring" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2"
+                      CornerRadius="10" Opacity="0" />
+              <DockPanel Margin="16,12">
+                <Border x:Name="Box" DockPanel.Dock="Right" Width="20" Height="20" CornerRadius="5" Margin="12,0,0,0"
+                        BorderBrush="{StaticResource FieldBorderBrush}" BorderThickness="1.5" VerticalAlignment="Top">
+                  <Path x:Name="Mark" Data="M3.5,8.5 L7,12 L13.5,4.5" Stroke="White" StrokeThickness="2"
+                        StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" />
+                </Border>
+                <ContentPresenter />
+              </DockPanel>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="#F7FAFE" />
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                <Setter TargetName="Mark" Property="Opacity" Value="1" />
+                <Setter TargetName="Box" Property="Background" Value="{StaticResource AccentBrush}" />
+                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- A text link that opens and closes more detail below it. -->
     <Style x:Key="LinkToggle" TargetType="ToggleButton">
       <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />

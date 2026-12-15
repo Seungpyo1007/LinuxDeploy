@@ -107,13 +107,5 @@
         </StackPanel>
       </StackPanel>
     </Border>
-
-    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
-      <StackPanel>
-        <CheckBox x:Name="ClaudeCheck" VerticalContentAlignment="Center" Content="{l:T Setup_Claude}" />
-        <TextBlock Style="{StaticResource Hint}" Margin="20,2,0,0" TextWrapping="Wrap"
-                   Text="{l:T Setup_Claude_Hint}" />
-      </StackPanel>
-    </Border>
   </StackPanel>
 </UserControl>

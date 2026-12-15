@@ -64,6 +64,11 @@ bin\Release\LinuxDeploy.exe --unlock-disk-writes
    on this computer".
 3. Remove Linux.
 
+When the program says Windows cannot be made that small, it has put
+everything back already. Restart Windows and try once more: files that
+were deleted but are still in use are the usual reason on a computer that
+has been on for a while.
+
 Passed when the program says that everything was undone and
 `Get-Partition -DiskNumber 0` shows the same partitions, offsets and
 sizes as the file from round 0. Restart Windows once to see that it

@@ -100,7 +100,17 @@ namespace LinuxDeploy.App.Install.Stages
             {
                 // Files Windows cannot move limit how far the volume shrinks.
                 long possible = windows.Size - minimum - InstallPlan.LinuxBootBytes;
-                throw new InstallException(L.F("Install_Error_Shrink", Sizes.Gib(Math.Max(possible, 0))));
+                string message = L.F("Install_Error_Shrink", Sizes.Gib(Math.Max(possible, 0)));
+                string file = context.DryRun
+                    ? null
+                    : UnmovableFile.Find(context.Storage.ReadLayout().WindowsDriveLetter, context.Log);
+                if (file != null)
+                {
+                    context.Log("the file in the way: " + file);
+                    message += "\n" + UnmovableFile.Advice(file);
+                }
+
+                throw new InstallException(message);
             }
 
             context.Journal.Append(JournalEntry.Shrink,

@@ -154,7 +154,7 @@ provider-specific code.
 | DSK-5 | Must always create a dedicated Linux boot partition (1 GiB); the existing EFI system partition is never written to |
 | DSK-6 | Must offer ext4 (default) and Btrfs for the root file system |
 | DSK-7 | Later: encryption of the Linux root partition. The option is shown as unavailable, because the installer would need the passphrase in clear text |
-| DSK-8 | Must explain when Windows cannot shrink as far as requested (unmovable files) and offer the achievable size |
+| DSK-8 | Must explain when Windows cannot shrink as far as requested (unmovable files), name the file in the way and offer the achievable size. For a file that is deleted but still in use, must advise a restart |
 
 ## 9. Review (step 5)
 

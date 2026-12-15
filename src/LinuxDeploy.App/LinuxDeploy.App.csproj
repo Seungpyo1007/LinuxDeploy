@@ -143,6 +143,7 @@
     <Compile Include="Platform\Services.cs" />
     <Compile Include="Platform\GptTable.cs" />
     <Compile Include="Platform\StorageService.cs" />
+    <Compile Include="Platform\UnmovableFile.cs" />
     <Compile Include="Platform\SystemServices.cs" />
     <Compile Include="Interop\NativeCore.cs" />
     <Compile Include="Localization\L.cs" />

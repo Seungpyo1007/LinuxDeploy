@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- When Windows cannot be made small enough, the message names the file in
+  the way, and advises a restart when that is what helps.
+
 ## [0.2.0-preview] - 2026-12-15
 
 Installing and removing work in a virtual machine with Windows 11. On a

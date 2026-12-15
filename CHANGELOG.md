@@ -14,11 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of the installation. It starts the Linux kernel directly, so no text
   shows between the menu and the system. GRUB stays behind it: Esc opens
   it, and it starts by itself when the menu cannot.
-- Beta: "go on with the setup in Linux with Claude Code". When it is
-  ticked, Claude Code opens at the first login, asks what to set up and
-  asks again before every change. Off unless chosen.
+- A page to choose programs: browsers, AI coding tools (Claude Code, Codex,
+  Gemini CLI, opencode, Qwen Code) and code editors. They are ready at the
+  first start. The list is a JSON file that can be extended
+  (docs/PROGRAMS.md).
+
 ### Changed
 
+- A desktop no longer brings Firefox by itself; it is ticked on the new
+  page. It comes in the language of the installation.
 - When Windows cannot be made small enough, the message names the file in
   the way, and says what helps: a restart, or turning off point-in-time restore.
 - Files of NTFS itself that keep Windows from shrinking, such as the map

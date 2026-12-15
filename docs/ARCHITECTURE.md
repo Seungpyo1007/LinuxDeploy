@@ -299,15 +299,16 @@ that does not start (the same), and a missing or damaged menu program
 its repair entries. Changing `/etc/default/grub` later does not change
 `menu.conf`.
 
-### Going on in Linux (beta)
+### Programs
 
-When it is chosen, two files from `Providers/Arch/claude` travel with the
-installer: `linuxdeploy-claude`, a script that goes to `/usr/local/bin`,
-and the first prompt, filled in with the desktop, the device and the
-language. The script runs at login (autostart entry, or Hyprland's
-settings), waits for the internet, installs Claude Code for that user with
-Anthropic's installer and starts it with the prompt. A marker in
-`~/.config/linuxdeploy` keeps it from opening a second time.
+`Programs/ProgramCatalog.cs` reads the list of programs, the built-in one
+and any file the user adds, and checks every value. What was chosen reaches
+the installer as package names, addresses of install scripts and the name
+of the default browser; the provider checks them once more, because the
+settings file is read by a shell running as root. The script installs them
+after the system, and one that fails is left out. Claude Code is not in
+Arch Linux's repositories, so Anthropic's own installer runs as the new
+user.
 
 ### Processes
 The window never runs elevated. For a real run it starts

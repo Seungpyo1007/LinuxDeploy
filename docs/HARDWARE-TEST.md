@@ -4,6 +4,7 @@ Everything below has passed in a virtual machine (`tools/vm-test`). This
 plan covers what a virtual machine cannot show: the firmware, Wi-Fi, the
 graphics and the buttons of a real device. It is written for the first
 target, the ASUS ROG Flow Z13 (2025), and fits other computers as well.
+On that device, rounds 1 and 2 have passed; rounds 3 to 6 are open.
 
 The rounds go from no risk to more. Each one answers one question, and a
 round is only started when the one before it passed. Rounds 0 to 2 leave
@@ -65,9 +66,13 @@ bin\Release\LinuxDeploy.exe --unlock-disk-writes
 3. Remove Linux.
 
 When the program says Windows cannot be made that small, it has put
-everything back already. Restart Windows and try once more: files that
-were deleted but are still in use are the usual reason on a computer that
-has been on for a while.
+everything back already, and it names the file in the way:
+
+| File | What helps |
+| --- | --- |
+| `\$Extend\$Deleted\...` | Restart Windows; the file was deleted but is still in use |
+| `\System Volume Information\{...}` | A snapshot, usually of point-in-time restore. Turn that off in Settings > System > Recovery and wait three days, or delete the snapshots, which cannot be undone |
+| Other files that begin with `\$` | Nothing to do by hand; the program moves them itself |
 
 Passed when the program says that everything was undone and
 `Get-Partition -DiskNumber 0` shows the same partitions, offsets and

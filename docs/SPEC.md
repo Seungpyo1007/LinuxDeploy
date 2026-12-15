@@ -154,7 +154,7 @@ provider-specific code.
 | DSK-5 | Must always create a dedicated Linux boot partition (1 GiB); the existing EFI system partition is never written to |
 | DSK-6 | Must offer ext4 (default) and Btrfs for the root file system |
 | DSK-7 | Later: encryption of the Linux root partition. The option is shown as unavailable, because the installer would need the passphrase in clear text |
-| DSK-8 | Must explain when Windows cannot shrink as far as requested (unmovable files), name the file in the way and offer the achievable size. For a file that is deleted but still in use, must advise a restart |
+| DSK-8 | Must explain when Windows cannot shrink as far as requested (unmovable files), name the file in the way and offer the achievable size. For a file that is deleted but still in use, must advise a restart; for a volume snapshot, must say how it goes away and must not delete it |
 
 ## 9. Review (step 5)
 
@@ -320,7 +320,12 @@ Animation supports orientation and never delays input.
    file table (`$Mft::$BITMAP`) stopped the first try on the target
    device at 17.6 GiB; with the same file pushed to the end of the volume
    in the virtual machine, moving it let Windows shrink as planned.
-   Other files, such as the page file, are only named.
+   Other files, such as the page file, are only named. On the target
+   device three snapshots of point-in-time restore were in the way as
+   well. With them deleted and the change journal and the file table
+   moved, Windows gave up 61 GiB, the three partitions and the boot entry
+   were made, and the removal brought back the same partitions, sizes and
+   firmware entries with a clean file system.
 
 7. **Settled in the virtual machine (SAF-2).** These depended on how
    Windows and the firmware behave and could not be read from the code:

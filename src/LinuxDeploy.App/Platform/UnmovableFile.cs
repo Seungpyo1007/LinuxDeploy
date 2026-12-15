@@ -62,8 +62,10 @@ namespace LinuxDeploy.App.Platform
                 return L.T("Install_Shrink_Restart");
             }
 
-            // Where Windows keeps restore points. Deleting them is for the
-            // user to decide, so the program only says where that is done.
+            // Where Windows keeps volume snapshots, such as those of
+            // point-in-time restore, which takes one a day and keeps it for
+            // 72 hours. Deleting them is for the user to decide, so the
+            // program only says how they go away.
             return file.StartsWith(@"\System Volume Information\{", StringComparison.OrdinalIgnoreCase)
                 ? L.T("Install_Shrink_RestorePoint")
                 : L.F("Install_Shrink_File", file);

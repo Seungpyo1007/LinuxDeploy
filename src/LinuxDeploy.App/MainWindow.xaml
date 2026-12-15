@@ -62,14 +62,14 @@
       <Grid x:Name="Stepper" VerticalAlignment="Center" />
     </DockPanel>
 
-    <StackPanel x:Name="HeaderPanel" Grid.Row="1" MaxWidth="760" Margin="24,16,24,0">
+    <StackPanel x:Name="HeaderPanel" Grid.Row="1" MaxWidth="760" Margin="24,16,24,10">
       <TextBlock x:Name="TitleText" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap" />
       <TextBlock x:Name="SubtitleText" Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}"
                  TextWrapping="Wrap" />
     </StackPanel>
 
     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
-      <ContentControl x:Name="StepHost" MaxWidth="760" Margin="24,20" Focusable="False" />
+      <ContentControl x:Name="StepHost" MaxWidth="760" Margin="24,10,24,20" Focusable="False" />
     </ScrollViewer>
 
     <DockPanel Grid.Row="3" MaxWidth="760" Margin="24,0" LastChildFill="True">

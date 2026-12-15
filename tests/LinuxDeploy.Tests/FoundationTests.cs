@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using LinuxDeploy.App.Install;
-using LinuxDeploy.App.Platform;
+using LinuxDeploy.Engine.Install;
+using LinuxDeploy.Engine.Platform;
 
 namespace LinuxDeploy.Tests
 {

@@ -70,10 +70,11 @@ Debian などを追加できます。
 
 ## アーキテクチャ
 
-プログラムは 2 つのバイナリでできています。ウィンドウ、ウィザード、
-インストールの各ステップ、すべての文言は .NET Framework アプリケーションに
-あり、PC の状態を読む部分と UEFI の起動項目を書く部分は、小さな C
-インターフェイスの裏にあるネイティブライブラリにあります。
+プログラムは 2 つに分かれています。`LinuxDeploy.exe` はウィンドウで、Rust と
+Windows 11 自身が使う部品 WinUI 3 で作られています。表示するだけで、PC に
+関する判断と作業はすべて、ウィンドウを持たない .NET Framework プログラム
+`LinuxDeploy.Engine.exe` が行います。C++ でしか届かない部分は、小さな
+ネイティブライブラリにあります。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture.ja.dark.svg">
@@ -85,9 +86,9 @@ Debian などを追加できます。
 
 | 部分 | 役割 |
 | --- | --- |
-| `Views` | 画面を 1 つずつ担当します。各ステップは `IWizardStep` を実装し、`Enter` で表示、`Leave` で検証して回答を保存します |
-| `Wizard` | `MainWindow` がステップ間を移動し、`WizardState` が回答を保持し、`Motion` がアニメーションを担当します |
-| `Localization` | `Localizer` が実行ファイルに埋め込まれた `key = text` ファイルを読み、言語が変わるとすべての画面に知らせます |
+| `LinuxDeploy.Ui` | ウィンドウ: 各ページと文言、ページ間の移動。ディスクのことは何も知りません |
+| `Serve` | `Session` がウィンドウの要求に JSON を 1 行ずつ返します。入口はここだけです |
+| `Localization` | `Localizer` が `key = text` ファイルを読みます。ウィンドウとエンジンが同じファイルを使います |
 | `Preflight` | `PreflightEvaluator` が生の情報を合格・注意・ブロックに変え、やさしい説明と直し方を付けます |
 | `Install` | 計画、それを実行するステップ、完了した変更の記録、ロールバック、実際の変更を行う管理者権限のワーカー |
 | `Providers` | 1 つのディストリビューションに関するすべて: イメージの場所と、質問なしでインストールするスクリプト |
@@ -96,7 +97,7 @@ Debian などを追加できます。
 | `Profiles` | 機種ごとの追加設定を収めたデータファイル |
 | `Interop` | ネイティブライブラリを呼ぶのは `NativeCore` だけです |
 | `LinuxDeploy.Core` | ファームウェア、レジストリ、ディスク、電源の状態を読み、UEFI の起動項目を書きます。判断はせず、文言も表示しません |
-| `LinuxDeploy.Boot` | インストールした PC のブートメニュー。`LinuxDeploy.exe` に含まれる UEFI プログラムです。Linux か Windows を起動するだけで、何も書き込みません |
+| `LinuxDeploy.Boot` | インストールした PC のブートメニュー。エンジンに含まれる UEFI プログラムです。Linux か Windows を起動するだけで、何も書き込みません |
 
 ## ディスク構成
 
@@ -115,7 +116,7 @@ Windows の起動用パーティション(EFI システムパーティション)
 
 | 条件 | 理由 |
 | --- | --- |
-| Windows 10(1903 以降)または Windows 11、64 ビット | .NET Framework 4.8 が入っているので、事前のインストールが不要です |
+| Windows 10(1903 以降)または Windows 11、64 ビット | .NET Framework 4.8 が入っていて WinUI は同梱なので、事前のインストールが不要です |
 | UEFI ファームウェアと GPT ディスク | 一度だけの起動項目は UEFI の機能です |
 | セキュアブートがオフ | Arch のインストールイメージはセキュアブート用に署名されていません |
 | Windows ボリュームに 51 GiB の空き | 最小の Linux 30 GiB、起動用パーティション 1 GiB、Windows に残す 20 GiB |
@@ -133,15 +134,16 @@ BitLocker が有効な場合、PC のチェックで注意として知らせ、�
 ## ビルド
 
 Visual Studio 2022 または Build Tools が必要です。*C++ によるデスクトップ
-開発* と *.NET デスクトップ ビルド ツール* のワークロード、および
-.NET Framework 4.8 ターゲティング パックを入れてください。
+開発* と *.NET デスクトップ ビルド ツール* のワークロード、.NET Framework
+4.8 ターゲティング パック、そして [Rust](https://rustup.rs) 1.95 以降を
+入れてください。
 
 ```powershell
-msbuild LinuxDeploy.sln /p:Configuration=Release /p:Platform=x64
+tools\build.ps1
 ```
 
-成果物は `bin\Release\LinuxDeploy.exe` で、同じフォルダーに
-`LinuxDeploy.Core.dll` が作られます。
+成果物は `bin\Release` にあります。`tools\build.ps1 -Package <フォルダー>` は
+実行に必要なファイルだけをコピーします。約 57 MB で、大部分は WinUI です。
 
 ## 実行
 
@@ -152,7 +154,7 @@ bin\Release\LinuxDeploy.exe
 | オプション | 動作 |
 | --- | --- |
 | `--lang en`, `--lang ko`, `--lang ja` | Windows の表示言語の代わりに、この言語を使います |
-| `--preflight-report <file>` | ウィンドウを開かずに、PC のチェック結果をテキストファイルに書きます。終了コード 0 は準備完了、1 はブロックです |
+| `LinuxDeploy.Engine.exe --preflight-report <file>` | ウィンドウを開かずに、PC のチェック結果をテキストファイルに書きます。終了コード 0 は準備完了、1 はブロックです |
 | `--dry-run` | 練習実行。インストールがロックされている間は、オプションなしでもこの動作になります |
 
 ダウンロードしたファイル、ログ、練習実行で作られたファイルは
@@ -164,16 +166,16 @@ bin\Release\LinuxDeploy.exe
 | --- | --- |
 | `src/LinuxDeploy.Core` | ネイティブライブラリ。公開ヘッダーは `include/linuxdeploy` にあります |
 | `src/LinuxDeploy.Boot` | ブートメニュー。ランタイムライブラリを使わない UEFI プログラム |
-| `src/LinuxDeploy.App/Views` | ウィザードの画面と紹介画面 |
-| `src/LinuxDeploy.App/Wizard` | ステップのインターフェイス、共有状態、アニメーション |
-| `src/LinuxDeploy.App/Localization` | 言語ファイルとその読み込み |
-| `src/LinuxDeploy.App/Preflight` | PC のチェックを判定するルール |
-| `src/LinuxDeploy.App/Install` | 計画、ステップ、変更の記録、ロールバック、管理者権限のワーカー |
-| `src/LinuxDeploy.App/Providers` | ディストリビューションのプロバイダー。`Arch/install.sh` が無人インストールスクリプトです |
-| `src/LinuxDeploy.App/Payload` | ダウンロード、チェックサム、イメージの読み取り |
-| `src/LinuxDeploy.App/Platform` | ディスク、ファームウェア、設定のサービス(実際用と練習用) |
-| `src/LinuxDeploy.App/Profiles` | デバイスプロファイル |
-| `src/LinuxDeploy.App/Interop` | P/Invoke 宣言 |
+| `src/LinuxDeploy.Ui` | ウィンドウ。Rust と WinUI 3 |
+| `src/LinuxDeploy.Engine/Serve` | ウィンドウが要求できること |
+| `src/LinuxDeploy.Engine/Localization` | 言語ファイルとその読み込み |
+| `src/LinuxDeploy.Engine/Preflight` | PC のチェックを判定するルール |
+| `src/LinuxDeploy.Engine/Install` | 計画、ステップ、変更の記録、ロールバック、管理者権限のワーカー |
+| `src/LinuxDeploy.Engine/Providers` | ディストリビューションのプロバイダー。`Arch/install.sh` が無人インストールスクリプトです |
+| `src/LinuxDeploy.Engine/Payload` | ダウンロード、チェックサム、イメージの読み取り |
+| `src/LinuxDeploy.Engine/Platform` | ディスク、ファームウェア、設定のサービス(実際用と練習用) |
+| `src/LinuxDeploy.Engine/Profiles` | デバイスプロファイル |
+| `src/LinuxDeploy.Engine/Interop` | P/Invoke 宣言 |
 | `tests/LinuxDeploy.Tests` | テスト。ビルドチェックで実行されます |
 | `tools` | `make-icon.ps1` がアプリのアイコンを、`make-diagrams.ps1` がこのページの図を描きます |
 | `docs` | [仕様書](docs/SPEC.md)と[アーキテクチャノート](docs/ARCHITECTURE.md)(英語) |

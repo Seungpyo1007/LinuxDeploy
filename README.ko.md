@@ -69,9 +69,11 @@
 
 ## 아키텍처
 
-프로그램은 바이너리 두 개로 이루어져요. 창, 마법사, 설치 단계, 모든 문구는
-.NET Framework 애플리케이션에 있고, PC 상태를 읽고 UEFI 부팅 항목을 쓰는
-부분은 작은 C 인터페이스 뒤의 네이티브 라이브러리에 있어요.
+프로그램은 두 부분으로 나뉘어요. `LinuxDeploy.exe`는 화면이에요. Rust로
+만들었고, Windows 11이 직접 쓰는 화면 부품인 WinUI 3를 써요. 보여 주기만
+하고, PC에 관한 판단과 작업은 모두 창이 없는 .NET Framework 프로그램인
+`LinuxDeploy.Engine.exe`가 맡아요. C++로만 할 수 있는 일은 작은 네이티브
+라이브러리에 있어요.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture.ko.dark.svg">
@@ -83,9 +85,9 @@
 
 | 부분 | 맡은 일 |
 | --- | --- |
-| `Views` | 화면 하나씩. 각 단계는 `IWizardStep`을 구현해요. `Enter`에서 보여 주고, `Leave`에서 검증하고 답을 저장해요 |
-| `Wizard` | `MainWindow`가 단계 사이를 옮겨 다니고, `WizardState`가 답을 들고 있고, `Motion`이 애니메이션을 맡아요 |
-| `Localization` | `Localizer`가 실행 파일에 포함된 `key = text` 파일을 읽고, 언어가 바뀌면 모든 화면에 알려요 |
+| `LinuxDeploy.Ui` | 화면: 각 페이지와 문구, 페이지 사이의 이동. 디스크에 대해서는 아무것도 몰라요 |
+| `Serve` | `Session`이 화면의 요청에 JSON 한 줄씩 답해요. 들어오는 길은 여기 하나뿐이에요 |
+| `Localization` | `Localizer`가 `key = text` 파일을 읽어요. 화면과 엔진이 같은 파일을 써요 |
 | `Preflight` | `PreflightEvaluator`가 날것의 사실을 통과·주의·막힘으로 바꾸고, 쉬운 설명과 해결 방법을 붙여요 |
 | `Install` | 계획, 계획을 실행하는 단계들, 끝낸 변경의 기록, 되돌리기, 실제 변경을 맡는 관리자 권한 작업자 |
 | `Providers` | 배포판 하나에 대한 모든 것: 이미지가 어디 있는지, 질문 없이 설치하는 스크립트 |
@@ -94,7 +96,7 @@
 | `Profiles` | 기기별 추가 설정을 담은 데이터 파일 |
 | `Interop` | 네이티브 라이브러리를 부르는 곳은 `NativeCore` 하나뿐이에요 |
 | `LinuxDeploy.Core` | 펌웨어, 레지스트리, 디스크, 전원 상태를 읽고 UEFI 부팅 항목을 써요. 판단하지 않고, 문구도 보여 주지 않아요 |
-| `LinuxDeploy.Boot` | 설치한 PC의 부팅 메뉴. `LinuxDeploy.exe` 안에 들어 있는 UEFI 프로그램이에요. Linux나 Windows를 시작할 뿐, 아무것도 쓰지 않아요 |
+| `LinuxDeploy.Boot` | 설치한 PC의 부팅 메뉴. 엔진 안에 들어 있는 UEFI 프로그램이에요. Linux나 Windows를 시작할 뿐, 아무것도 쓰지 않아요 |
 
 ## 디스크 구성
 
@@ -112,7 +114,7 @@ Linux는 항상 1 GiB짜리 시작용 파티션을 따로 가져요. 그래서 W
 
 | 조건 | 이유 |
 | --- | --- |
-| Windows 10(1903 이상) 또는 Windows 11, 64비트 | .NET Framework 4.8이 들어 있어서 따로 설치할 게 없어요 |
+| Windows 10(1903 이상) 또는 Windows 11, 64비트 | .NET Framework 4.8이 들어 있고 WinUI는 함께 들어가서, 따로 설치할 게 없어요 |
 | UEFI 펌웨어와 GPT 디스크 | 일회성 부팅 항목은 UEFI 기능이에요 |
 | 보안 부팅 꺼짐 | Arch 설치 이미지는 보안 부팅용으로 서명되어 있지 않아요 |
 | Windows 볼륨에 51 GiB 여유 | 가장 작은 Linux 30 GiB, 시작용 파티션 1 GiB, Windows에 남길 20 GiB |
@@ -129,15 +131,15 @@ Wi-Fi는 확인 단계에서 넘겨줄지 물어봐요.
 ## 빌드
 
 Visual Studio 2022 또는 Build Tools가 필요해요. *C++를 사용한 데스크톱
-개발*과 *.NET 데스크톱 빌드 도구* 워크로드, 그리고 .NET Framework 4.8
-타기팅 팩을 설치해 주세요.
+개발*과 *.NET 데스크톱 빌드 도구* 워크로드, .NET Framework 4.8 타기팅 팩,
+그리고 [Rust](https://rustup.rs) 1.95 이상을 설치해 주세요.
 
 ```powershell
-msbuild LinuxDeploy.sln /p:Configuration=Release /p:Platform=x64
+tools\build.ps1
 ```
 
-결과물은 `bin\Release\LinuxDeploy.exe`이고, 같은 폴더에
-`LinuxDeploy.Core.dll`이 함께 만들어져요.
+결과물은 `bin\Release`에 있어요. `tools\build.ps1 -Package <폴더>`는 실행에
+필요한 파일만 복사해요. 약 57MB이고 대부분 WinUI예요.
 
 ## 실행
 
@@ -148,7 +150,7 @@ bin\Release\LinuxDeploy.exe
 | 옵션 | 동작 |
 | --- | --- |
 | `--lang en`, `--lang ko`, `--lang ja` | Windows 표시 언어 대신 이 언어를 써요 |
-| `--preflight-report <file>` | 창을 띄우지 않고 PC 점검 결과를 텍스트 파일로 써요. 종료 코드 0은 준비됨, 1은 막힘이에요 |
+| `LinuxDeploy.Engine.exe --preflight-report <file>` | 창을 띄우지 않고 PC 점검 결과를 텍스트 파일로 써요. 종료 코드 0은 준비됨, 1은 막힘이에요 |
 | `--dry-run` | 연습 실행. 설치가 잠겨 있는 동안에는 옵션이 없어도 이렇게 동작해요 |
 
 내려받은 파일, 기록, 연습 실행이 만든 파일은 `%ProgramData%\LinuxDeploy`에
@@ -160,16 +162,16 @@ bin\Release\LinuxDeploy.exe
 | --- | --- |
 | `src/LinuxDeploy.Core` | 네이티브 라이브러리. 공개 헤더는 `include/linuxdeploy`에 있어요 |
 | `src/LinuxDeploy.Boot` | 부팅 메뉴. 런타임 라이브러리 없이 도는 UEFI 프로그램 |
-| `src/LinuxDeploy.App/Views` | 마법사 화면과 소개 화면 |
-| `src/LinuxDeploy.App/Wizard` | 단계 인터페이스, 공유 상태, 애니메이션 |
-| `src/LinuxDeploy.App/Localization` | 언어 파일과 로더 |
-| `src/LinuxDeploy.App/Preflight` | PC 점검을 판정하는 규칙 |
-| `src/LinuxDeploy.App/Install` | 계획, 단계, 작업 기록, 되돌리기, 관리자 권한 작업자 |
-| `src/LinuxDeploy.App/Providers` | 배포판 프로바이더. `Arch/install.sh`가 무인 설치 스크립트예요 |
-| `src/LinuxDeploy.App/Payload` | 다운로드, 체크섬, 이미지 읽기 |
-| `src/LinuxDeploy.App/Platform` | 디스크, 펌웨어, 설정 서비스(실제용과 연습용) |
-| `src/LinuxDeploy.App/Profiles` | 기기 프로파일 |
-| `src/LinuxDeploy.App/Interop` | P/Invoke 선언 |
+| `src/LinuxDeploy.Ui` | 화면. Rust와 WinUI 3 |
+| `src/LinuxDeploy.Engine/Serve` | 화면이 요청할 수 있는 것 |
+| `src/LinuxDeploy.Engine/Localization` | 언어 파일과 로더 |
+| `src/LinuxDeploy.Engine/Preflight` | PC 점검을 판정하는 규칙 |
+| `src/LinuxDeploy.Engine/Install` | 계획, 단계, 작업 기록, 되돌리기, 관리자 권한 작업자 |
+| `src/LinuxDeploy.Engine/Providers` | 배포판 프로바이더. `Arch/install.sh`가 무인 설치 스크립트예요 |
+| `src/LinuxDeploy.Engine/Payload` | 다운로드, 체크섬, 이미지 읽기 |
+| `src/LinuxDeploy.Engine/Platform` | 디스크, 펌웨어, 설정 서비스(실제용과 연습용) |
+| `src/LinuxDeploy.Engine/Profiles` | 기기 프로파일 |
+| `src/LinuxDeploy.Engine/Interop` | P/Invoke 선언 |
 | `tests/LinuxDeploy.Tests` | 테스트. 빌드 검사에서 실행돼요 |
 | `tools` | `make-icon.ps1`이 앱 아이콘을, `make-diagrams.ps1`이 이 페이지의 그림을 그려요 |
 | `docs` | [명세서](docs/SPEC.md)와 [아키텍처 노트](docs/ARCHITECTURE.md)(영어) |

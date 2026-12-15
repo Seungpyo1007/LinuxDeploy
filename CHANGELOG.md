@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The window is new: built with WinUI 3, the controls of Windows 11, with
+  the steps on the left. It follows light and dark mode, scrolls with a
+  finger and opens in about half the time.
+- The program is two programs now. `LinuxDeploy.exe` is the window and
+  `LinuxDeploy.Engine.exe` does the work; the administrator prompt names
+  the second. The download grows to about 57 MB unpacked, because the parts
+  of WinUI come along.
+- `--preflight-report` moved to `LinuxDeploy.Engine.exe`.
 - A desktop no longer brings Firefox by itself; it is ticked on the new
   page. It comes in the language of the installation.
 - When Windows cannot be made small enough, the message names the file in

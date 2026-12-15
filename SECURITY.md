@@ -19,7 +19,7 @@ of the repository. The report stays private until a fix is released.
 Include:
 
 - the version (`Core version` in the output of
-  `LinuxDeploy.exe --preflight-report report.txt`),
+  `LinuxDeploy.Engine.exe --preflight-report report.txt`),
 - what happened and what you expected,
 - the steps to reproduce it, on a virtual machine if possible.
 

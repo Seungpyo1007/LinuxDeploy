@@ -1,94 +1,108 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" width="960" height="700" role="img" aria-label="Architecture: the application calls the native library, which reads Windows and the hardware" font-family="'Segoe UI', system-ui, -apple-system, 'Noto Sans', 'Malgun Gothic', 'Yu Gothic UI', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 844" width="960" height="844" role="img" aria-label="Architecture: the application calls the native library, which reads Windows and the hardware" font-family="'Segoe UI', system-ui, -apple-system, 'Noto Sans', 'Malgun Gothic', 'Yu Gothic UI', sans-serif">
 <title>Architecture: the application calls the native library, which reads Windows and the hardware</title>
-<rect x="20" y="16" width="920" height="188" rx="14" fill="#EAF2FB" stroke="#0B5CAD" stroke-width="2"/>
-<text x="42" y="108" font-size="19" font-weight="700" fill="#083F78" text-anchor="start">LinuxDeploy.exe</text>
-<text x="42" y="130" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">WPF · .NET Framework 4.8</text>
-<rect x="262" y="32" width="156.5" height="72" rx="10" fill="#0B5CAD"/>
-<text x="340.25" y="58" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Wizard + Views</text>
-<text x="340.25" y="78" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">introduction and</text>
-<text x="340.25" y="95" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">setup steps</text>
-<rect x="430.5" y="32" width="156.5" height="72" rx="10" fill="#0B5CAD"/>
-<text x="508.75" y="58" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Preflight</text>
-<text x="508.75" y="78" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">pass, warning</text>
-<text x="508.75" y="95" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">or blocked</text>
-<rect x="599" y="32" width="156.5" height="72" rx="10" fill="#0B5CAD"/>
-<text x="677.25" y="58" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Localization</text>
-<text x="677.25" y="78" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">English, Korean,</text>
-<text x="677.25" y="95" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Japanese</text>
-<rect x="767.5" y="32" width="156.5" height="72" rx="10" fill="#0B5CAD"/>
-<text x="845.75" y="58" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Interop</text>
-<text x="845.75" y="78" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">NativeCore,</text>
-<text x="845.75" y="95" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">P/Invoke</text>
-<rect x="262" y="116" width="122.8" height="72" rx="10" fill="#0B5CAD"/>
-<text x="323.4" y="147" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Providers</text>
-<text x="323.4" y="168" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Arch Linux</text>
-<rect x="396.8" y="116" width="122.8" height="72" rx="10" fill="#0B5CAD"/>
-<text x="458.2" y="147" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Payload</text>
-<text x="458.2" y="168" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">download, verify</text>
-<rect x="531.6" y="116" width="122.8" height="72" rx="10" fill="#FFFFFF" stroke="#0B5CAD" stroke-width="2" stroke-dasharray="7 5"/>
-<text x="593" y="147" font-size="16" font-weight="700" fill="#083F78" text-anchor="middle">Unattended</text>
-<text x="593" y="168" font-size="13" font-weight="400" fill="#083F78" text-anchor="middle">install script</text>
-<rect x="666.4" y="116" width="122.8" height="72" rx="10" fill="#FFFFFF" stroke="#0B5CAD" stroke-width="2" stroke-dasharray="7 5"/>
-<text x="727.8" y="142" font-size="16" font-weight="700" fill="#083F78" text-anchor="middle">Storage</text>
-<text x="727.8" y="162" font-size="13" font-weight="400" fill="#083F78" text-anchor="middle">shrink,</text>
-<text x="727.8" y="179" font-size="13" font-weight="400" fill="#083F78" text-anchor="middle">partitions</text>
-<rect x="801.2" y="116" width="122.8" height="72" rx="10" fill="#FFFFFF" stroke="#0B5CAD" stroke-width="2" stroke-dasharray="7 5"/>
-<text x="862.6" y="147" font-size="16" font-weight="700" fill="#083F78" text-anchor="middle">Journal</text>
-<text x="862.6" y="168" font-size="13" font-weight="400" fill="#083F78" text-anchor="middle">rollback</text>
-<line x1="593" y1="206" x2="593" y2="233" stroke="#52607A" stroke-width="3"/>
-<polygon points="585,231 601,231 593,242" fill="#52607A"/>
-<text x="609" y="229" font-size="14" font-weight="600" fill="#5C5C5C" text-anchor="start">P/Invoke</text>
-<rect x="20" y="244" width="920" height="104" rx="14" fill="#F1EEFF" stroke="#5B4BC4" stroke-width="2"/>
-<text x="42" y="294" font-size="19" font-weight="700" fill="#3E3199" text-anchor="start">LinuxDeploy.Core.dll</text>
-<text x="42" y="316" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">C++20 · C interface</text>
-<rect x="262" y="260" width="212.7" height="72" rx="10" fill="#5B4BC4"/>
-<text x="368.35" y="286" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">core</text>
-<text x="368.35" y="306" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">version,</text>
-<text x="368.35" y="323" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">firmware type</text>
-<rect x="486.7" y="260" width="212.7" height="72" rx="10" fill="#5B4BC4"/>
-<text x="593.05" y="286" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">preflight</text>
-<text x="593.05" y="306" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">reads the</text>
-<text x="593.05" y="323" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">PC state</text>
-<rect x="711.3" y="260" width="212.7" height="72" rx="10" fill="#FFFFFF" stroke="#5B4BC4" stroke-width="2" stroke-dasharray="7 5"/>
-<text x="817.65" y="286" font-size="16" font-weight="700" fill="#3E3199" text-anchor="middle">firmware</text>
-<text x="817.65" y="306" font-size="13" font-weight="400" fill="#3E3199" text-anchor="middle">one-time</text>
-<text x="817.65" y="323" font-size="13" font-weight="400" fill="#3E3199" text-anchor="middle">boot entry</text>
+<rect x="20" y="16" width="920" height="104" rx="14" fill="#EAF2FB" stroke="#0B5CAD" stroke-width="2"/>
+<text x="42" y="66" font-size="19" font-weight="700" fill="#083F78" text-anchor="start">LinuxDeploy.exe</text>
+<text x="42" y="88" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">Rust</text>
+<rect x="262" y="32" width="325" height="72" rx="10" fill="#0B5CAD"/>
+<text x="424.5" y="58" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Pages</text>
+<text x="424.5" y="78" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">introduction, steps,</text>
+<text x="424.5" y="95" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">removal</text>
+<rect x="599" y="32" width="325" height="72" rx="10" fill="#0B5CAD"/>
+<text x="761.5" y="58" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">WinUI 3</text>
+<text x="761.5" y="78" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">controls of</text>
+<text x="761.5" y="95" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Windows 11</text>
+<line x1="593" y1="122" x2="593" y2="149" stroke="#52607A" stroke-width="3"/>
+<polygon points="585,147 601,147 593,158" fill="#52607A"/>
+<text x="609" y="145" font-size="14" font-weight="600" fill="#5C5C5C" text-anchor="start">JSON</text>
+<rect x="20" y="160" width="920" height="188" rx="14" fill="#EAF2FB" stroke="#0B5CAD" stroke-width="2"/>
+<text x="42" y="252" font-size="19" font-weight="700" fill="#083F78" text-anchor="start">LinuxDeploy.Engine</text>
+<text x="42" y="274" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">.NET Framework 4.8</text>
+<rect x="262" y="176" width="156.5" height="72" rx="10" fill="#0B5CAD"/>
+<text x="340.25" y="202" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Serve</text>
+<text x="340.25" y="222" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">answers the</text>
+<text x="340.25" y="239" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">window</text>
+<rect x="430.5" y="176" width="156.5" height="72" rx="10" fill="#0B5CAD"/>
+<text x="508.75" y="202" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Preflight</text>
+<text x="508.75" y="222" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">pass, warning</text>
+<text x="508.75" y="239" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">or blocked</text>
+<rect x="599" y="176" width="156.5" height="72" rx="10" fill="#0B5CAD"/>
+<text x="677.25" y="202" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Localization</text>
+<text x="677.25" y="222" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">English, Korean,</text>
+<text x="677.25" y="239" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Japanese</text>
+<rect x="767.5" y="176" width="156.5" height="72" rx="10" fill="#0B5CAD"/>
+<text x="845.75" y="202" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Interop</text>
+<text x="845.75" y="222" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">NativeCore,</text>
+<text x="845.75" y="239" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">P/Invoke</text>
+<rect x="262" y="260" width="122.8" height="72" rx="10" fill="#0B5CAD"/>
+<text x="323.4" y="291" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Providers</text>
+<text x="323.4" y="312" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Arch Linux</text>
+<rect x="396.8" y="260" width="122.8" height="72" rx="10" fill="#0B5CAD"/>
+<text x="458.2" y="291" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Payload</text>
+<text x="458.2" y="312" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">download, verify</text>
+<rect x="531.6" y="260" width="122.8" height="72" rx="10" fill="#FFFFFF" stroke="#0B5CAD" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="593" y="291" font-size="16" font-weight="700" fill="#083F78" text-anchor="middle">Unattended</text>
+<text x="593" y="312" font-size="13" font-weight="400" fill="#083F78" text-anchor="middle">install script</text>
+<rect x="666.4" y="260" width="122.8" height="72" rx="10" fill="#FFFFFF" stroke="#0B5CAD" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="727.8" y="286" font-size="16" font-weight="700" fill="#083F78" text-anchor="middle">Storage</text>
+<text x="727.8" y="306" font-size="13" font-weight="400" fill="#083F78" text-anchor="middle">shrink,</text>
+<text x="727.8" y="323" font-size="13" font-weight="400" fill="#083F78" text-anchor="middle">partitions</text>
+<rect x="801.2" y="260" width="122.8" height="72" rx="10" fill="#FFFFFF" stroke="#0B5CAD" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="862.6" y="291" font-size="16" font-weight="700" fill="#083F78" text-anchor="middle">Journal</text>
+<text x="862.6" y="312" font-size="13" font-weight="400" fill="#083F78" text-anchor="middle">rollback</text>
 <line x1="593" y1="350" x2="593" y2="377" stroke="#52607A" stroke-width="3"/>
 <polygon points="585,375 601,375 593,386" fill="#52607A"/>
-<text x="609" y="373" font-size="14" font-weight="600" fill="#5C5C5C" text-anchor="start">Win32</text>
-<rect x="20" y="388" width="920" height="104" rx="14" fill="#FFF3E3" stroke="#C9741A" stroke-width="2"/>
-<text x="42" y="438" font-size="19" font-weight="700" fill="#8A4D0B" text-anchor="start">Windows</text>
-<text x="42" y="460" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">Win32 API</text>
-<rect x="262" y="404" width="122.8" height="72" rx="10" fill="#C9741A"/>
-<text x="323.4" y="435" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Firmware</text>
-<text x="323.4" y="456" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">UEFI or legacy</text>
-<rect x="396.8" y="404" width="122.8" height="72" rx="10" fill="#C9741A"/>
-<text x="458.2" y="430" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Registry</text>
-<text x="458.2" y="450" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Secure Boot,</text>
-<text x="458.2" y="467" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Fast Startup</text>
-<rect x="531.6" y="404" width="122.8" height="72" rx="10" fill="#C9741A"/>
-<text x="593" y="435" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Shell</text>
-<text x="593" y="456" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">BitLocker state</text>
-<rect x="666.4" y="404" width="122.8" height="72" rx="10" fill="#C9741A"/>
-<text x="727.8" y="430" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Disk</text>
-<text x="727.8" y="450" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">layout,</text>
-<text x="727.8" y="467" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">free space</text>
-<rect x="801.2" y="404" width="122.8" height="72" rx="10" fill="#C9741A"/>
-<text x="862.6" y="435" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Power</text>
-<text x="862.6" y="456" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">battery, charger</text>
+<text x="609" y="373" font-size="14" font-weight="600" fill="#5C5C5C" text-anchor="start">P/Invoke</text>
+<rect x="20" y="388" width="920" height="104" rx="14" fill="#F1EEFF" stroke="#5B4BC4" stroke-width="2"/>
+<text x="42" y="438" font-size="19" font-weight="700" fill="#3E3199" text-anchor="start">LinuxDeploy.Core.dll</text>
+<text x="42" y="460" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">C++20 · C interface</text>
+<rect x="262" y="404" width="212.7" height="72" rx="10" fill="#5B4BC4"/>
+<text x="368.35" y="430" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">core</text>
+<text x="368.35" y="450" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">version,</text>
+<text x="368.35" y="467" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">firmware type</text>
+<rect x="486.7" y="404" width="212.7" height="72" rx="10" fill="#5B4BC4"/>
+<text x="593.05" y="430" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">preflight</text>
+<text x="593.05" y="450" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">reads the</text>
+<text x="593.05" y="467" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">PC state</text>
+<rect x="711.3" y="404" width="212.7" height="72" rx="10" fill="#FFFFFF" stroke="#5B4BC4" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="817.65" y="430" font-size="16" font-weight="700" fill="#3E3199" text-anchor="middle">firmware</text>
+<text x="817.65" y="450" font-size="13" font-weight="400" fill="#3E3199" text-anchor="middle">one-time</text>
+<text x="817.65" y="467" font-size="13" font-weight="400" fill="#3E3199" text-anchor="middle">boot entry</text>
 <line x1="593" y1="494" x2="593" y2="521" stroke="#52607A" stroke-width="3"/>
 <polygon points="585,519 601,519 593,530" fill="#52607A"/>
-<rect x="20" y="532" width="920" height="104" rx="14" fill="#EEF0F3" stroke="#3A4350" stroke-width="2"/>
-<text x="42" y="582" font-size="19" font-weight="700" fill="#232A33" text-anchor="start">This PC</text>
-<text x="42" y="604" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">hardware</text>
-<rect x="262" y="548" width="220" height="72" rx="10" fill="#3A4350"/>
-<text x="372" y="579" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">UEFI firmware</text>
-<text x="372" y="600" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">boot entries</text>
-<rect x="494" y="548" width="430" height="72" rx="10" fill="#3A4350"/>
-<text x="709" y="579" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Disk</text>
-<text x="709" y="600" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">startup partition · Windows · Linux</text>
-<rect x="22" y="663" width="26" height="16" rx="4" fill="#0B5CAD"/>
-<text x="56" y="676" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">works today</text>
-<rect x="192" y="663" width="26" height="16" rx="4" fill="#FFFFFF" stroke="#0B5CAD" stroke-width="2" stroke-dasharray="5 4"/>
-<text x="226" y="676" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">written, not yet run on a real disk</text>
+<text x="609" y="517" font-size="14" font-weight="600" fill="#5C5C5C" text-anchor="start">Win32</text>
+<rect x="20" y="532" width="920" height="104" rx="14" fill="#FFF3E3" stroke="#C9741A" stroke-width="2"/>
+<text x="42" y="582" font-size="19" font-weight="700" fill="#8A4D0B" text-anchor="start">Windows</text>
+<text x="42" y="604" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">Win32 API</text>
+<rect x="262" y="548" width="122.8" height="72" rx="10" fill="#C9741A"/>
+<text x="323.4" y="579" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Firmware</text>
+<text x="323.4" y="600" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">UEFI or legacy</text>
+<rect x="396.8" y="548" width="122.8" height="72" rx="10" fill="#C9741A"/>
+<text x="458.2" y="574" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Registry</text>
+<text x="458.2" y="594" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Secure Boot,</text>
+<text x="458.2" y="611" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Fast Startup</text>
+<rect x="531.6" y="548" width="122.8" height="72" rx="10" fill="#C9741A"/>
+<text x="593" y="579" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Shell</text>
+<text x="593" y="600" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">BitLocker state</text>
+<rect x="666.4" y="548" width="122.8" height="72" rx="10" fill="#C9741A"/>
+<text x="727.8" y="574" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Disk</text>
+<text x="727.8" y="594" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">layout,</text>
+<text x="727.8" y="611" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">free space</text>
+<rect x="801.2" y="548" width="122.8" height="72" rx="10" fill="#C9741A"/>
+<text x="862.6" y="579" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Power</text>
+<text x="862.6" y="600" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">battery, charger</text>
+<line x1="593" y1="638" x2="593" y2="665" stroke="#52607A" stroke-width="3"/>
+<polygon points="585,663 601,663 593,674" fill="#52607A"/>
+<rect x="20" y="676" width="920" height="104" rx="14" fill="#EEF0F3" stroke="#3A4350" stroke-width="2"/>
+<text x="42" y="726" font-size="19" font-weight="700" fill="#232A33" text-anchor="start">This PC</text>
+<text x="42" y="748" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">hardware</text>
+<rect x="262" y="692" width="220" height="72" rx="10" fill="#3A4350"/>
+<text x="372" y="723" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">UEFI firmware</text>
+<text x="372" y="744" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">boot entries</text>
+<rect x="494" y="692" width="430" height="72" rx="10" fill="#3A4350"/>
+<text x="709" y="723" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Disk</text>
+<text x="709" y="744" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">startup partition · Windows · Linux</text>
+<rect x="22" y="807" width="26" height="16" rx="4" fill="#0B5CAD"/>
+<text x="56" y="820" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">works today</text>
+<rect x="192" y="807" width="26" height="16" rx="4" fill="#FFFFFF" stroke="#0B5CAD" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="226" y="820" font-size="13" font-weight="400" fill="#5C5C5C" text-anchor="start">written, not yet run on a real disk</text>
 </svg>

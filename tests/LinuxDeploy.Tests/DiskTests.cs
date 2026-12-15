@@ -4,14 +4,14 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using LinuxDeploy.App.Install;
-using LinuxDeploy.App.Install.Stages;
-using LinuxDeploy.App.Interop;
-using LinuxDeploy.App.Localization;
-using LinuxDeploy.App.Payload;
-using LinuxDeploy.App.Platform;
-using LinuxDeploy.App.Providers;
-using LinuxDeploy.App.Providers.Arch;
+using LinuxDeploy.Engine.Install;
+using LinuxDeploy.Engine.Install.Stages;
+using LinuxDeploy.Engine.Interop;
+using LinuxDeploy.Engine.Localization;
+using LinuxDeploy.Engine.Payload;
+using LinuxDeploy.Engine.Platform;
+using LinuxDeploy.Engine.Providers;
+using LinuxDeploy.Engine.Providers.Arch;
 
 namespace LinuxDeploy.Tests
 {

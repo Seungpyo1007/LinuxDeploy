@@ -36,7 +36,7 @@ body:
     attributes:
       label: System check report
       description: >
-        Run `LinuxDeploy.exe --preflight-report report.txt` and paste the file
+        Run `LinuxDeploy.Engine.exe --preflight-report report.txt` and paste the file
         here. It describes the PC and contains no personal data.
       render: text
   - type: input

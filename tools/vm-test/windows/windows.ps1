@@ -58,8 +58,8 @@ if ($Step -eq 'install') {
     if (Test-Path $folder) { Remove-Item $folder -Recurse -Force -Confirm:$false }
     New-Item -ItemType Directory -Force (Join-Path $folder 'ld') | Out-Null
     Copy-Item (Join-Path $PSScriptRoot 'autounattend.xml') $folder
-    Copy-Item (Join-Path $PSScriptRoot 'guest.ps1'), (Join-Path $PSScriptRoot 'setup.cmd'), (Join-Path $PSScriptRoot 'apply.cmd'),
-        "$repo\bin\$Configuration\LinuxDeploy.exe", "$repo\bin\$Configuration\LinuxDeploy.Core.dll" (Join-Path $folder 'ld')
+    Copy-Item (Join-Path $PSScriptRoot 'guest.ps1'), (Join-Path $PSScriptRoot 'setup.cmd'), (Join-Path $PSScriptRoot 'apply.cmd') (Join-Path $folder 'ld')
+    & (Join-Path $repo 'tools\build.ps1') -Configuration $Configuration -Package (Join-Path $folder 'ld')
 
     [IO.File]::WriteAllText((Join-Path $folder 'ld\phase.txt'), $Phase)
 

@@ -5,13 +5,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using LinuxDeploy.App.Install;
-using LinuxDeploy.App.Payload;
-using LinuxDeploy.App.Platform;
-using LinuxDeploy.App.Profiles;
-using LinuxDeploy.App.Providers;
-using LinuxDeploy.App.Providers.Arch;
-using LinuxDeploy.App.Security;
+using LinuxDeploy.Engine.Install;
+using LinuxDeploy.Engine.Payload;
+using LinuxDeploy.Engine.Platform;
+using LinuxDeploy.Engine.Profiles;
+using LinuxDeploy.Engine.Providers;
+using LinuxDeploy.Engine.Providers.Arch;
+using LinuxDeploy.Engine.Security;
 
 namespace LinuxDeploy.Tests
 {

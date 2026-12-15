@@ -5,10 +5,10 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
-using LinuxDeploy.App.Install;
-using LinuxDeploy.App.Install.Stages;
-using LinuxDeploy.App.Payload;
-using LinuxDeploy.App.Providers;
+using LinuxDeploy.Engine.Install;
+using LinuxDeploy.Engine.Install.Stages;
+using LinuxDeploy.Engine.Payload;
+using LinuxDeploy.Engine.Providers;
 
 namespace LinuxDeploy.Tests
 {

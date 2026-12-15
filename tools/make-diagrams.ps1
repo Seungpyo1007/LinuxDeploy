@@ -130,46 +130,53 @@ function Row([double]$y, [object[]]$cards, $colors) {
 
 function Draw-Architecture {
     $t = $script:theme
-    Start-Svg 960 700 (T 'alt_arch')
+    Start-Svg 960 844 (T 'alt_arch')
 
-    Band 16 188 'LinuxDeploy.exe' (T 'app_sub') $t.app
+    Band 16 104 'LinuxDeploy.exe' (T 'ui_sub') $t.app
     Row 32 @(
+        @((T 'pages'), (T 'pages_sub'), $false),
+        @('WinUI 3', (T 'winui_sub'), $false)) $t.app
+
+    Arrow 593 120 160 'JSON'
+
+    Band 160 188 'LinuxDeploy.Engine' (T 'app_sub') $t.app
+    Row 176 @(
         @((T 'wizard'), (T 'wizard_sub'), $false),
         @('Preflight', (T 'preflight_sub'), $false),
         @('Localization', (T 'l10n_sub'), $false),
         @('Interop', (T 'interop_sub'), $false)) $t.app
-    Row 116 @(
+    Row 260 @(
         @((T 'providers'), (T 'providers_sub'), $false),
         @((T 'payload'), (T 'payload_sub'), $false),
         @((T 'unattended'), (T 'unattended_sub'), $true),
         @((T 'storage'), (T 'storage_sub'), $true),
         @((T 'journal'), (T 'journal_sub'), $true)) $t.app
 
-    Arrow 593 204 244 'P/Invoke'
+    Arrow 593 348 388 'P/Invoke'
 
-    Band 244 104 'LinuxDeploy.Core.dll' (T 'core_sub') $t.core
-    Row 260 @(
+    Band 388 104 'LinuxDeploy.Core.dll' (T 'core_sub') $t.core
+    Row 404 @(
         @('core', (T 'core_core_sub'), $false),
         @('preflight', (T 'core_preflight_sub'), $false),
         @('firmware', (T 'bootentry_sub'), $true)) $t.core
 
-    Arrow 593 348 388 'Win32'
+    Arrow 593 492 532 'Win32'
 
-    Band 388 104 'Windows' (T 'win_sub') $t.os
-    Row 404 @(
+    Band 532 104 'Windows' (T 'win_sub') $t.os
+    Row 548 @(
         @((T 'w_firmware'), (T 'w_firmware_sub'), $false),
         @((T 'w_registry'), (T 'w_registry_sub'), $false),
         @((T 'w_shell'), (T 'w_shell_sub'), $false),
         @((T 'w_disk'), (T 'w_disk_sub'), $false),
         @((T 'w_power'), (T 'w_power_sub'), $false)) $t.os
 
-    Arrow 593 492 532 ''
+    Arrow 593 636 676 ''
 
-    Band 532 104 (T 'pc') (T 'pc_sub') $t.hw
-    Card 262 548 220 72 (T 'pc_firmware') (T 'pc_firmware_sub') $t.hw
-    Card 494 548 430 72 (T 'pc_disk') (T 'pc_disk_sub') $t.hw
+    Band 676 104 (T 'pc') (T 'pc_sub') $t.hw
+    Card 262 692 220 72 (T 'pc_firmware') (T 'pc_firmware_sub') $t.hw
+    Card 494 692 430 72 (T 'pc_disk') (T 'pc_disk_sub') $t.hw
 
-    Legend 22 676
+    Legend 22 820
 }
 
 function Draw-Flow {

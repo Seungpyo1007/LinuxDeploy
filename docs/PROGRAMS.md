@@ -2,7 +2,7 @@
 
 The "Programs" step offers browsers, AI coding tools and code editors. What
 it shows comes from a JSON file,
-[programs.json](../src/LinuxDeploy.App/Programs/programs.json). You can add
+[programs.json](../src/LinuxDeploy.Engine/Programs/programs.json). You can add
 to it without building LinuxDeploy:
 
 - put a file named `programs.json` next to `LinuxDeploy.exe`, and it is read

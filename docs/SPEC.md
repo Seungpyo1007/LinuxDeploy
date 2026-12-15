@@ -315,7 +315,12 @@ Animation supports orientation and never delays input.
 5. **BitLocker.** Suspending protection for one restart instead of
    refusing to install.
 6. **Shrink limits.** The limit is reported with the achievable size
-   (DSK-8). Whether to work around unmovable Windows files is open.
+   (DSK-8). Files of NTFS itself are moved out of the way first with
+   FSCTL_MOVE_FILE, which Microsoft documents for them. The map of the
+   file table (`$Mft::$BITMAP`) stopped the first try on the target
+   device at 17.6 GiB; with the same file pushed to the end of the volume
+   in the virtual machine, moving it let Windows shrink as planned.
+   Other files, such as the page file, are only named.
 
 7. **Settled in the virtual machine (SAF-2).** These depended on how
    Windows and the firmware behave and could not be read from the code:

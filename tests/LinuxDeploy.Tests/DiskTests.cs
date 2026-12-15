@@ -327,6 +327,30 @@ namespace LinuxDeploy.Tests
             Check.Equal(null, UnmovableFile.Advice(null), "nothing known");
         }
 
+        public static void FreeSpaceIsFoundInTheVolumeMap()
+        {
+            // Clusters 0-3 used, 4-5 free, 6-7 used, 8-12 free, 13-15 used.
+            var map = new byte[] { 0xCF, 0xE0 };
+
+            Check.True(VolumeFiles.FindFree(map, 16, 0, 2, out long start, out long length), "two clusters");
+            Check.Equal(4L, start, "first run that is long enough");
+            VolumeFiles.FindFree(map, 16, 0, 4, out start, out length);
+            Check.Equal("8 4", start + " " + length, "a longer run");
+            VolumeFiles.FindFree(map, 16, 0, 9, out start, out length);
+            Check.Equal("8 5", start + " " + length, "the longest when none is long enough");
+            VolumeFiles.FindFree(map, 16, 10, 2, out start, out length);
+            Check.Equal("10 2", start + " " + length, "not before the place asked for");
+            Check.True(!VolumeFiles.FindFree(new byte[] { 0xFF }, 8, 0, 1, out start, out length), "a full volume");
+        }
+
+        public static void OnlyFilesOfTheFileSystemAreMoved()
+        {
+            Check.True(VolumeFiles.IsFileSystemFile(@"\$Mft::$BITMAP"), "file table");
+            Check.True(!VolumeFiles.IsFileSystemFile(@"\$Extend\$Deleted\0008::$DATA"), "deleted file");
+            Check.True(!VolumeFiles.IsFileSystemFile(@"\pagefile.sys::$DATA"), "page file");
+            Check.True(!VolumeFiles.IsFileSystemFile(null), "nothing known");
+        }
+
         public static void TheRealDiskCanBeRead()
         {
             DiskLayout layout = new StorageService().ReadLayout();

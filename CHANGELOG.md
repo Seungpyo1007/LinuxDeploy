@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - When Windows cannot be made small enough, the message names the file in
   the way, and advises a restart when that is what helps.
+- Files of NTFS itself that keep Windows from shrinking, such as the map
+  of the file table, are moved out of the way with the interface Windows'
+  own defragmenter uses.
 
 ## [0.2.0-preview] - 2026-12-15
 

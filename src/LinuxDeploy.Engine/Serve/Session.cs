@@ -28,6 +28,9 @@ namespace LinuxDeploy.Engine.Serve
 
         public virtual DeviceProfile FindProfile() => DeviceInfo.FindProfile();
 
+        /// <summary>A list of programs that is read without being asked for (docs/PROGRAMS.md).</summary>
+        public virtual string ProgramsFile => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ProgramCatalog.FileName);
+
         /// <summary>Name of the Wi-Fi network in use, or null.</summary>
         public virtual string WifiName()
         {
@@ -107,6 +110,8 @@ namespace LinuxDeploy.Engine.Serve
         private readonly object _outputGate = new object();
         private readonly object _workGate = new object();
 
+        private readonly string _programsError;
+
         private PreflightReport? _report;
         private CancellationTokenSource _cancellation;
         private Task _work;
@@ -117,6 +122,13 @@ namespace LinuxDeploy.Engine.Serve
             _output = output;
             _host = host;
             _language = language;
+
+            // A mistake in it is told with the list, not here: the window is
+            // not listening yet.
+            if (File.Exists(host.ProgramsFile))
+            {
+                _programsError = TryAdd(host.ProgramsFile);
+            }
         }
 
         /// <summary>
@@ -345,6 +357,7 @@ namespace LinuxDeploy.Engine.Serve
             string language = Localizer.Instance.Language;
             return new Dictionary<string, object>
             {
+                ["error"] = _programsError == null ? null : L.F("Programs_File_Error", _programsError),
                 ["groups"] = _catalog.Groups.Select(group => new Dictionary<string, object>
                 {
                     ["name"] = ProgramCatalog.TextIn(group.Name, language),
@@ -361,17 +374,23 @@ namespace LinuxDeploy.Engine.Serve
 
         private object AddPrograms(string path)
         {
+            string error = TryAdd(path);
+            return error == null ? Programs() : throw new RequestException(L.F("Programs_File_Error", error));
+        }
+
+        // Returns what is wrong with the file, or null when it was added.
+        private string TryAdd(string path)
+        {
             try
             {
                 _catalog.AddFile(path);
+                return null;
             }
             catch (Exception error) when (error is InvalidDataException || error is IOException
                 || error is UnauthorizedAccessException || error is ArgumentException)
             {
-                throw new RequestException(L.F("Programs_File_Error", error.Message));
+                return error.Message;
             }
-
-            return Programs();
         }
 
         private string WifiName()

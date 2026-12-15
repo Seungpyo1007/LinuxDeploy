@@ -306,7 +306,12 @@ impl Window {
                 }
             }
             Wait::Account => self.advance(),
-            Wait::Programs => self.programs(&value),
+            Wait::Programs => {
+                if let Some(error) = value["error"].as_str() {
+                    self.file_note = Some((false, error.to_string()));
+                }
+                self.programs(&value);
+            }
             Wait::AddPrograms(file) => {
                 self.file_note = Some((true, self.texts.fill("Programs_File_Added", &[&file])));
                 self.programs(&value);

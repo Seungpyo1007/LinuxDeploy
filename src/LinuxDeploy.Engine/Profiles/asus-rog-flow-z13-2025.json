@@ -11,5 +11,6 @@
   ],
   "packages": ["asusctl", "rog-control-center", "power-profiles-daemon", "iio-sensor-proxy"],
   "services": ["power-profiles-daemon.service"],
-  "kernelParameters": []
+  "kernelParameters": [],
+  "confirmed": ["pci:1002:1586", "pci:14C3:7925"]
 }

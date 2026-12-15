@@ -49,6 +49,10 @@
     <Compile Include="Serve\Session.cs" />
     <Compile Include="BootMenu\BootMenuArt.cs" />
     <Compile Include="BootMenu\BootMenuFiles.cs" />
+    <Compile Include="Hardware\HardwareDevice.cs" />
+    <Compile Include="Hardware\HardwareInventory.cs" />
+    <Compile Include="Hardware\HardwareResult.cs" />
+    <Compile Include="Hardware\HardwareRules.cs" />
     <Compile Include="Wizard\DeviceInfo.cs" />
     <Compile Include="Wizard\WizardState.cs" />
     <Compile Include="Install\ElevatedWorker.cs" />
@@ -118,6 +122,12 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\hyprland\waybar\style.css">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.hyprland/waybar/style.css</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Hardware\known-ids.txt">
+      <LogicalName>LinuxDeploy.Engine.Hardware.known-ids.txt</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Hardware\rules.json">
+      <LogicalName>LinuxDeploy.Engine.Hardware.rules.json</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Programs\programs.json">
       <LogicalName>LinuxDeploy.Engine.Programs.programs.json</LogicalName>

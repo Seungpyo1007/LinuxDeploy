@@ -48,6 +48,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="Check.cs" />
     <Compile Include="FoundationTests.cs" />
+    <Compile Include="HardwareTests.cs" />
     <Compile Include="DiskTests.cs" />
     <Compile Include="DownloadTests.cs" />
     <Compile Include="ScriptRunTests.cs" />

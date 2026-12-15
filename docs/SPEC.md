@@ -239,6 +239,20 @@ a whole installation there is still to come.
 | DEV-3 | Must ship a profile for the ASUS ROG Flow Z13 (2025): ASUS control tools, power profiles, suspend settings |
 | DEV-4 | Must be optional; the base install works without any profile |
 
+### Hardware detection
+
+| ID | Requirement |
+| --- | --- |
+| HW-1 | Must read the ids of the computer's parts in Windows without administrator rights |
+| HW-2 | Must decide with rules in a data file, and with a generated list of the ids Linux supports |
+| HW-3 | Must say for each part whether it is confirmed on this model, should work, is unknown or will not work; a part nothing is known about is never presented as working |
+| HW-4 | Must warn when no network device is expected to work, without blocking the installation |
+| HW-5 | Must install only what was shown, from the distribution's own repositories |
+| HW-6 | Must return to the open source driver when the NVIDIA driver does not load |
+| HW-7 | Must tell in Linux which parts got a driver; a report must hold no names, serial numbers or addresses and is never sent by the program |
+
+HW-1 to HW-3 are implemented in the engine.
+
 ## 12. Manage and rollback
 
 | ID | Requirement |

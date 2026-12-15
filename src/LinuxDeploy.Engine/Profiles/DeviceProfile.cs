@@ -37,6 +37,7 @@ namespace LinuxDeploy.Engine.Profiles
         private static readonly Regex ParameterPattern = new Regex(@"^[A-Za-z0-9_.-]+(=[A-Za-z0-9_.,:-]+)?$");
         private static readonly Regex ServerPattern = new Regex(@"^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._$/-]*)?$");
         private static readonly Regex KeyPattern = new Regex("^[0-9A-F]{40}$");
+        private static readonly Regex DevicePattern = new Regex(@"^(pci|usb|acpi|hid):[0-9A-Z]{3,4}:[0-9A-F]{4}$");
 
         private static readonly Lazy<IList<DeviceProfile>> Embedded = new Lazy<IList<DeviceProfile>>(LoadEmbedded);
 
@@ -54,6 +55,9 @@ namespace LinuxDeploy.Engine.Profiles
         public IList<string> Services { get; private set; }
 
         public IList<string> KernelParameters { get; private set; }
+
+        /// <summary>Ids of the parts somebody saw working in Linux on this model, like "pci:14C3:7925".</summary>
+        public IList<string> Confirmed { get; private set; }
 
         public static IList<DeviceProfile> All => Embedded.Value;
 
@@ -89,6 +93,7 @@ namespace LinuxDeploy.Engine.Profiles
                 Packages = List(root, "packages", PackagePattern),
                 Services = List(root, "services", ServicePattern),
                 KernelParameters = List(root, "kernelParameters", ParameterPattern),
+                Confirmed = List(root, "confirmed", DevicePattern),
                 Repositories = new List<ProfileRepository>(),
             };
 

@@ -120,6 +120,9 @@
     <EmbeddedResource Include="Providers\Arch\guide\linuxdeploy-guide">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/linuxdeploy-guide</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\guide\linuxdeploy-look">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/linuxdeploy-look</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\linuxdeploy-hardware.sh">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.linuxdeploy-hardware.sh</LogicalName>
     </EmbeddedResource>

@@ -614,7 +614,7 @@ echo $? > ""$SB/exit.txt""
             Check.Equal(string.Join(",", english), string.Join(",", Keys("ja")), "Japanese");
             string program = files["linuxdeploy-guide"];
             foreach (System.Text.RegularExpressions.Match match in
-                System.Text.RegularExpressions.Regex.Matches(program, "\\bt\\(\"([A-Z][A-Za-z_]+)\"\\)|\"(Keys?_[A-Za-z]+)\""))
+                System.Text.RegularExpressions.Regex.Matches(program, "\\bt\\(\"([A-Z][A-Za-z_]+)\"\\)|\"((?:Keys?|Wall|Step)_[A-Za-z]+)\""))
             {
                 string key = match.Groups[1].Value + match.Groups[2].Value;
                 Check.True(key == "Key_" || english.Contains(key), "no text for " + key);
@@ -632,6 +632,78 @@ echo $? > ""$SB/exit.txt""
             {
                 Check.True(keys.Contains("\"Super+" + letter + "\""), "the guide leaves out Super+" + letter);
                 Check.True(settings.Contains("hl.bind(mod .. \" + " + letter + "\","), "Hyprland has no Super+" + letter);
+            }
+        }
+
+        // The installer of a setup is replaced by one that overwrites settings, and one that stops halfway.
+        public static void ASetupCanBeInstalledAndTakenBack()
+        {
+            foreach (bool works in new[] { true, false })
+            {
+                StagingRequest request = Samples.Request();
+                request.Plan.Desktop = "hyprland";
+                using (ScriptSandbox box = Open(request))
+                {
+                    if (box == null)
+                    {
+                        return;
+                    }
+
+                    foreach (string folder in new[] { "home/.config/hypr", "home/.config/other", "home/.config/chromium", "target/usr/local/lib/linuxdeploy" })
+                    {
+                        Directory.CreateDirectory(box.PathOf(folder));
+                    }
+
+                    box.Write("home/.config/hypr/hyprland.lua", "mine\n");
+                    box.Write("home/.config/hypr/linuxdeploy.lua", "hl.env(\"XMODIFIERS\", \"@im=fcitx\")\n");
+                    box.Write("home/.config/hypr/rotate.sh", "turn\n");
+                    box.Write("home/.config/other/settings", "first\n");
+                    box.Write("home/.config/chromium/data", "large\n");
+                    box.Write("home/.bashrc", "alias mine=true\n");
+                    box.Write("look.sh", ArchProvider.LoadGuideFiles()["linuxdeploy-look"]);
+                    foreach (string name in new[] { "sudo", "yay", "dconf", "hyprctl" })
+                    {
+                        box.Write("bin/" + name, "#!/usr/bin/env bash\nexit 0\n");
+                    }
+
+                    box.Write("bin/pacman", "#!/usr/bin/env bash\nexit 1\n");
+                    box.Write("bin/df", "#!/usr/bin/env bash\necho Avail; echo 99999999\n");
+                    box.Write("bin/caelestia", "#!/usr/bin/env bash\nrm \"$HOME/.config/hypr/linuxdeploy.lua\"\necho theirs > \"$HOME/.config/hypr/hyprland.lua\"\n"
+                        + "mkdir -p \"$HOME/.config/foot\"; echo new > \"$HOME/.config/foot/foot.ini\"\nexit " + (works ? 0 : 1) + "\n");
+
+                    void Look(string arguments)
+                    {
+                        box.Write("target/usr/local/lib/linuxdeploy/finish.sh",
+                            "export HOME=\"$SB/home\" LANG=C\nunset XDG_CONFIG_HOME XDG_DATA_HOME\nprintf '\\n\\n' | bash \"$SB/look.sh\" " + arguments + "\n");
+                        box.RunFirstStart();
+                    }
+
+                    Look("install caelestia");
+                    Check.Equal(works ? 0 : 1, box.ExitCode, "exit code: " + box.Output);
+                    if (works)
+                    {
+                        Check.Equal("theirs\n", box.Read("home/.config/hypr/hyprland.lua"), "the setup");
+                        Check.True(box.Read("home/.config/caelestia/hypr-user.lua").Contains("linuxdeploy/look.lua"), "not connected");
+                        string own = box.Read("home/.config/linuxdeploy/look.lua");
+                        Check.True(own.Contains("@im=fcitx") && own.Contains("linuxdeploy-guide") && own.Contains("rotate.sh"), "lost: " + own);
+
+                        // Changed while the setup was in use, by a program that has nothing to do with it.
+                        box.Write("home/.config/chromium/data", "larger\n");
+                        Look("restore");
+                        Check.Equal(0, box.ExitCode, "going back: " + box.Output);
+                        Check.Equal("larger\n", box.Read("home/.config/chromium/data"), "browser data");
+                    }
+
+                    Check.Equal("mine\n", box.Read("home/.config/hypr/hyprland.lua"), "settings");
+                    Check.True(box.Read("home/.config/hypr/linuxdeploy.lua") != null, "a removed file did not come back");
+                    Check.Equal("first\n", box.Read("home/.config/other/settings"), "other programs");
+                    Check.Equal("alias mine=true\n", box.Read("home/.bashrc"), "shell");
+                    Check.True(box.Read("home/.config/foot/foot.ini") == null, "a file of the setup is left");
+                    Check.True(Directory.GetFiles(box.PathOf("home/.local/share/linuxdeploy/look"), "foot.ini", SearchOption.AllDirectories).Length == 1,
+                        "the file of the setup was deleted instead of moved away");
+                    Look("current");
+                    Check.Equal(string.Empty, box.Output.Trim(), "still named as in use");
+                }
             }
         }
 

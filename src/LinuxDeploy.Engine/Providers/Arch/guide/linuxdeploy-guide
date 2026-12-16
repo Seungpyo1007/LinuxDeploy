@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 
 HERE = os.environ.get("LINUXDEPLOY_GUIDE", "/usr/share/linuxdeploy/guide")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "linuxdeploy")
@@ -84,6 +85,30 @@ KEYS = {
         ("Keys_Spaces", [("Key_Space", "Super+PgUp PgDn"), ("Key_Send", "Super+Shift+PgUp PgDn")]),
         ("Keys_Other", [("Key_Shot", "Print"), ("Key_Lock", "Super+L")]),
     ],
+    # Setups of other people on Hyprland; each has a list of all its shortcuts.
+    "end-4": [
+        ("Keys_Programs", [("Key_Menu", "Super"), ("Key_Terminal", "Super+Enter"), ("Key_Browser", "Super+W"), ("Key_Files", "Super+E")]),
+        ("Keys_Windows", [("Key_Close", "Super+Q"), ("Key_Full", "Super+F"), ("Key_Float", "Super+Alt+Space"),
+                          ("Key_Focus", "Super+← ↑ ↓ →"), ("Key_Move", "Super+Shift+← ↑ ↓ →"), ("Key_Overview", "Super+Tab")]),
+        ("Keys_Other", [("Key_All", "Super+/"), ("Key_Panel", "Super+N"), ("Key_Wallpaper", "Ctrl+Super+T"),
+                        ("Key_Shot", "Super+Shift+S"), ("Key_Lock", "Super+L"), ("Key_Logout", "Ctrl+Alt+Del")]),
+    ],
+    "caelestia": [
+        ("Keys_Programs", [("Key_Menu", "Super"), ("Key_Terminal", "Super+T"), ("Key_Browser", "Super+W"), ("Key_Files", "Super+E")]),
+        ("Keys_Windows", [("Key_Close", "Super+Q"), ("Key_Full", "Super+F"), ("Key_Float", "Super+Alt+Space"),
+                          ("Key_Focus", "Super+← ↑ ↓ →"), ("Key_Move", "Super+Shift+← ↑ ↓ →")]),
+        ("Keys_Spaces", [("Key_Space", "Super+1 … 9"), ("Key_Send", "Super+Shift+1 … 9")]),
+        ("Keys_Other", [("Key_Panel", "Super+N"), ("Key_Shot", "Print"), ("Key_Lock", "Super+L"), ("Key_Logout", "Ctrl+Alt+Del")]),
+    ],
+    "ml4w": [
+        ("Keys_Programs", [("Key_Menu", "Super+Ctrl+Enter"), ("Key_Terminal", "Super+Enter"), ("Key_Browser", "Super+B"),
+                           ("Key_Files", "Super+E")]),
+        ("Keys_Windows", [("Key_Close", "Super+Q"), ("Key_Full", "Super+F"), ("Key_Float", "Super+T"),
+                          ("Key_Focus", "Super+← ↑ ↓ →"), ("Key_Move", "Super+Alt+← ↑ ↓ →"), ("Key_Overview", "Super+Tab")]),
+        ("Keys_Spaces", [("Key_Space", "Super+1 … 9"), ("Key_Send", "Super+Shift+1 … 9")]),
+        ("Keys_Other", [("Key_All", "Super+Ctrl+K"), ("Key_Panel", "Super+Ctrl+S"), ("Key_Wallpaper", "Super+Ctrl+W"),
+                        ("Key_Shot", "Super+Print"), ("Key_Lock", "Super+Ctrl+L"), ("Key_Logout", "Super+Ctrl+P")]),
+    ],
 }
 
 
@@ -95,6 +120,14 @@ WALLPAPERS = [
 ]
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "hypr", "hyprpaper.conf")
 OWN = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "backgrounds")
+
+# Setups for Hyprland that other people made and share.
+LOOKS = [
+    ("end-4", "end-4", "https://github.com/end-4/dots-hyprland"),
+    ("caelestia", "Caelestia", "https://github.com/caelestia-dots/caelestia"),
+    ("ml4w", "ML4W", "https://ml4w.com/os/"),
+]
+PICTURES = "https://raw.githubusercontent.com/Seungpyo1007/LinuxDeploy/develop/docs/assets/looks/"
 
 def exists(command):
     return shutil.which(shlex.split(command)[0]) is not None
@@ -110,6 +143,14 @@ def in_terminal(command):
 def start(command):
     subprocess.Popen(command if isinstance(command, list) else shlex.split(command), start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def current_look():
+    """The setup of other people that is in use on Hyprland, or None."""
+    if desktop() != "hyprland" or not exists("linuxdeploy-look"):
+        return None
+    name = subprocess.run(["linuxdeploy-look", "current"], capture_output=True, text=True, check=False).stdout.strip()
+    return name if name in KEYS else None
 
 
 def current_wallpaper():
@@ -152,6 +193,8 @@ def main():
     from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
 
     tools = TOOLS[desktop()]
+    look = current_look()
+    shortcuts = KEYS[look or desktop()]
     plain = Pango.AttrList()
     plain.insert(Pango.attr_insert_hyphens_new(False))
 
@@ -195,7 +238,7 @@ def main():
         return row
 
     def shortcut(key):
-        return next((combination for _, rows in KEYS[desktop()] for name, combination in rows if name == key), None)
+        return next((combination for _, rows in shortcuts for name, combination in rows if name == key), None)
 
     def opener(key, command):
         """A card that names a shortcut, when there is one, and opens the program."""
@@ -226,7 +269,7 @@ def main():
                 yield opener(key, tools[key.lower()])
 
     def keys_page():
-        for heading, rows in KEYS[desktop()]:
+        for heading, rows in shortcuts:
             yield text(t(heading), "heading")
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
             box.add_css_class("card")
@@ -317,8 +360,50 @@ def main():
                 yield card(t("Set_" + key), t("Set_" + key + "_Hint"), button(t("Open"), lambda c=command: start(c)))
         if exists("fcitx5"):
             yield card(t("Set_Input"), t("Set_Input_Hint"), keys("Ctrl+Space"))
-        if desktop() == "hyprland" and exists("hyprpaper"):
+        if desktop() == "hyprland" and not look and exists("hyprpaper"):
+            # The other setups have their own way to change it.
             yield from wallpapers()
+
+    def looks_page():
+        """Setups to choose from. Their pictures come from the internet, and the page works without them."""
+        yield card(t("Look_Own"), t("Look_Own_Hint"),
+                   button(t("Look_Back"), lambda: start(in_terminal("linuxdeploy-look restore"))) if look else text(t("Look_Used"), "hint", False))
+        yield text(t("Look_Others"), "heading")
+        pictures = {}
+
+        def load():
+            for name, _, _ in LOOKS:
+                try:
+                    with urllib.request.urlopen(PICTURES + name + ".jpg", timeout=20) as answer:
+                        texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(answer.read()))
+                except (OSError, GLib.Error):
+                    continue
+                GLib.idle_add(show_picture, pictures[name], texture)
+
+        def show_picture(picture, texture):
+            picture.set_paintable(texture)
+            picture.set_visible(True)
+
+        for name, title, address in LOOKS:
+            picture = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, height_request=260, can_shrink=True, visible=False)
+            picture.set_alternative_text(title)
+            picture.set_overflow(Gtk.Overflow.HIDDEN)
+            picture.add_css_class("picture")
+            pictures[name] = picture
+            controls = [button(t("Look_More"), lambda a=address: Gio.AppInfo.launch_default_for_uri(a, None))]
+            if name == look:
+                controls.append(text(t("Look_Used"), "hint", False))
+            else:
+                controls.append(button(t("Look_Use"), lambda n=name: start(in_terminal("linuxdeploy-look install " + n)), True))
+            row = card(title, t("Look_" + name.replace("-", "")), *controls)
+            row.remove_css_class("card")
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            box.add_css_class("card")
+            box.append(picture)
+            box.append(row)
+            yield box
+        yield text(t("Look_Note"), "hint")
+        threading.Thread(target=load, daemon=True).start()
 
     def help_page():
         yield card(t("Help_Windows"), t("Help_Windows_Hint"))
@@ -330,7 +415,10 @@ def main():
 
     pages = [("Start", "go-home-symbolic", start_page), ("Keys", "input-keyboard-symbolic", keys_page),
              ("Programs", "system-software-install-symbolic", programs_page),
-             ("Settings", "preferences-system-symbolic", settings_page), ("Help", "help-about-symbolic", help_page)]
+             ("Settings", "preferences-system-symbolic", settings_page)]
+    if desktop() == "hyprland" and exists("linuxdeploy-look"):
+        pages.append(("Looks", "applications-graphics-symbolic", looks_page))
+    pages.append(("Help", "help-about-symbolic", help_page))
 
     def is_dark():
         """What the desktop asks for; dark when it does not say, as Hyprland is."""

@@ -195,7 +195,7 @@ case "$LD_DESKTOP" in
         # around it is chosen here and set up by the files in $STATE/home.
         packages+=(hyprland sddm xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent
             hyprlock hypridle waybar fuzzel mako kitty thunar gvfs
-            pipewire pipewire-pulse wireplumber pavucontrol network-manager-applet
+            pipewire pipewire-pulse wireplumber pavucontrol network-manager-applet blueman
             brightnessctl playerctl grim slurp wl-clipboard qt5-wayland qt6-wayland
             noto-fonts noto-fonts-cjk noto-fonts-emoji ttf-jetbrains-mono)
         case "$LD_LOCALE" in
@@ -206,6 +206,7 @@ case "$LD_DESKTOP" in
     none) ;;
     *) fail "Unknown desktop: $LD_DESKTOP" ;;
 esac
+if [ "$LD_DESKTOP" != none ]; then packages+=(bluez bluez-utils); fi
 
 # Present before the first initramfs is built, which reads it.
 run mkdir -p "$TARGET/etc"
@@ -311,6 +312,7 @@ case "$LD_DESKTOP" in
     plasma | hyprland) in_target systemctl enable sddm.service ;;
     gnome) in_target systemctl enable gdm.service ;;
 esac
+if [ "$LD_DESKTOP" != none ]; then in_target systemctl enable bluetooth.service; fi
 
 if [ -n "${LD_WIFI_SSID:-}" ]; then
     wifi_connection="$TARGET/etc/NetworkManager/system-connections/linuxdeploy-wifi.nmconnection"

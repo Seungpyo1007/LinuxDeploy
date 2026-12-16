@@ -144,7 +144,7 @@ provider-specific code.
 | SET-3 | Must never write the plain-text password to disk; only a salted hash leaves memory |
 | SET-4 | Must collect language, time zone and keyboard layout, pre-filled from Windows settings |
 | SET-5 | Must offer the desktops the provider supports, plus "no desktop" |
-| SET-6 | A desktop that is only a window manager (Hyprland) must be installed ready to use: a bar, a program launcher, a terminal, a lock screen, notifications, sound, a login screen, and an input method when the language is Korean or Japanese. Its settings are plain files in the new user's home folder |
+| SET-6 | A desktop that is only a window manager (Hyprland) must be installed ready to use: a bar, a program launcher, a terminal, a lock screen, notifications, sound, Bluetooth, a login screen, and an input method when the language is Korean or Japanese. Its settings are plain files in the new user's home folder |
 | SET-6 | Must offer the matching device profile, enabled by default, when one exists |
 | SET-7 | Should offer to give the user administrator rights (sudo), enabled by default |
 | SET-8 | Later: additional package selection |

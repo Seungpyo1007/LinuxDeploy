@@ -33,6 +33,8 @@ namespace LinuxDeploy.Tests
 
         public string JournalPath => _folder.File("journal.json");
 
+        public override string ProgramsFile => _folder.File("programs.json");
+
         public override PreflightReport Check()
         {
             Checks++;
@@ -95,6 +97,26 @@ namespace LinuxDeploy.Tests
             var groups = ((System.Collections.IEnumerable)Ok(answers, 4)["groups"]).Cast<IDictionary<string, object>>().ToList();
             Check.Equal("웹 브라우저", groups[0]["name"], "texts in the chosen language");
             Check.Equal("home", Ok(answers, 5)["name"], "network");
+        }
+
+        public static void AListNextToTheProgramIsReadByItself()
+        {
+            foreach (bool good in new[] { true, false })
+            {
+                string name = good ? "vlc" : "vlc; reboot";
+                using (TempFolder folder = Check.Folder())
+                {
+                    var host = new FakeHost(folder);
+                    File.WriteAllText(host.ProgramsFile,
+                        "{\"groups\":[{\"id\":\"media\",\"name\":\"Video\",\"programs\":[{\"id\":\"vlc\",\"name\":\"VLC\",\"packages\":[\"" + name + "\"]}]}]}");
+                    var output = new StringWriter();
+                    new Session(new StringReader("{\"id\":1,\"do\":\"programs\"}"), output, host).Run();
+                    var answer = (IDictionary<string, object>)new JavaScriptSerializer().DeserializeObject(output.ToString());
+                    var programs = (IDictionary<string, object>)answer["ok"];
+                    Check.Equal(good ? 4 : 3, ((System.Collections.ICollection)programs["groups"]).Count, name + ": groups");
+                    Check.Equal(good, programs["error"] == null, name + ": told");
+                }
+            }
         }
 
         public static void TheComputerIsCheckedAgainOnlyWhenAsked()

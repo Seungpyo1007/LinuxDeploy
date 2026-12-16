@@ -11,9 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A boot menu of its own, `LinuxDeploy.Boot`: a graphical screen to choose
   Linux or Windows with the keyboard, a mouse or a finger, in the language
-  of the installation. It starts the Linux kernel directly, so no text
-  shows between the menu and the system. GRUB stays behind it: Esc opens
-  it, and it starts by itself when the menu cannot.
+  of the installation. It starts the Linux kernel directly. GRUB stays
+  behind it: Esc opens it, and it starts by itself when the menu cannot.
+- The messages of a starting Linux are shown after choosing it in the boot
+  menu, as Arch Linux is known for.
 - A page to choose programs: browsers, AI coding tools (Claude Code, Codex,
   Gemini CLI, opencode, Qwen Code) and code editors. They are ready at the
   first start. The list is a JSON file that can be extended

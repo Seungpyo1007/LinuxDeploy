@@ -307,6 +307,10 @@ that does not start (the same), and a missing or damaged menu program
 its repair entries. Changing `/etc/default/grub` later does not change
 `menu.conf`.
 
+The kernel is started without `quiet`, so the messages of a starting Linux
+are shown between the menu and the login screen. To hide them, add `quiet`
+to the line `options=` in `/boot/EFI/LinuxDeploy/menu.conf`.
+
 ### Programs
 
 `Programs/ProgramCatalog.cs` reads the list of programs, the built-in one

@@ -196,6 +196,7 @@ Row_User = User
 Row_ComputerName = Computer name
 Row_Region = Region
 Row_LinuxSize = Linux size
+Row_Drivers = For your hardware
 Row_Profile = Device profile
 Review_Region = {0}, {1}, keyboard: {2}
 Review_Size = {0} GiB, {1}, {2}

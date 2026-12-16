@@ -251,7 +251,7 @@ a whole installation there is still to come.
 | HW-6 | Must return to the open source driver when the NVIDIA driver does not load |
 | HW-7 | Must tell in Linux which parts got a driver; a report must hold no names, serial numbers or addresses and is never sent by the program |
 
-HW-1 to HW-4 are implemented.
+HW-1 to HW-6 are implemented.
 
 ## 12. Manage and rollback
 
@@ -387,4 +387,4 @@ Decided since the first draft: the installed system uses the program's
 own boot menu with GRUB behind it, both on the Linux boot partition, and
 the existing EFI system partition is left alone
 (DSK-5); the password leaves the program as a SHA-512 crypt hash computed
-in the application (SET-3).
+in the application (SET-3).

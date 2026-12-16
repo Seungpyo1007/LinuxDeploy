@@ -35,6 +35,7 @@ namespace LinuxDeploy.Engine.Install
                 TurnOffFastStartup = state.Report.FastStartup == TriState.Yes,
                 BitLockerOn = state.Report.BitLocker != BitLockerState.Off,
                 CopyWifi = state.CopyWifi,
+                HardwarePackages = state.HardwarePackages,
             };
 
             AddPrograms(plan, state.Programs, state.Browser);
@@ -103,6 +104,7 @@ namespace LinuxDeploy.Engine.Install
                     + ", device profile: " + (plan.DeviceProfile ?? "none"),
                 "programs: " + (plan.ProgramPackages.Count + plan.ProgramInstallers.Count == 0
                     ? "none" : string.Join(" ", plan.ProgramPackages.Concat(plan.ProgramInstallers))),
+                "hardware: " + (plan.HardwarePackages.Count == 0 ? "none" : string.Join(" ", plan.HardwarePackages)),
                 "Windows volume: " + Gib(plan.WindowsVolumeBytes) + ", shrink by " + Gib(plan.ShrinkBytes),
                 "new partitions: boot " + Gib(InstallPlan.LinuxBootBytes) + ", root " + Gib(plan.RootBytes)
                     + ", staging " + Gib(InstallPlan.StagingBytes),

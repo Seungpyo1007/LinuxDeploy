@@ -73,6 +73,9 @@ namespace LinuxDeploy.Engine.Install
         /// <summary>The chosen browser's entry in the program menu, or null.</summary>
         public string BrowserFile { get; set; }
 
+        /// <summary>Packages the parts of this computer need, drivers among them.</summary>
+        public IList<string> HardwarePackages { get; set; } = new List<string>();
+
         public long ShrinkBytes => LinuxBytes + LinuxBootBytes;
 
         public long RootBytes => LinuxBytes - StagingBytes;
@@ -109,6 +112,7 @@ namespace LinuxDeploy.Engine.Install
             Add("installers", string.Join(" ", ProgramInstallers));
             Add("browser", BrowserCommand);
             Add("browser-file", BrowserFile);
+            Add("hardware", string.Join(" ", HardwarePackages));
             return lines;
         }
 
@@ -148,6 +152,7 @@ namespace LinuxDeploy.Engine.Install
                     case "installers": plan.ProgramInstallers = Words(value); break;
                     case "browser": plan.BrowserCommand = value; break;
                     case "browser-file": plan.BrowserFile = value; break;
+                    case "hardware": plan.HardwarePackages = Words(value); break;
                     default: throw new FormatException("Unknown plan key: " + key);
                 }
             }

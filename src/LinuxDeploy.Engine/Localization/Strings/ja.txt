@@ -195,6 +195,7 @@ Row_User = ユーザー
 Row_ComputerName = コンピューター名
 Row_Region = 地域
 Row_LinuxSize = Linux のサイズ
+Row_Drivers = ハードウェア用パッケージ
 Row_Profile = デバイスプロファイル
 Review_Region = {0}、{1}、キーボード: {2}
 Review_Size = {0} GiB、{1}、{2}

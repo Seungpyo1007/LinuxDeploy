@@ -30,6 +30,8 @@ namespace LinuxDeploy.Engine.Serve
                     L.T("Lang_" + state.Language), state.TimeZone, L.T("Kbd_" + state.Keyboard))),
                 Row("Row_LinuxSize", L.F("Review_Size", state.LinuxSizeGib, state.FileSystem,
                     L.T(state.Encrypt ? "Review_Encrypted" : "Review_NotEncrypted"))),
+                Row("Row_Drivers", state.HardwarePackages.Count == 0
+                    ? L.T("Review_None") : string.Join(", ", state.HardwarePackages)),
                 Row("Row_Profile", state.DeviceProfile ?? L.T("Review_None")),
             };
         }

@@ -46,6 +46,9 @@ namespace LinuxDeploy.Engine.Wizard
         /// <summary>Name of the device profile to apply, or null for none.</summary>
         public string DeviceProfile { get; set; }
 
+        /// <summary>Packages the parts of this computer need, drivers among them.</summary>
+        public IList<string> HardwarePackages { get; set; } = new List<string>();
+
         /// <summary>Programs to install along with Linux, in the order of the page.</summary>
         public IList<ProgramEntry> Programs { get; set; } = new List<ProgramEntry>();
 

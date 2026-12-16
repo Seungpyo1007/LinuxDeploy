@@ -561,6 +561,7 @@ namespace LinuxDeploy.Engine.Serve
                 Desktop = desktop,
                 DeviceProfile = profile?.Name,
                 DeviceProfileId = profile?.Id,
+                HardwarePackages = _hardware?.Packages(desktop != "none") ?? new List<string>(),
                 Programs = programs.Select(item => item.Program).ToList(),
                 Browser = programs.FirstOrDefault(item => item.Group == ProgramCatalog.BrowserGroup)?.Program,
                 LinuxSizeGib = (int)Math.Round(Number(request, "linux")),

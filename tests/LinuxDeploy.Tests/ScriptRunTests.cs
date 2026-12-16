@@ -129,6 +129,15 @@ echo $? > ""$SB/exit.txt""
             Write("media/linuxdeploy/config.env", ArchProvider.BuildConfig(request));
             Write("media/linuxdeploy/linuxdeploy-hardware", ArchProvider.LoadHardwareCheck());
             Write("cpuinfo", "vendor_id : AuthenticAMD\n");
+            if (request.Plan.Desktop == "hyprland")
+            {
+                Directory.CreateDirectory(PathOf("media/linuxdeploy/login"));
+                foreach (KeyValuePair<string, string> file in ArchProvider.LoadLoginFiles())
+                {
+                    Write("media/linuxdeploy/login/" + file.Key, file.Value);
+                }
+            }
+
             if (request.Plan.Desktop != "none")
             {
                 Directory.CreateDirectory(PathOf("media/linuxdeploy/guide"));
@@ -703,6 +712,44 @@ echo $? > ""$SB/exit.txt""
                         "the file of the setup was deleted instead of moved away");
                     Look("current");
                     Check.Equal(string.Empty, box.Output.Trim(), "still named as in use");
+                }
+            }
+        }
+
+        public static void HyprlandGetsALoginScreen()
+        {
+            foreach (string desktop in new[] { "hyprland", "plasma" })
+            {
+                StagingRequest request = Samples.Request();
+                request.Plan.Desktop = desktop;
+                using (ScriptSandbox box = Open(request))
+                {
+                    if (box == null)
+                    {
+                        return;
+                    }
+
+                    box.Run();
+                    Check.Equal(0, box.ExitCode, desktop + ": " + box.Output);
+                    string settings = box.Read("target/etc/sddm.conf.d/linuxdeploy.conf");
+                    Check.Equal(desktop == "hyprland", settings != null && settings.Contains("\nCurrent=linuxdeploy\n"), desktop + ": settings");
+                    Check.Equal(desktop == "hyprland", box.Read("target/usr/share/sddm/themes/linuxdeploy/Main.qml") != null, desktop + ": screen");
+                    if (desktop == "hyprland")
+                    {
+                        // The keyboard on the screen is useless without its package.
+                        string packages = box.Calls.First(call => call.StartsWith("pacstrap", StringComparison.Ordinal)) + " ";
+                        Check.True(packages.Contains(" qt6-virtualkeyboard ") && packages.Contains(" archlinux-wallpaper "), packages);
+                    }
+                }
+            }
+
+            IDictionary<string, string> guide = ArchProvider.LoadGuideFiles();
+            foreach (string language in new[] { "en", "ko", "ja" })
+            {
+                foreach (string name in new[] { "linuxdeploy", "silent", "astronaut" })
+                {
+                    Check.True(guide[language + ".txt"].Contains("\nLogin_" + name + " = "), language + " has no text for " + name);
+                    Check.True(guide["linuxdeploy-login"].Contains("'set " + name + "'"), name + " cannot be set");
                 }
             }
         }

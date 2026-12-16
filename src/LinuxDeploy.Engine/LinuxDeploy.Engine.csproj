@@ -120,6 +120,21 @@
     <EmbeddedResource Include="Providers\Arch\guide\linuxdeploy-guide">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/linuxdeploy-guide</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\guide\linuxdeploy-login">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/linuxdeploy-login</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\login\Keyboard.qml">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.login/Keyboard.qml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\login\Main.qml">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.login/Main.qml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\login\metadata.desktop">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.login/metadata.desktop</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\login\theme.conf">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.login/theme.conf</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\guide\linuxdeploy-look">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/linuxdeploy-look</LogicalName>
     </EmbeddedResource>

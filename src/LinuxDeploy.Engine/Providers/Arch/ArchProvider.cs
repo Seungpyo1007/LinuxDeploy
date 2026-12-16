@@ -31,12 +31,16 @@ namespace LinuxDeploy.Engine.Providers.Arch
         /// <summary>Where the guide to the first steps is put on the staging partition.</summary>
         public const string GuidePath = "linuxdeploy/guide/";
 
+        /// <summary>Where the login screen for Hyprland is put on the staging partition.</summary>
+        public const string LoginPath = "linuxdeploy/login/";
+
         /// <summary>Placeholder written instead of a secret in a dry run.</summary>
         public const string Redacted = "REDACTED";
 
         private const string ScriptResource = "LinuxDeploy.Engine.Providers.Arch.install.sh";
         private const string HardwareResource = "LinuxDeploy.Engine.Providers.Arch.linuxdeploy-hardware.sh";
         private const string GuideResources = "LinuxDeploy.Engine.Providers.Arch.guide/";
+        private const string LoginResources = "LinuxDeploy.Engine.Providers.Arch.login/";
         private const string HomeResources = "LinuxDeploy.Engine.Providers.Arch.";
         private const string BootLoader = "EFI/BOOT/BOOTx64.EFI";
 
@@ -139,6 +143,14 @@ namespace LinuxDeploy.Engine.Providers.Arch
                 foreach (KeyValuePair<string, string> file in LoadGuideFiles())
                 {
                     content.Files[GuidePath + file.Key] = new UTF8Encoding(false).GetBytes(file.Value);
+                }
+            }
+
+            if (request.Plan.Desktop == "hyprland")
+            {
+                foreach (KeyValuePair<string, string> file in LoadLoginFiles())
+                {
+                    content.Files[LoginPath + file.Key] = new UTF8Encoding(false).GetBytes(file.Value);
                 }
             }
 
@@ -298,6 +310,9 @@ namespace LinuxDeploy.Engine.Providers.Arch
 
         /// <summary>The guide that opens at the first login, by file name.</summary>
         public static IDictionary<string, string> LoadGuideFiles() => ReadFiles(GuideResources);
+
+        /// <summary>The login screen for Hyprland, by file name.</summary>
+        public static IDictionary<string, string> LoadLoginFiles() => ReadFiles(LoginResources);
 
         private static IDictionary<string, string> ReadFiles(string prefix)
         {

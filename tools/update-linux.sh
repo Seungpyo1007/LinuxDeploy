@@ -66,7 +66,7 @@ done
 step=packages
 say "$t_packages"
 packages=(bluez bluez-utils gtk4 python-gobject)
-if [ "$desktop" = hyprland ]; then packages+=(blueman hyprpaper archlinux-wallpaper pipewire-jack); fi
+if [ "$desktop" = hyprland ]; then packages+=(blueman hyprpaper archlinux-wallpaper pipewire-jack qt6-virtualkeyboard rtkit); fi
 for device in /sys/bus/pci/devices/*; do
     case "$(cat "$device/class" 2>/dev/null)" in 0x03*) ;; *) continue ;; esac
     case "$(cat "$device/vendor" 2>/dev/null)" in
@@ -92,13 +92,24 @@ for file in "$source"/guide/*; do
     case "$(basename "$file")" in
         guide.desktop) run sudo install -Dm644 "$file" "/usr/share/applications/$entry" ;;
         linuxdeploy-guide) run sudo install -m755 "$file" "$guide/" && run sudo ln -sf "$guide/linuxdeploy-guide" /usr/local/bin/linuxdeploy-guide ;;
-        linuxdeploy-look)
+        linuxdeploy-look | linuxdeploy-login)
             if [ "$desktop" = hyprland ]; then
-                run sudo install -m755 "$file" "$guide/" && run sudo ln -sf "$guide/linuxdeploy-look" /usr/local/bin/linuxdeploy-look
+                run sudo install -m755 "$file" "$guide/" && run sudo ln -sf "$guide/$(basename "$file")" /usr/local/bin/
             fi ;;
         *) run sudo install -m644 "$file" "$guide/" ;;
     esac
 done
+
+if [ "$desktop" = hyprland ]; then
+    run sudo install -d /usr/share/sddm/themes/linuxdeploy /etc/sddm.conf.d
+    run sudo install -m644 "$source"/login/* /usr/share/sddm/themes/linuxdeploy/
+    # A login screen somebody chose stays.
+    if [ ! -e /etc/sddm.conf.d/linuxdeploy.conf ]; then
+        printf '[General]\nInputMethod=qtvirtualkeyboard\n\n[Theme]\nCurrent=linuxdeploy\n' \
+            | sudo tee /etc/sddm.conf.d/linuxdeploy.conf > /dev/null || stop
+        if [ -s "$look/current" ]; then linuxdeploy-look login; fi
+    fi
+fi
 
 if [ "$desktop" = hyprland ]; then
     step=settings

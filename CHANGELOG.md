@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   programs, shortcuts of the desktop, installing and updating programs, and
   settings, with buttons to try them. On Hyprland it also changes the
   wallpaper: three to choose from, or a picture of your own.
+- A login screen of its own on Hyprland, with an on-screen keyboard. The guide
+  also offers two that others made, and each setup brings the one that goes
+  with it.
 - One command brings a Linux that an earlier version installed up to date
   (`tools/update-linux.sh`).
 - Three well-known Hyprland setups to choose from in the guide: end-4,
@@ -59,6 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The on-screen keyboard of the end-4 setup did not type until the computer
+  was restarted. After installing a setup the guide now restarts it.
 - Hyprland no longer opens a window with its release news after the first
   start.
 - The Vulkan driver for the graphics card is installed, so games and

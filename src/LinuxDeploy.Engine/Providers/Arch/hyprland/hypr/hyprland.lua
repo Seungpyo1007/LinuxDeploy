@@ -30,6 +30,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hypridle")
     hl.exec_cmd("nm-applet --indicator")
     hl.exec_cmd("blueman-applet")
+    hl.exec_cmd("bash ~/.config/hypr/rotate.sh")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
 end)
 

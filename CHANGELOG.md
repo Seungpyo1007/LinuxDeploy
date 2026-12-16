@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Gemini CLI, opencode, Qwen Code) and code editors. They are ready at the
   first start. The list is a JSON file that can be extended
   (docs/PROGRAMS.md).
+- The screen turns with the device on the ASUS ROG Flow Z13.
 
 ### Changed
 

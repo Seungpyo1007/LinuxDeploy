@@ -104,6 +104,9 @@
     <EmbeddedResource Include="Providers\Arch\hyprland\hypr\hypridle.conf">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.hyprland/hypr/hypridle.conf</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\hyprland\hypr\rotate.sh">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.hyprland/hypr/rotate.sh</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\hyprland\hypr\hyprlock.conf">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.hyprland/hypr/hyprlock.conf</LogicalName>
     </EmbeddedResource>

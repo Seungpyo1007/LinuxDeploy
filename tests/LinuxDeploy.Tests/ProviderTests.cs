@@ -337,7 +337,7 @@ namespace LinuxDeploy.Tests
             Check.True(config.Contains("LD_KEYMAP='us'\n") && config.Contains("LD_XKB='kr'\n"), "keyboard");
             Check.True(config.Contains("LD_ROOT_BYTES='" + (198 * SampleDisk.Gibibyte) + "'\n"), "root size");
             Check.True(config.Contains("LD_ROOT_PARTUUID='" + request.LinuxRoot.Id.ToString("D").ToLowerInvariant() + "'\n"), "root id");
-            Check.True(config.Contains("LD_PROFILE_PACKAGES='asusctl rog-control-center power-profiles-daemon'\n"), "profile packages");
+            Check.True(config.Contains("LD_PROFILE_PACKAGES='asusctl rog-control-center power-profiles-daemon iio-sensor-proxy'\n"), "profile packages");
             Check.True(config.Contains("LD_PROFILE_REPOS='g14|https://arch.asus-linux.org|8F654886F17D497FEFE3DB448B15A6B0E9A3FA35'\n"), "profile repository");
             Check.True(!config.Contains("LD_WIFI"), "Wi-Fi without consent");
             Check.True(!config.Contains("\r"), "carriage return");
@@ -473,7 +473,7 @@ namespace LinuxDeploy.Tests
 
                     request.Plan.Desktop = "hyprland";
                     StagingContent hyprland = new ArchProvider(url => null).BuildStaging(request);
-                    Check.Equal("fuzzel/fuzzel.ini,hypr/hypridle.conf,hypr/hyprland.lua,hypr/hyprlock.conf,kitty/kitty.conf,waybar/config.jsonc,waybar/style.css",
+                    Check.Equal("fuzzel/fuzzel.ini,hypr/hypridle.conf,hypr/hyprland.lua,hypr/hyprlock.conf,hypr/rotate.sh,kitty/kitty.conf,waybar/config.jsonc,waybar/style.css",
                         string.Join(",", hyprland.Files.Keys
                             .Where(key => key.StartsWith("linuxdeploy/home/", StringComparison.Ordinal))
                             .Select(key => key.Substring("linuxdeploy/home/".Length))

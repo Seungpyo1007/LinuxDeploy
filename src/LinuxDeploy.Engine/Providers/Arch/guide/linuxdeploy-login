@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Changes the login screen (SDDM).
+#
+#   linuxdeploy-login set linuxdeploy|silent|astronaut [picture]
+#   linuxdeploy-login current
+#
+# Silent and Astronaut are made by others. They are copied from GitHub; none
+# of their scripts runs. A screen that does not load is not used, because
+# nobody could log in with it.
+
+set -uo pipefail
+
+themes=/usr/share/sddm/themes
+settings=/etc/sddm.conf.d/linuxdeploy.conf
+
+case "${LANG:-}" in
+    ko*) t_get='로그인 화면을 받고 있어요.' t_done='로그인 화면을 바꿨어요. 다음에 로그인할 때 나와요.' t_failed='이 로그인 화면은 이 PC에서 열리지 않아서 바꾸지 않았어요.' ;;
+    ja*) t_get='ログイン画面を取得しています。' t_done='ログイン画面を変えました。次のログインから表示されます。' t_failed='このログイン画面はこの PC で開けないため、変えませんでした。' ;;
+    *) t_get='Getting the login screen.' t_done='The login screen is changed. It appears at the next login.' t_failed='This login screen does not open on this computer, so nothing was changed.' ;;
+esac
+
+say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
+current() { sed -n 's/^Current=//p' "$settings" 2>/dev/null; }
+
+# The login runs without the scaling of the desktop, so the size of the
+# built-in screen decides how large things are.
+scale() {
+    local file height=0
+    for file in /sys/class/drm/card*-eDP-*/modes /sys/class/drm/card*-LVDS-*/modes; do
+        [ -s "$file" ] && { height="$(head -n 1 "$file" | sed -n 's/^[0-9]*x\([0-9]*\).*/\1/p')"; break; }
+    done
+    awk -v h="${height:-0}" 'BEGIN { s = h / 1000; if (s < 1) s = 1; printf "%.2f", s }'
+}
+
+# A copy of a theme at a version that was tried.
+get_theme() {
+    local name="$1" address="$2" commit="$3" work
+    if [ "$(cat "$themes/$name/.version" 2>/dev/null)" = "$commit" ]; then return 0; fi
+    work="$(mktemp -d)"
+    git init -q "$work" && git -C "$work" fetch -q --depth 1 "$address" "$commit" && git -C "$work" checkout -q FETCH_HEAD || { rm -rf "$work"; return 1; }
+    rm -rf "$work/.git"
+    printf '%s\n' "$commit" > "$work/.version"
+    chmod -R u=rwX,go=rX "$work"
+    sudo rm -rf "${themes:?}/$name" && sudo cp -r "$work" "$themes/$name" && sudo chown -R root:root "$themes/$name"
+    local result=$?
+    rm -rf "$work"
+    return $result
+}
+
+# Opens the screen as a test, without showing it.
+opens() {
+    local said
+    said="$(QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_IM_MODULE=qtvirtualkeyboard QML2_IMPORT_PATH="$2" \
+        timeout 8 sddm-greeter-qt6 --test-mode --theme "$themes/$1" 2>&1)"
+    if grep -qE 'is not installed|is not a type|unavailable|Syntax error|Expected token|Fallback to embedded|No such file or directory$' <<< "$said"; then
+        printf '%s\n' "$said" | tail -n 5
+        return 1
+    fi
+}
+
+set_theme() {
+    local name="$1" picture="${2:-}" environment='' packages=(qt6-svg qt6-virtualkeyboard)
+    sudo -v || exit 1
+    say "$t_get"
+    case "$name" in
+        linuxdeploy) packages+=(archlinux-wallpaper) ;;
+        silent | astronaut) packages+=(git qt6-multimedia-ffmpeg qt6-imageformats) ;;
+        *) return 1 ;;
+    esac
+    if ! pacman -Q "${packages[@]}" > /dev/null 2>&1; then sudo pacman -Syu --needed --noconfirm "${packages[@]}" || return 1; fi
+
+    case "$name" in
+        linuxdeploy)
+            if [ -f "$picture" ]; then sudo install -Dm644 "$picture" "$themes/$name/picture"; printf '[General]\nbackground=%s\n' "$themes/$name/picture" | sudo tee "$themes/$name/theme.conf.user" > /dev/null
+            else sudo rm -f "$themes/$name/theme.conf.user" "$themes/$name/picture"; fi ;;
+        silent)
+            get_theme silent https://github.com/uiriansan/SilentSDDM 8ba4a082409a65465b7221903e91cd4205cceb9c || return 1
+            sudo mkdir -p /usr/share/fonts/silent-sddm && sudo cp -r "$themes/silent/fonts/." /usr/share/fonts/silent-sddm/ && sudo fc-cache > /dev/null 2>&1
+            environment="$themes/silent/components/"
+            {
+                printf '[General]\nscale=%s\n\n[LockScreen.Date]\nlocale=%s\n' "$(scale)" "${LANG%%.*}"
+                if [ -f "$picture" ]; then
+                    sudo install -m644 "$picture" "$themes/silent/backgrounds/picture.${picture##*.}"
+                    printf '\n[LockScreen]\nbackground=picture.%s\n\n[LoginScreen]\nbackground=picture.%s\n' "${picture##*.}" "${picture##*.}"
+                fi
+            } | sudo tee "$themes/silent/configs/default.conf.user" > /dev/null ;;
+        astronaut)
+            get_theme astronaut https://github.com/Keyitdev/sddm-astronaut-theme abb3163c724935af888ba5ea9ac0c4f22afd8048 || return 1
+            sudo mkdir -p /usr/share/fonts/sddm-astronaut && sudo cp -r "$themes/astronaut/Fonts/." /usr/share/fonts/sddm-astronaut/ && sudo fc-cache > /dev/null 2>&1
+            sudo sed -i 's#^ConfigFile=.*#ConfigFile=Themes/black_hole.conf#' "$themes/astronaut/metadata.desktop"
+            printf '[General]\nScreenWidth=""\nScreenHeight=""\nLocale="%s"\n' "${LANG%%.*}" | sudo tee "$themes/astronaut/Themes/black_hole.conf.user" > /dev/null ;;
+    esac
+
+    opens "$name" "$environment" || { say "$t_failed"; return 1; }
+    {
+        printf '# Written by linuxdeploy-login.\n[General]\nInputMethod=qtvirtualkeyboard\n'
+        if [ -n "$environment" ]; then printf 'GreeterEnvironment=QML2_IMPORT_PATH=%s,QT_IM_MODULE=qtvirtualkeyboard\n' "$environment"; fi
+        printf '\n[Theme]\nCurrent=%s\n' "$name"
+    } | sudo install -Dm644 /dev/stdin "$settings" || return 1
+    say "$t_done"
+}
+
+case "${1:-} ${2:-}" in
+    'set linuxdeploy' | 'set silent' | 'set astronaut') set_theme "$2" "${3:-}" ;;
+    'current ') current ;;
+    *) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 1 ;;
+esac

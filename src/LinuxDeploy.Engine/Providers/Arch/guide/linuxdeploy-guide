@@ -127,6 +127,8 @@ LOOKS = [
     ("caelestia", "Caelestia", "https://github.com/caelestia-dots/caelestia"),
     ("ml4w", "ML4W", "https://ml4w.com/os/"),
 ]
+# Login screens: ours, and two that other people made.
+LOGINS = [("linuxdeploy", "LinuxDeploy"), ("silent", "Silent"), ("astronaut", "Astronaut")]
 PICTURES = "https://raw.githubusercontent.com/Seungpyo1007/LinuxDeploy/develop/docs/assets/looks/"
 
 def exists(command):
@@ -177,6 +179,8 @@ def keep_picture(path):
     # A new name each time, because a program may remember the old picture by its name.
     name = "linuxdeploy-%d%s" % (time.time(), os.path.splitext(path)[1].lower())
     shutil.copyfile(path, os.path.join(OWN, name))
+    with open(os.path.join(OWN, name), "rb+") as file:
+        os.fsync(file.fileno())
     for old in os.listdir(OWN):
         if old.startswith("linuxdeploy-") and old != name:
             os.remove(os.path.join(OWN, old))
@@ -372,24 +376,29 @@ def main():
         pictures = {}
 
         def load():
-            for name, _, _ in LOOKS:
+            for name in [look_name for look_name, _, _ in LOOKS] + ["login-" + login_name for login_name, _ in LOGINS]:
                 try:
                     with urllib.request.urlopen(PICTURES + name + ".jpg", timeout=20) as answer:
                         texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(answer.read()))
                 except (OSError, GLib.Error):
                     continue
-                GLib.idle_add(show_picture, pictures[name], texture)
+                if name in pictures:
+                    GLib.idle_add(show_picture, pictures[name], texture)
 
         def show_picture(picture, texture):
             picture.set_paintable(texture)
             picture.set_visible(True)
 
-        for name, title, address in LOOKS:
+        def picture_of(name, title):
             picture = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, height_request=260, can_shrink=True, visible=False)
             picture.set_alternative_text(title)
             picture.set_overflow(Gtk.Overflow.HIDDEN)
             picture.add_css_class("picture")
             pictures[name] = picture
+            return picture
+
+        for name, title, address in LOOKS:
+            picture = picture_of(name, title)
             controls = [button(t("Look_More"), lambda a=address: Gio.AppInfo.launch_default_for_uri(a, None))]
             if name == look:
                 controls.append(text(t("Look_Used"), "hint", False))
@@ -403,12 +412,27 @@ def main():
             box.append(row)
             yield box
         yield text(t("Look_Note"), "hint")
+        if exists("linuxdeploy-login"):
+            login = subprocess.run(["linuxdeploy-login", "current"], capture_output=True, text=True, check=False).stdout.strip()
+            yield text(t("Login_Title"), "heading")
+            for name, title in LOGINS:
+                control = text(t("Look_Used"), "hint", False) if name == login else button(
+                    t("Look_Use"), lambda n=name: start(in_terminal("linuxdeploy-login set " + n)))
+                row = card(title, t("Login_" + name), control)
+                row.remove_css_class("card")
+                box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+                box.add_css_class("card")
+                box.append(picture_of("login-" + name, title))
+                box.append(row)
+                yield box
+            yield text(t("Login_Note"), "hint")
         threading.Thread(target=load, daemon=True).start()
 
     def help_page():
         yield card(t("Help_Windows"), t("Help_Windows_Hint"))
         if exists("linuxdeploy-hardware"):
             yield command_card("Help_Parts", "linuxdeploy-hardware")
+        yield command_card("Help_Update", "bash <(curl -fsSL https://raw.githubusercontent.com/Seungpyo1007/LinuxDeploy/develop/tools/update-linux.sh)")
         yield card(t("Help_Wiki"), t("Help_Wiki_Hint"),
                    button(t("Open"), lambda: Gio.AppInfo.launch_default_for_uri("https://wiki.archlinux.org/", None)))
         yield card(t("Help_Again"), t("Help_Again_Hint"), *([keys("Super+F1")] if desktop() == "hyprland" else []))

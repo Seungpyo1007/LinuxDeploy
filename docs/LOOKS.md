@@ -44,6 +44,22 @@ file each of them has for the user's own settings. It loads
 the scale of the screen, the turning of the screen on tablets, and Super+F1
 for the guide.
 
+## Login screens
+
+On Hyprland the login screen is LinuxDeploy's own. The page also offers two
+that others made, both under the GPL-3.0:
+
+| Screen | Goes with |
+| --- | --- |
+| [Silent](https://github.com/uiriansan/SilentSDDM) | end-4 and ML4W, with the wallpaper they start with |
+| [Astronaut](https://github.com/Keyitdev/sddm-astronaut-theme) | Caelestia |
+
+`linuxdeploy-login set silent` copies a version that was tried to
+`/usr/share/sddm/themes` and runs none of its scripts. The screen is opened as
+a test first. When it does not load, the one in use stays, because nobody
+could log in with it. Installing a setup changes the login screen as well, and
+going back brings LinuxDeploy's.
+
 ## Left out
 
 HyDE is as well known as these, but its installer also changes GRUB, the

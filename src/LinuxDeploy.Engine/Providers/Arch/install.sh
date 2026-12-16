@@ -196,7 +196,7 @@ case "$LD_DESKTOP" in
         packages+=(hyprland sddm xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent
             hyprlock hypridle waybar fuzzel mako kitty thunar gvfs
             pipewire pipewire-pulse pipewire-jack wireplumber pavucontrol network-manager-applet blueman
-            brightnessctl playerctl grim slurp wl-clipboard hyprpaper archlinux-wallpaper
+            brightnessctl playerctl grim slurp wl-clipboard hyprpaper archlinux-wallpaper qt6-virtualkeyboard rtkit
             qt5-wayland qt6-wayland
             noto-fonts noto-fonts-cjk noto-fonts-emoji ttf-jetbrains-mono)
         case "$LD_LOCALE" in
@@ -330,6 +330,8 @@ if [ -d "$STATE/guide" ]; then
     if [ "$LD_DESKTOP" = hyprland ]; then
         run chmod 755 "$guide/linuxdeploy-look"
         run ln -sf /usr/share/linuxdeploy/guide/linuxdeploy-look "$TARGET/usr/local/bin/linuxdeploy-look"
+        run chmod 755 "$guide/linuxdeploy-login"
+        run ln -sf /usr/share/linuxdeploy/guide/linuxdeploy-login "$TARGET/usr/local/bin/linuxdeploy-login"
     fi
     run mv "$guide/guide.desktop" "$TARGET/usr/share/applications/$entry"
     if [ "$LD_DESKTOP" != hyprland ]; then
@@ -343,6 +345,15 @@ if [ -d "$STATE/guide" ]; then
             > "$TARGET/usr/share/glib-2.0/schemas/90_linuxdeploy.gschema.override"
         in_target glib-compile-schemas /usr/share/glib-2.0/schemas
     fi
+fi
+
+# The login screen. Plasma and GNOME have their own.
+if [ "$LD_DESKTOP" = hyprland ] && [ -d "$STATE/login" ]; then
+    run mkdir -p "$TARGET/usr/share/sddm/themes/linuxdeploy" "$TARGET/etc/sddm.conf.d"
+    run cp -r "$STATE/login/." "$TARGET/usr/share/sddm/themes/linuxdeploy/"
+    run chmod 755 "$TARGET/usr/share/sddm/themes/linuxdeploy"
+    run chmod 644 "$TARGET/usr/share/sddm/themes/linuxdeploy"/*
+    printf '[General]\nInputMethod=qtvirtualkeyboard\n\n[Theme]\nCurrent=linuxdeploy\n' > "$TARGET/etc/sddm.conf.d/linuxdeploy.conf"
 fi
 
 # The chosen browser is the one links and the shortcut open.

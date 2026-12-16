@@ -84,6 +84,14 @@ Set_Settings = 모든 설정
 Set_Settings_Hint = 화면, 테마, 키보드까지 모두 여기에 있어요.
 Set_Input = 한글 입력
 Set_Input_Hint = 누를 때마다 한글과 영어가 바뀌어요.
+Wall_Title = 배경 화면
+Wall_Hyprland = 하이퍼랜드의 밤
+Wall_Btw = I use Arch btw
+Wall_Lake = 산과 호수
+Wall_Own = 내 사진
+Wall_Own_Hint = 가지고 있는 사진을 배경으로 써요. 원본을 지워도 배경은 그대로예요.
+Wall_Choose = 고르기
+Wall_Pictures = 사진
 
 Help_Title = 막히면 여기부터
 Help_About = 이 안내는 언제든 다시 열 수 있어요.

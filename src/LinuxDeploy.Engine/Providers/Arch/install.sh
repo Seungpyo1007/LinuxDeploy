@@ -196,7 +196,8 @@ case "$LD_DESKTOP" in
         packages+=(hyprland sddm xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent
             hyprlock hypridle waybar fuzzel mako kitty thunar gvfs
             pipewire pipewire-pulse wireplumber pavucontrol network-manager-applet blueman
-            brightnessctl playerctl grim slurp wl-clipboard qt5-wayland qt6-wayland
+            brightnessctl playerctl grim slurp wl-clipboard hyprpaper archlinux-wallpaper
+            qt5-wayland qt6-wayland
             noto-fonts noto-fonts-cjk noto-fonts-emoji ttf-jetbrains-mono)
         case "$LD_LOCALE" in
             ko_KR) INPUT_METHOD=hangul; packages+=(fcitx5 fcitx5-gtk fcitx5-qt fcitx5-configtool fcitx5-hangul) ;;

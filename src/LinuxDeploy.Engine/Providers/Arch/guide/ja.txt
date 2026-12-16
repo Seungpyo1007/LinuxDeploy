@@ -84,6 +84,14 @@ Set_Settings = すべての設定
 Set_Settings_Hint = 画面、テーマ、キーボードなど、すべてここにあります。
 Set_Input = 日本語入力
 Set_Input_Hint = 押すたびに日本語と英語が切り替わります。
+Wall_Title = 壁紙
+Wall_Hyprland = Hyprland の夜
+Wall_Btw = I use Arch btw
+Wall_Lake = 山と湖
+Wall_Own = 自分の写真
+Wall_Own_Hint = 手持ちの写真を壁紙にします。元の写真を消しても壁紙は残ります。
+Wall_Choose = 選ぶ
+Wall_Pictures = 写真
 
 Help_Title = 困ったときは
 Help_About = この案内はいつでもまた開けます。

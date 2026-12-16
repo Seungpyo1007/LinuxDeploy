@@ -11,6 +11,8 @@ import shlex
 import shutil
 import subprocess
 import sys
+import threading
+import time
 
 HERE = os.environ.get("LINUXDEPLOY_GUIDE", "/usr/share/linuxdeploy/guide")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "linuxdeploy")
@@ -85,6 +87,15 @@ KEYS = {
 }
 
 
+# Wallpapers for Hyprland, from the packages hyprland and archlinux-wallpaper.
+WALLPAPERS = [
+    ("Wall_Hyprland", "/usr/share/hypr/wall2.png"),
+    ("Wall_Btw", "/usr/share/backgrounds/archlinux/archbtw.png"),
+    ("Wall_Lake", "/usr/share/backgrounds/archlinux/reflected.jpg"),
+]
+CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "hypr", "hyprpaper.conf")
+OWN = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "backgrounds")
+
 def exists(command):
     return shutil.which(shlex.split(command)[0]) is not None
 
@@ -101,6 +112,36 @@ def start(command):
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def current_wallpaper():
+    try:
+        with open(CONFIG, encoding="utf-8") as file:
+            return next((line.split("=", 1)[1].strip() for line in file if line.strip().startswith("path")), None)
+    except OSError:
+        return None
+
+
+def set_wallpaper(path):
+    """Shows a picture now and, through the settings of hyprpaper, after every login."""
+    os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
+    with open(CONFIG, "w", encoding="utf-8") as file:
+        file.write("# Written by the first steps guide of LinuxDeploy.\nsplash = false\n\n"
+                   "wallpaper {\n    monitor =\n    path = " + path + "\n    fit_mode = cover\n}\n")
+    subprocess.run(["pkill", "-x", "hyprpaper"], check=False)
+    start("hyprpaper")
+
+
+def keep_picture(path):
+    """Copies a picture of the user's, so that it stays when the original is moved."""
+    os.makedirs(OWN, exist_ok=True)
+    # A new name each time, because a program may remember the old picture by its name.
+    name = "linuxdeploy-%d%s" % (time.time(), os.path.splitext(path)[1].lower())
+    shutil.copyfile(path, os.path.join(OWN, name))
+    for old in os.listdir(OWN):
+        if old.startswith("linuxdeploy-") and old != name:
+            os.remove(os.path.join(OWN, old))
+    return os.path.join(OWN, name)
+
+
 def main():
     if "--first" in sys.argv[1:] and os.path.exists(SEEN) and not os.path.exists(ALWAYS):
         return 0
@@ -108,7 +149,7 @@ def main():
     import gi
     gi.require_version("Gtk", "4.0")
     gi.require_version("Gdk", "4.0")
-    from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+    from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
 
     tools = TOOLS[desktop()]
     plain = Pango.AttrList()
@@ -205,6 +246,70 @@ def main():
         yield command_card("Remove", "sudo pacman -Rs fastfetch")
         yield text(t("Programs_Note"), "hint")
 
+    def wallpapers():
+        """Pictures to choose from. They are large, so they are read in the background."""
+        choices = [(name, path) for name, path in WALLPAPERS if os.path.exists(path)]
+        tiles = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, column_spacing=8, row_spacing=8,
+                            min_children_per_line=2, max_children_per_line=3)
+        buttons = {}
+
+        def choose(path):
+            set_wallpaper(path)
+            mark(path)
+
+        def mark(chosen):
+            for path, item in buttons.items():
+                (item.add_css_class if path == chosen else item.remove_css_class)("chosen")
+
+        def load():
+            for _, path in choices:
+                try:
+                    picture = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 480, 270, True)
+                except GLib.Error:
+                    continue
+                kind = Gdk.MemoryFormat.R8G8B8A8 if picture.get_has_alpha() else Gdk.MemoryFormat.R8G8B8
+                texture = Gdk.MemoryTexture.new(picture.get_width(), picture.get_height(), kind, picture.read_pixel_bytes(),
+                                                picture.get_rowstride())
+                GLib.idle_add(lambda p=path, x=texture: buttons[p].get_child().get_first_child().set_paintable(x))
+
+        for name, path in choices:
+            picture = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, height_request=120, can_shrink=True)
+            picture.set_alternative_text(t(name))
+            picture.set_overflow(Gtk.Overflow.HIDDEN)
+            picture.add_css_class("picture")
+            words = text(t(name), "hint")
+            words.set_xalign(0.5)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            box.append(picture)
+            box.append(words)
+            buttons[path] = Gtk.Button(child=box)
+            buttons[path].add_css_class("plain")
+            buttons[path].add_css_class("tile")
+            buttons[path].connect("clicked", lambda _, p=path: choose(p))
+            tiles.append(buttons[path])
+        for place in range(len(choices)):
+            # The button takes the focus, not the cell around it.
+            tiles.get_child_at_index(place).set_focusable(False)
+
+        def own():
+            def opened(dialog, answer):
+                try:
+                    choose(keep_picture(dialog.open_finish(answer).get_path()))
+                except (GLib.Error, OSError, TypeError):
+                    pass
+
+            pictures = Gtk.FileFilter(name=t("Wall_Pictures"))
+            for kind in ("image/png", "image/jpeg", "image/webp", "image/jxl"):
+                pictures.add_mime_type(kind)
+            Gtk.FileDialog(title=t("Wall_Own"), default_filter=pictures).open(app.get_active_window(), None, opened)
+
+        mark(current_wallpaper())
+        threading.Thread(target=load, daemon=True).start()
+        yield text(t("Wall_Title"), "heading")
+        if choices:
+            yield tiles
+        yield card(t("Wall_Own"), t("Wall_Own_Hint"), button(t("Wall_Choose"), own))
+
     def settings_page():
         for key in ("Wifi", "Bluetooth", "Sound", "Settings"):
             command = tools.get(key.lower())
@@ -212,6 +317,8 @@ def main():
                 yield card(t("Set_" + key), t("Set_" + key + "_Hint"), button(t("Open"), lambda c=command: start(c)))
         if exists("fcitx5"):
             yield card(t("Set_Input"), t("Set_Input_Hint"), keys("Ctrl+Space"))
+        if desktop() == "hyprland" and exists("hyprpaper"):
+            yield from wallpapers()
 
     def help_page():
         yield card(t("Help_Windows"), t("Help_Windows_Hint"))

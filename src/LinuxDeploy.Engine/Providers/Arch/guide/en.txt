@@ -84,6 +84,14 @@ Set_Settings = All settings
 Set_Settings_Hint = Display, theme, keyboard and everything else.
 Set_Input = Input method
 Set_Input_Hint = Each press switches between your language and English.
+Wall_Title = Wallpaper
+Wall_Hyprland = Hyprland at night
+Wall_Btw = I use Arch btw
+Wall_Lake = Mountains and lake
+Wall_Own = Your own picture
+Wall_Own_Hint = Uses a picture of yours. The wallpaper stays when you delete the original.
+Wall_Choose = Choose
+Wall_Pictures = Pictures
 
 Help_Title = When you are stuck
 Help_About = You can open this guide again at any time.

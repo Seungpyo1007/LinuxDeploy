@@ -26,6 +26,8 @@ local mod      = "SUPER"
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("waybar")
+    -- The wallpaper chosen in the first steps guide; without one Hyprland shows its own.
+    hl.exec_cmd("test -e ~/.config/hypr/hyprpaper.conf && hyprpaper")
     hl.exec_cmd("mako")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("nm-applet --indicator")

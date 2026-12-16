@@ -33,3 +33,8 @@ window.guide button:focus-visible, window.guide checkbutton:focus-visible { outl
 window.guide button:disabled { opacity: 0.4; }
 window.guide checkbutton check { border-radius: 4px; border: 1px solid @ld_soft; background: transparent; box-shadow: none; }
 window.guide checkbutton check:checked { background: @ld_accent; color: @ld_on_accent; border-color: @ld_accent; }
+
+window.guide button.tile { padding: 8px; }
+window.guide button.tile.chosen, window.guide button.tile.chosen:backdrop { box-shadow: inset 0 0 0 2px @ld_accent; }
+window.guide .tile .picture { border-radius: 4px; }
+window.guide flowboxchild { padding: 0; }

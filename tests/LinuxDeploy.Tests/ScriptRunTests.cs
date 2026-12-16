@@ -129,6 +129,15 @@ echo $? > ""$SB/exit.txt""
             Write("media/linuxdeploy/config.env", ArchProvider.BuildConfig(request));
             Write("media/linuxdeploy/linuxdeploy-hardware", ArchProvider.LoadHardwareCheck());
             Write("cpuinfo", "vendor_id : AuthenticAMD\n");
+            if (request.Plan.Desktop != "none")
+            {
+                Directory.CreateDirectory(PathOf("media/linuxdeploy/guide"));
+                foreach (KeyValuePair<string, string> file in ArchProvider.LoadGuideFiles())
+                {
+                    Write("media/linuxdeploy/guide/" + file.Key, file.Value);
+                }
+            }
+
             foreach (KeyValuePair<string, string> file in ArchProvider.LoadHomeFiles(request.Plan.Desktop))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(PathOf("media/linuxdeploy/home/" + file.Key)));
@@ -560,6 +569,69 @@ echo $? > ""$SB/exit.txt""
                     box.RunFirstStart();
                     return box.Output;
                 }
+            }
+        }
+
+        public static void TheGuideOpensAtTheFirstLogin()
+        {
+            foreach (string desktop in new[] { "hyprland", "plasma", "gnome", "none" })
+            {
+                StagingRequest request = Samples.Request();
+                request.Plan.Desktop = desktop;
+                using (ScriptSandbox box = Open(request))
+                {
+                    if (box == null)
+                    {
+                        return;
+                    }
+
+                    box.Run();
+                    Check.Equal(0, box.ExitCode, desktop + ": " + box.Output);
+                    string entry = box.Read("target/usr/share/applications/io.github.seungpyo1007.linuxdeploy.guide.desktop");
+                    Check.Equal(desktop != "none", entry != null && entry.Contains("\nExec=linuxdeploy-guide\n"), desktop + ": program menu");
+                    Check.Equal(desktop != "none", box.Read("target/usr/share/linuxdeploy/guide/linuxdeploy-guide") != null, desktop + ": program");
+
+                    // Hyprland does not look into the folder for this; its own settings start the guide.
+                    string auto = box.Read("target/etc/xdg/autostart/linuxdeploy-guide.desktop");
+                    Check.Equal(desktop == "plasma" || desktop == "gnome", auto != null && auto.Contains("\nExec=linuxdeploy-guide --first\n"), desktop + ": login");
+                    Check.Equal(desktop == "gnome", box.Calls.Any(call => call.Contains("glib-compile-schemas")), desktop + ": one welcome only");
+                    string settings = box.Read("target/etc/skel/.config/hypr/hyprland.lua");
+                    Check.Equal(desktop == "hyprland", settings != null && settings.Contains("exec_cmd(\"linuxdeploy-guide --first\")"),
+                        desktop + ": Hyprland");
+                }
+            }
+        }
+
+        public static void TheGuideHasItsWordsInEachLanguage()
+        {
+            IDictionary<string, string> files = ArchProvider.LoadGuideFiles();
+            string[] Keys(string language) => files[language + ".txt"].Split('\n').Where(line => line.Contains(" = "))
+                .Select(line => line.Substring(0, line.IndexOf(" = ", StringComparison.Ordinal))).ToArray();
+
+            string[] english = Keys("en");
+            Check.Equal(english.Length, english.Distinct().Count(), "a text is there twice");
+            Check.Equal(string.Join(",", english), string.Join(",", Keys("ko")), "Korean");
+            Check.Equal(string.Join(",", english), string.Join(",", Keys("ja")), "Japanese");
+            string program = files["linuxdeploy-guide"];
+            foreach (System.Text.RegularExpressions.Match match in
+                System.Text.RegularExpressions.Regex.Matches(program, "\\bt\\(\"([A-Z][A-Za-z_]+)\"\\)|\"(Keys?_[A-Za-z]+)\""))
+            {
+                string key = match.Groups[1].Value + match.Groups[2].Value;
+                Check.True(key == "Key_" || english.Contains(key), "no text for " + key);
+            }
+        }
+
+        // What the guide says about Hyprland's shortcuts must be what its settings do.
+        public static void TheGuideKnowsTheShortcutsOfHyprland()
+        {
+            string settings = ArchProvider.LoadHomeFiles("hyprland")["hypr/hyprland.lua"];
+            string program = ArchProvider.LoadGuideFiles()["linuxdeploy-guide"];
+            string keys = program.Substring(program.IndexOf("KEYS = {", StringComparison.Ordinal));
+            keys = keys.Substring(0, keys.IndexOf("\"plasma\"", StringComparison.Ordinal));
+            foreach (string letter in new[] { "Space", "B", "E", "Q", "F", "V", "L" })
+            {
+                Check.True(keys.Contains("\"Super+" + letter + "\""), "the guide leaves out Super+" + letter);
+                Check.True(settings.Contains("hl.bind(mod .. \" + " + letter + "\","), "Hyprland has no Super+" + letter);
             }
         }
 

@@ -479,6 +479,10 @@ namespace LinuxDeploy.Tests
                             .Where(key => key.StartsWith("linuxdeploy/home/", StringComparison.Ordinal))
                             .Select(key => key.Substring("linuxdeploy/home/".Length))
                             .OrderBy(key => key, StringComparer.Ordinal)), "Hyprland settings files");
+                    Check.True(hyprland.Files.ContainsKey(ArchProvider.GuidePath + "linuxdeploy-guide"), "guide");
+                    request.Plan.Desktop = "none";
+                    Check.True(!new ArchProvider(url => null).BuildStaging(request).Files.Keys.Any(
+                        key => key.StartsWith(ArchProvider.GuidePath, StringComparison.Ordinal)), "a guide without a desktop to show it");
                     Check.True(!Encoding.UTF8.GetString(hyprland.Files["linuxdeploy/home/hypr/hyprland.lua"]).Contains("\r"),
                         "line endings");
                     Check.True(Encoding.ASCII.GetString(content.Files["loader/entries/01-archiso-x86_64-linux.conf"])

@@ -1,0 +1,35 @@
+/* The colours and proportions of the LinuxDeploy window on Windows 11. */
+@define-color ld_back #202020; @define-color ld_layer #272727; @define-color ld_card #323232; @define-color ld_line #1d1d1d;
+@define-color ld_text #ffffff; @define-color ld_soft rgba(255,255,255,0.72); @define-color ld_hover rgba(255,255,255,0.06);
+@define-color ld_accent #4cc2ff; @define-color ld_on_accent #000000; @define-color ld_key #3d3d3d;
+
+window.guide { background: @ld_back; color: @ld_text; font-size: 14px; }
+window.guide headerbar { background: @ld_back; color: @ld_text; box-shadow: none; border: none; min-height: 44px; padding: 0 8px 0 16px; }
+window.guide headerbar .title { font-size: 12px; font-weight: normal; }
+window.guide .layer { background: @ld_layer; border: 1px solid @ld_line; border-right: none; border-bottom: none; border-radius: 8px 0 0 0; }
+window.guide scrolledwindow, window.guide viewport { background: transparent; }
+
+window.guide .steps { background: transparent; padding: 4px; }
+window.guide .steps row { background: transparent; color: @ld_text; border-radius: 5px; min-height: 38px; margin: 2px 0; padding: 0; outline-offset: -2px; }
+window.guide .steps row:hover, window.guide .steps row:selected { background: @ld_hover; }
+window.guide .steps .pill { background: transparent; border-radius: 2px; min-width: 3px; margin: 11px 9px 11px 0; }
+window.guide .steps row:selected .pill { background: @ld_accent; }
+
+window.guide .page { padding: 28px 36px 24px 36px; }
+window.guide.narrow .page { padding: 20px 20px 20px 20px; }
+window.guide .headline { font-size: 28px; font-weight: 600; }
+window.guide.narrow .headline { font-size: 24px; }
+window.guide .heading { font-weight: 600; margin: 20px 0 4px 1px; }
+window.guide .hint { font-size: 12px; color: @ld_soft; }
+window.guide .card { background: @ld_card; border: 1px solid @ld_line; border-radius: 6px; padding: 14px 16px; }
+window.guide .command { font-family: monospace; font-size: 13px; }
+window.guide .key { background: @ld_key; border: 1px solid @ld_line; border-bottom-width: 2px; border-radius: 5px; padding: 3px 9px; font-size: 12px; min-width: 12px; }
+
+window.guide button.plain, window.guide button.plain:backdrop { background: @ld_key; color: @ld_text; border: 1px solid @ld_line; border-radius: 5px; box-shadow: none; text-shadow: none; min-height: 30px; padding: 0 16px; font-weight: normal; }
+window.guide button.plain:hover { background: shade(@ld_key, 1.12); }
+window.guide button.main, window.guide button.main:backdrop { background: @ld_accent; color: @ld_on_accent; border: none; }
+window.guide button.main:hover { background: shade(@ld_accent, 0.92); }
+window.guide button:focus-visible, window.guide checkbutton:focus-visible { outline: 2px solid @ld_text; outline-offset: 1px; }
+window.guide button:disabled { opacity: 0.4; }
+window.guide checkbutton check { border-radius: 4px; border: 1px solid @ld_soft; background: transparent; box-shadow: none; }
+window.guide checkbutton check:checked { background: @ld_accent; color: @ld_on_accent; border-color: @ld_accent; }

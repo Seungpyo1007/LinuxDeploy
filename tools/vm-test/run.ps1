@@ -27,7 +27,7 @@ if ($Window) {
     $a += @('-display', 'gtk,zoom-to-fit=on', '-vga', 'none', '-device', "VGA,xres=$Width,yres=$Height,vgamem_mb=64",
         '-device', 'qemu-xhci', '-device', 'usb-tablet')
 }
-else { $a += @('-display', 'none', '-vga', 'std') }
+else { $a += @('-display', 'none', '-vga', 'std', '-device', 'qemu-xhci', '-device', 'usb-tablet') }
 if ($NoNet) { $a += @('-nic', 'none') } else { $a += @('-netdev', "user,id=n0,tftp=$fw/tftp", '-device', 'virtio-net-pci,netdev=n0') }
 if ($Mode -eq 'helper') {
     $a += @('-cdrom', $iso, '-kernel', "$vm\vmlinuz-linux", '-initrd', "$vm\initramfs-linux.img", '-append',

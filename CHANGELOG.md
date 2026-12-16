@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Linux or Windows with the keyboard, a mouse or a finger, in the language
   of the installation. It starts the Linux kernel directly. GRUB stays
   behind it: Esc opens it, and it starts by itself when the menu cannot.
+- A guide to the first steps opens at the first login to Linux: opening
+  programs, shortcuts of the desktop, installing and updating programs, and
+  settings, with buttons to try them.
 - The messages of a starting Linux are shown after choosing it in the boot
   menu, as Arch Linux is known for.
 - A page to choose programs: browsers, AI coding tools (Claude Code, Codex,

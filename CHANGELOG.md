@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   first start. The list is a JSON file that can be extended
   (docs/PROGRAMS.md).
 - The screen turns with the device on the ASUS ROG Flow Z13.
+- The check page says what to expect from the graphics card, Wi-Fi, sound and
+  other parts in Linux: confirmed on this model, should work, not known or
+  will not work. It warns when no network device is expected to work.
 
 ### Changed
 

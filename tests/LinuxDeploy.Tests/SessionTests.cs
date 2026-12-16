@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
+using LinuxDeploy.Engine.Hardware;
 using LinuxDeploy.Engine.Install;
 using LinuxDeploy.Engine.Interop;
 using LinuxDeploy.Engine.Localization;
@@ -26,6 +27,13 @@ namespace LinuxDeploy.Tests
         public InstallPlan Plan { get; private set; }
 
         public int Checks { get; private set; }
+
+        public string[] Parts { get; set; } = { @"PCI\VEN_14C3&DEV_7925&CC_0280" };
+
+        public override IList<HardwareDevice> Hardware()
+        {
+            return Parts?.Select(id => HardwareDevice.FromWindows("Part", null, new[] { id }, null)).ToList();
+        }
 
         public bool WaitForCancel { get; set; }
 
@@ -115,6 +123,33 @@ namespace LinuxDeploy.Tests
                     var programs = (IDictionary<string, object>)answer["ok"];
                     Check.Equal(good ? 4 : 3, ((System.Collections.ICollection)programs["groups"]).Count, name + ": groups");
                     Check.Equal(good, programs["error"] == null, name + ": told");
+                }
+            }
+        }
+
+        public static void TheCheckTellsWhatWillWorkInLinux()
+        {
+            foreach (string language in new[] { "ko", "ja", "en" })
+            {
+                Check.Equal("confirmed 0", Ask(language, @"PCI\VEN_14C3&DEV_7925&CC_0280"), language + ": Wi-Fi of the model");
+                Check.Equal("unknown 1", Ask(language, @"PCI\VEN_14E4&DEV_43A0&CC_0280"), language + ": no network");
+                Check.Equal(" 0", Ask(language, null), language + ": Windows does not tell");
+            }
+
+            string Ask(string language, string part)
+            {
+                using (TempFolder folder = Check.Folder())
+                {
+                    var host = new FakeHost(folder) { Parts = part == null ? null : new[] { part } };
+                    var output = new StringWriter();
+                    new Session(new StringReader("{\"id\":1,\"do\":\"hello\",\"language\":\"" + language + "\"}\n{\"id\":2,\"do\":\"check\"}"), output, host).Run();
+                    var answer = (IDictionary<string, object>)new JavaScriptSerializer().DeserializeObject(output.ToString().Trim().Split('\n').Last());
+                    var report = (IDictionary<string, object>)answer["ok"];
+                    var rows = ((object[])report["hardware"]).Cast<IDictionary<string, object>>().ToList();
+                    int warnings = ((object[])report["checks"]).Cast<IDictionary<string, object>>()
+                        .Count(check => ((string)check["term"]).Contains("Ethernet"));
+                    Check.True(!(bool)report["blocked"], "a missing network blocks");
+                    return string.Join(",", rows.Select(row => row["status"])) + " " + warnings;
                 }
             }
         }

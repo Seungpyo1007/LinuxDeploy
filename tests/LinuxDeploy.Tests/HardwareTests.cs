@@ -82,6 +82,21 @@ namespace LinuxDeploy.Tests
             Check.Equal(1, HardwareRules.BuiltIn.Evaluate(new[] { camera, camera }).Parts.Count, "parts");
         }
 
+        public static void EveryRuleHasItsWordsInEachLanguage()
+        {
+            string folder = Path.Combine(Check.Samples, "..", "..", "..", "src", "LinuxDeploy.Engine", "Localization", "Strings");
+            foreach (string language in new[] { "en", "ko", "ja" })
+            {
+                string texts = File.ReadAllText(Path.Combine(folder, language + ".txt"));
+                foreach (string key in HardwareRules.BuiltIn.Rules.Select(rule => "Kind_" + rule.Kind)
+                    .Concat(HardwareRules.BuiltIn.Rules.Where(rule => rule.Note != null).Select(rule => "Note_" + rule.Note))
+                    .Concat(System.Enum.GetNames(typeof(Expectation))).Distinct())
+                {
+                    Check.True(texts.Contains("\nHardware_" + key + " = "), language + " has no text for " + key);
+                }
+            }
+        }
+
         public static void AMistakeInTheRulesIsRefused()
         {
             const string Ids = "wifi pci 14C3 7925\n";

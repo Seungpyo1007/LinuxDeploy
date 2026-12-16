@@ -251,7 +251,7 @@ a whole installation there is still to come.
 | HW-6 | Must return to the open source driver when the NVIDIA driver does not load |
 | HW-7 | Must tell in Linux which parts got a driver; a report must hold no names, serial numbers or addresses and is never sent by the program |
 
-HW-1 to HW-3 are implemented in the engine.
+HW-1 to HW-4 are implemented.
 
 ## 12. Manage and rollback
 

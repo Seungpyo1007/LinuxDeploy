@@ -254,6 +254,17 @@ a whole installation there is still to come.
 
 HW-1 to HW-7 are implemented. No real NVIDIA card has been tried yet.
 
+### First steps
+
+| ID | Requirement |
+| --- | --- |
+| FIR-1 | Must open a guide at the first login to an installed desktop, and only then unless the user asks for every login |
+| FIR-2 | Must look like the window in Windows, in its three languages, and follow light and dark mode |
+| FIR-3 | Must name only shortcuts and programs that exist on the installed desktop |
+| FIR-4 | Must offer to open or run what it describes |
+
+FIR-1 to FIR-4 are implemented and were tried on Hyprland, Plasma and GNOME in a virtual machine.
+
 ## 12. Manage and rollback
 
 | ID | Requirement |

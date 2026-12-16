@@ -1,0 +1,366 @@
+#!/usr/bin/env python3
+"""First steps in Linux, in the look of the LinuxDeploy window.
+
+linuxdeploy-guide            opens the guide
+linuxdeploy-guide --first    opens it only at the first login, or when the
+                             user asked to see it at every login
+"""
+
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+
+HERE = os.environ.get("LINUXDEPLOY_GUIDE", "/usr/share/linuxdeploy/guide")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "linuxdeploy")
+SEEN = os.path.join(STATE, "guide-seen")
+ALWAYS = os.path.join(STATE, "guide-always")
+APP = "io.github.seungpyo1007.linuxdeploy.guide"
+
+
+def load_texts():
+    """The texts in the user's language, over the English ones."""
+    texts = {}
+    for language in ("en", os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "en"):
+        path = os.path.join(HERE, language[:2] + ".txt")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as file:
+                for line in file:
+                    key, split, text = line.partition(" = ")
+                    if split and not line.startswith("#"):
+                        texts[key.strip()] = text.strip()
+    return texts
+
+
+TEXTS = load_texts()
+
+
+def t(key):
+    return TEXTS.get(key, key)
+
+
+def desktop():
+    name = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+    return "plasma" if "kde" in name else "gnome" if "gnome" in name else "hyprland"
+
+
+# What the programs are called on each desktop.
+TOOLS = {
+    "hyprland": {"menu": "fuzzel", "terminal": "kitty", "files": "thunar", "wifi": "kitty nmtui",
+                 "bluetooth": "blueman-manager", "sound": "pavucontrol"},
+    "plasma": {"terminal": "konsole", "files": "dolphin", "wifi": "systemsettings kcm_networkmanagement",
+               "bluetooth": "systemsettings kcm_bluetooth", "sound": "systemsettings kcm_pulseaudio",
+               "settings": "systemsettings"},
+    "gnome": {"terminal": "kgx", "files": "nautilus", "wifi": "gnome-control-center wifi",
+              "bluetooth": "gnome-control-center bluetooth", "sound": "gnome-control-center sound",
+              "settings": "gnome-control-center"},
+}
+
+# The shortcuts each desktop has from the start: a heading, then rows.
+KEYS = {
+    "hyprland": [
+        ("Keys_Programs", [("Key_Menu", "Super+Space"), ("Key_Terminal", "Super+Enter"), ("Key_Browser", "Super+B"),
+                           ("Key_Files", "Super+E")]),
+        ("Keys_Windows", [("Key_Close", "Super+Q"), ("Key_Full", "Super+F"), ("Key_Float", "Super+V"),
+                          ("Key_Focus", "Super+← ↑ ↓ →"), ("Key_Move", "Super+Shift+← ↑ ↓ →"),
+                          ("Key_Drag", "Super+Key_LeftButton"), ("Key_Resize", "Super+Key_RightButton")]),
+        ("Keys_Spaces", [("Key_Space", "Super+1 … 9"), ("Key_Send", "Super+Shift+1 … 9"), ("Key_Swipe", "Key_ThreeFingers")]),
+        ("Keys_Other", [("Key_Shot", "Print"), ("Key_Lock", "Super+L"), ("Key_Logout", "Super+Shift+E")]),
+    ],
+    "plasma": [
+        ("Keys_Programs", [("Key_Menu", "Super"), ("Key_Search", "Alt+Space"), ("Key_Terminal", "Ctrl+Alt+T"),
+                           ("Key_Files", "Super+E")]),
+        ("Keys_Windows", [("Key_Close", "Alt+F4"), ("Key_Switch", "Alt+Tab"), ("Key_Maximise", "Super+PgUp"),
+                          ("Key_Half", "Super+← →"), ("Key_Overview", "Super+W"), ("Key_Desktop", "Super+D")]),
+        ("Keys_Other", [("Key_Shot", "Print"), ("Key_Lock", "Super+L"), ("Key_Logout", "Ctrl+Alt+Del")]),
+    ],
+    "gnome": [
+        ("Keys_Programs", [("Key_Overview", "Super"), ("Key_Menu", "Super+A")]),
+        ("Keys_Windows", [("Key_Close", "Alt+F4"), ("Key_Switch", "Alt+Tab"), ("Key_Maximise", "Super+↑"),
+                          ("Key_Half", "Super+← →"), ("Key_Minimise", "Super+H")]),
+        ("Keys_Spaces", [("Key_Space", "Super+PgUp PgDn"), ("Key_Send", "Super+Shift+PgUp PgDn")]),
+        ("Keys_Other", [("Key_Shot", "Print"), ("Key_Lock", "Super+L")]),
+    ],
+}
+
+
+def exists(command):
+    return shutil.which(shlex.split(command)[0]) is not None
+
+
+def in_terminal(command):
+    """A terminal that shows the command, runs it and stays open."""
+    script = "printf '$ %s\\n' " + shlex.quote(command) + "; " + command + "; exec bash"
+    terminal = TOOLS[desktop()]["terminal"]
+    return [terminal] + {"konsole": ["-e"], "kgx": ["--"]}.get(terminal, []) + ["bash", "-c", script]
+
+
+def start(command):
+    subprocess.Popen(command if isinstance(command, list) else shlex.split(command), start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def main():
+    if "--first" in sys.argv[1:] and os.path.exists(SEEN) and not os.path.exists(ALWAYS):
+        return 0
+
+    import gi
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Gdk", "4.0")
+    from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+
+    tools = TOOLS[desktop()]
+    plain = Pango.AttrList()
+    plain.insert(Pango.attr_insert_hyphens_new(False))
+
+    def text(value, style=None, wrap=True):
+        label = Gtk.Label(label=value, xalign=0, wrap=wrap, wrap_mode=Pango.WrapMode.WORD_CHAR)
+        # Korean and Japanese words can break anywhere, without a hyphen.
+        label.set_attributes(plain)
+        if style:
+            label.add_css_class(style)
+        return label
+
+    def button(value, action, main=False):
+        item = Gtk.Button(label=value, valign=Gtk.Align.CENTER)
+        item.add_css_class("plain")
+        if main:
+            item.add_css_class("main")
+        item.connect("clicked", lambda _: action())
+        return item
+
+    def keys(combination):
+        box = Gtk.Box(spacing=5, valign=Gtk.Align.CENTER)
+        for key in combination.split("+"):
+            cap = text(t(key), "key", False)
+            cap.set_xalign(0.5)
+            box.append(cap)
+        return box
+
+    def card(name, hint="", *controls, command=None):
+        row = Gtk.Box(spacing=16)
+        row.add_css_class("card")
+        words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, hexpand=True, valign=Gtk.Align.CENTER)
+        words.append(text(name))
+        if hint:
+            words.append(text(hint, "hint"))
+        if command:
+            line = text(command, "command")
+            words.append(line)
+        row.append(words)
+        for control in controls:
+            row.append(control)
+        return row
+
+    def shortcut(key):
+        return next((combination for _, rows in KEYS[desktop()] for name, combination in rows if name == key), None)
+
+    def opener(key, command):
+        """A card that names a shortcut, when there is one, and opens the program."""
+        combination = shortcut("Key_" + key)
+        controls = [keys(combination)] if combination else []
+        if command:
+            controls.append(button(t("Open"), lambda: start(command) if isinstance(command, str) else command()))
+        return card(t("Open_" + key), t("Open_" + key + "_Hint"), *controls)
+
+    def command_card(key, command, run=True):
+        def copy():
+            Gdk.Display.get_default().get_clipboard().set(command)
+
+        controls = [button(t("Copy"), copy)]
+        if run:
+            controls.append(button(t("Run"), lambda: start(in_terminal(command))))
+        return card(t(key), t(key + "_Hint"), *controls, command=command)
+
+    def start_page():
+        yield card(t("Super_Name"), t("Super_Hint"), keys("Super"))
+        yield text(t("Start_Try"), "heading")
+        yield opener("Menu", tools.get("menu"))
+        browser = Gio.AppInfo.get_default_for_uri_scheme("https")
+        if browser:
+            yield opener("Browser", lambda: browser.launch([], None))
+        for key in ("Files", "Terminal"):
+            if exists(tools[key.lower()]):
+                yield opener(key, tools[key.lower()])
+
+    def keys_page():
+        for heading, rows in KEYS[desktop()]:
+            yield text(t(heading), "heading")
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            box.add_css_class("card")
+            for name, combination in rows:
+                row = Gtk.Box(spacing=16)
+                label = text(t(name))
+                label.set_hexpand(True)
+                row.append(label)
+                row.append(keys(combination))
+                box.append(row)
+            yield box
+
+    def programs_page():
+        yield command_card("Install", "sudo pacman -Syu --needed fastfetch && fastfetch")
+        yield command_card("Find", "pacman -Ss video player")
+        yield command_card("Update", "sudo pacman -Syu")
+        yield command_card("Remove", "sudo pacman -Rs fastfetch")
+        yield text(t("Programs_Note"), "hint")
+
+    def settings_page():
+        for key in ("Wifi", "Bluetooth", "Sound", "Settings"):
+            command = tools.get(key.lower())
+            if command and exists(command):
+                yield card(t("Set_" + key), t("Set_" + key + "_Hint"), button(t("Open"), lambda c=command: start(c)))
+        if exists("fcitx5"):
+            yield card(t("Set_Input"), t("Set_Input_Hint"), keys("Ctrl+Space"))
+
+    def help_page():
+        yield card(t("Help_Windows"), t("Help_Windows_Hint"))
+        if exists("linuxdeploy-hardware"):
+            yield command_card("Help_Parts", "linuxdeploy-hardware")
+        yield card(t("Help_Wiki"), t("Help_Wiki_Hint"),
+                   button(t("Open"), lambda: Gio.AppInfo.launch_default_for_uri("https://wiki.archlinux.org/", None)))
+        yield card(t("Help_Again"), t("Help_Again_Hint"), *([keys("Super+F1")] if desktop() == "hyprland" else []))
+
+    pages = [("Start", "go-home-symbolic", start_page), ("Keys", "input-keyboard-symbolic", keys_page),
+             ("Programs", "system-software-install-symbolic", programs_page),
+             ("Settings", "preferences-system-symbolic", settings_page), ("Help", "help-about-symbolic", help_page)]
+
+    def is_dark():
+        """What the desktop asks for; dark when it does not say, as Hyprland is."""
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            answer = bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+                                   "org.freedesktop.portal.Settings", "ReadOne",
+                                   GLib.Variant("(ss)", ("org.freedesktop.appearance", "color-scheme")),
+                                   None, Gio.DBusCallFlags.NONE, 2000, None).unpack()[0]
+        except GLib.Error:
+            return True
+        return answer == 1 or (answer == 0 and desktop() == "hyprland")
+
+    def activate(app):
+        if app.get_active_window():
+            app.get_active_window().present()
+            return
+
+        with open(os.path.join(HERE, "guide.css"), encoding="utf-8") as file:
+            css = file.read()
+        dark = is_dark()
+        if not dark:
+            # The first lines name the colours; the light ones replace them.
+            with open(os.path.join(HERE, "light.css"), encoding="utf-8") as file:
+                css = file.read() + css[css.index("window.guide"):]
+        settings = Gtk.Settings.get_default()
+        # One set of symbols on every desktop; it comes along with GTK.
+        settings.props.gtk_icon_theme_name = "Adwaita"
+        if settings.find_property("gtk-interface-color-scheme"):
+            settings.props.gtk_interface_color_scheme = Gtk.InterfaceColorScheme.DARK if dark else Gtk.InterfaceColorScheme.LIGHT
+        else:
+            settings.props.gtk_application_prefer_dark_theme = dark
+        style = Gtk.CssProvider()
+        style.load_from_string(css)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 100)
+
+        window = Gtk.ApplicationWindow(application=app, title=t("Title"), default_width=1080, default_height=720)
+        window.add_css_class("guide")
+        bar = Gtk.HeaderBar(title_widget=Gtk.Box())
+        bar.pack_start(text("LinuxDeploy", "title", False))
+        if desktop() == "hyprland":
+            # There is no button for anything else on that desktop.
+            bar.set_decoration_layout(":close")
+        window.set_titlebar(bar)
+
+        names = []
+        steps = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE, width_request=232)
+        steps.add_css_class("steps")
+        # Arrow keys go from step to step; Tab goes on to the page.
+        steps.set_tab_behavior(Gtk.ListTabBehavior.ITEM)
+        stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=120, vexpand=True, hexpand=True)
+        for name, icon, build in pages:
+            row = Gtk.Box()
+            pill = Gtk.Box()
+            pill.add_css_class("pill")
+            row.append(pill)
+            image = Gtk.Image(icon_name=icon, margin_end=14)
+            row.append(image)
+            names.append(text(t("Step_" + name), None, False))
+            row.append(names[-1])
+            row.set_tooltip_text(t("Step_" + name))
+            steps.append(row)
+
+            page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            page.add_css_class("page")
+            page.append(text(t(name + "_Title"), "headline"))
+            about = text(t(name + "_About"))
+            about.set_margin_bottom(16)
+            page.append(about)
+            for item in build():
+                page.append(item)
+            stack.add_child(Gtk.ScrolledWindow(child=page, hscrollbar_policy=Gtk.PolicyType.NEVER))
+
+        back = button(t("Back"), lambda: go(-1))
+        forward = button(t("Next"), lambda: go(1), True)
+        always = Gtk.CheckButton(label=t("Always"), active=os.path.exists(ALWAYS), hexpand=True)
+
+        def remember(item):
+            if item.get_active():
+                open(ALWAYS, "w").close()
+            elif os.path.exists(ALWAYS):
+                os.remove(ALWAYS)
+
+        def go(way):
+            place = steps.get_selected_row().get_index() + way
+            if place == len(pages):
+                window.close()
+            else:
+                steps.select_row(steps.get_row_at_index(place))
+
+        def show(_, row):
+            if row:
+                stack.set_visible_child(stack.get_pages()[row.get_index()].get_child())
+                back.set_sensitive(row.get_index() > 0)
+                forward.set_label(t("Done") if row.get_index() == len(pages) - 1 else t("Next"))
+
+        def fold(_, width, height):
+            # A narrow window keeps the symbols of the steps, like the window in Windows.
+            wide = width >= 820
+            if names[0].get_visible() != wide:
+                for name in names:
+                    name.set_visible(wide)
+                steps.set_size_request(232 if wide else 48, -1)
+                foot.set_margin_start(36 if wide else 20)
+                if wide:
+                    window.remove_css_class("narrow")
+                else:
+                    window.add_css_class("narrow")
+
+        always.connect("toggled", remember)
+        steps.connect("row-selected", show)
+        steps.select_row(steps.get_row_at_index(0))
+
+        foot = Gtk.Box(spacing=8, margin_start=36, margin_end=24, margin_top=12, margin_bottom=16)
+        for item in (always, back, forward):
+            foot.append(item)
+        for item in (back, forward):
+            item.set_size_request(112, -1)
+        layer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+        layer.add_css_class("layer")
+        layer.append(stack)
+        layer.append(foot)
+        body = Gtk.Box()
+        body.append(steps)
+        body.append(layer)
+        window.set_child(body)
+        window.present()
+        window.get_surface().connect("layout", fold)
+        forward.grab_focus()
+
+        os.makedirs(STATE, exist_ok=True)
+        open(SEEN, "w").close()
+
+    app = Gtk.Application(application_id=APP)
+    app.connect("activate", activate)
+    return app.run([])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

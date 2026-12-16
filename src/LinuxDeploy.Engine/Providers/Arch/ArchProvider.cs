@@ -28,11 +28,15 @@ namespace LinuxDeploy.Engine.Providers.Arch
         /// <summary>The command that tells in Linux which parts have a driver (HW-7).</summary>
         public const string HardwarePath = "linuxdeploy/linuxdeploy-hardware";
 
+        /// <summary>Where the guide to the first steps is put on the staging partition.</summary>
+        public const string GuidePath = "linuxdeploy/guide/";
+
         /// <summary>Placeholder written instead of a secret in a dry run.</summary>
         public const string Redacted = "REDACTED";
 
         private const string ScriptResource = "LinuxDeploy.Engine.Providers.Arch.install.sh";
         private const string HardwareResource = "LinuxDeploy.Engine.Providers.Arch.linuxdeploy-hardware.sh";
+        private const string GuideResources = "LinuxDeploy.Engine.Providers.Arch.guide/";
         private const string HomeResources = "LinuxDeploy.Engine.Providers.Arch.";
         private const string BootLoader = "EFI/BOOT/BOOTx64.EFI";
 
@@ -130,6 +134,14 @@ namespace LinuxDeploy.Engine.Providers.Arch
             content.Files[ScriptPath] = new UTF8Encoding(false).GetBytes(LoadScript());
             content.Files[ConfigPath] = new UTF8Encoding(false).GetBytes(BuildConfig(request));
             content.Files[HardwarePath] = new UTF8Encoding(false).GetBytes(LoadHardwareCheck());
+            if (request.Plan.Desktop != "none")
+            {
+                foreach (KeyValuePair<string, string> file in LoadGuideFiles())
+                {
+                    content.Files[GuidePath + file.Key] = new UTF8Encoding(false).GetBytes(file.Value);
+                }
+            }
+
             foreach (KeyValuePair<string, string> file in LoadHomeFiles(request.Plan.Desktop))
             {
                 content.Files[HomePath + file.Key] = new UTF8Encoding(false).GetBytes(file.Value);
@@ -281,25 +293,19 @@ namespace LinuxDeploy.Engine.Providers.Arch
         /// </summary>
         public static IDictionary<string, string> LoadHomeFiles(string desktop)
         {
+            return string.IsNullOrEmpty(desktop) ? new SortedDictionary<string, string>() : ReadFiles(HomeResources + desktop + "/");
+        }
+
+        /// <summary>The guide that opens at the first login, by file name.</summary>
+        public static IDictionary<string, string> LoadGuideFiles() => ReadFiles(GuideResources);
+
+        private static IDictionary<string, string> ReadFiles(string prefix)
+        {
             var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
-            if (string.IsNullOrEmpty(desktop))
+            foreach (string name in typeof(ArchProvider).Assembly.GetManifestResourceNames()
+                .Where(name => name.StartsWith(prefix, StringComparison.Ordinal)))
             {
-                return files;
-            }
-
-            Assembly assembly = typeof(ArchProvider).Assembly;
-            string prefix = HomeResources + desktop + "/";
-            foreach (string name in assembly.GetManifestResourceNames())
-            {
-                if (!name.StartsWith(prefix, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                using (var reader = new StreamReader(assembly.GetManifestResourceStream(name), Encoding.UTF8))
-                {
-                    files[name.Substring(prefix.Length)] = reader.ReadToEnd().Replace("\r\n", "\n");
-                }
+                files[name.Substring(prefix.Length)] = ReadScript(name);
             }
 
             return files;

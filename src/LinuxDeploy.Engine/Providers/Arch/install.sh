@@ -206,7 +206,7 @@ case "$LD_DESKTOP" in
     none) ;;
     *) fail "Unknown desktop: $LD_DESKTOP" ;;
 esac
-if [ "$LD_DESKTOP" != none ]; then packages+=(bluez bluez-utils); fi
+if [ "$LD_DESKTOP" != none ]; then packages+=(bluez bluez-utils gtk4 python-gobject); fi
 
 # LinuxDeploy looked at the hardware in Windows and showed there what it
 # chose. A package that has left the repositories is named in the log and
@@ -313,6 +313,31 @@ if [ -r "$STATE/linuxdeploy-hardware" ]; then
     run mkdir -p "$TARGET/usr/local/bin"
     run cp "$STATE/linuxdeploy-hardware" "$TARGET/usr/local/bin/linuxdeploy-hardware"
     run chmod 755 "$TARGET/usr/local/bin/linuxdeploy-hardware"
+fi
+
+# A guide to the first steps, which opens by itself at the first login.
+# Hyprland starts it from its own settings.
+if [ -d "$STATE/guide" ]; then
+    guide="$TARGET/usr/share/linuxdeploy/guide"
+    entry=io.github.seungpyo1007.linuxdeploy.guide.desktop
+    run mkdir -p "$guide" "$TARGET/usr/local/bin" "$TARGET/usr/share/applications" "$TARGET/etc/xdg/autostart"
+    run cp -r "$STATE/guide/." "$guide/"
+    # The installer's partition has no file permissions to copy.
+    run chmod 644 "$guide"/*
+    run chmod 755 "$guide" "$guide/linuxdeploy-guide"
+    run ln -sf /usr/share/linuxdeploy/guide/linuxdeploy-guide "$TARGET/usr/local/bin/linuxdeploy-guide"
+    run mv "$guide/guide.desktop" "$TARGET/usr/share/applications/$entry"
+    if [ "$LD_DESKTOP" != hyprland ]; then
+        sed 's/^Exec=.*/& --first/' "$TARGET/usr/share/applications/$entry" > "$TARGET/etc/xdg/autostart/linuxdeploy-guide.desktop" \
+            || fail "Could not set up the guide."
+    fi
+    if [ "$LD_DESKTOP" = gnome ]; then
+        # GNOME has a welcome of its own, which would lie over the guide.
+        run mkdir -p "$TARGET/usr/share/glib-2.0/schemas"
+        printf "[org.gnome.shell]\nwelcome-dialog-last-shown-version='999'\n" \
+            > "$TARGET/usr/share/glib-2.0/schemas/90_linuxdeploy.gschema.override"
+        in_target glib-compile-schemas /usr/share/glib-2.0/schemas
+    fi
 fi
 
 # The chosen browser is the one links and the shortcut open.

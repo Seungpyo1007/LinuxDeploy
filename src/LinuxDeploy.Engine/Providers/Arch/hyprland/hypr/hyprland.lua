@@ -8,7 +8,7 @@
 --   Super + V             float a window    Super + L               lock
 --   Super + arrows        move focus        Super + Shift + arrows  move window
 --   Super + 1..9          workspace         Super + Shift + 1..9    send window there
---   Print                 copy part of the screen
+--   Print                 copy part of the screen  Super + F1     first steps
 --   Super + Shift + E     log out
 
 hl.monitor({
@@ -32,6 +32,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("blueman-applet")
     hl.exec_cmd("bash ~/.config/hypr/rotate.sh")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
+    hl.exec_cmd("linuxdeploy-guide --first")
 end)
 
 hl.env("XCURSOR_SIZE", "24")
@@ -86,6 +87,7 @@ hl.bind(mod .. " + B",      hl.dsp.exec_cmd(browser))
 hl.bind(mod .. " + Q",      hl.dsp.window.close())
 hl.bind(mod .. " + F",      hl.dsp.window.fullscreen())
 hl.bind(mod .. " + V",      hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mod .. " + F1",     hl.dsp.exec_cmd("linuxdeploy-guide"))
 hl.bind(mod .. " + L",      hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())
 

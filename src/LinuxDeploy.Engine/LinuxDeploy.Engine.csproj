@@ -99,6 +99,27 @@
     <EmbeddedResource Include="Providers\Arch\install.sh">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.install.sh</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\guide\en.txt">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/en.txt</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\guide\guide.css">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/guide.css</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\guide\guide.desktop">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/guide.desktop</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\guide\ja.txt">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/ja.txt</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\guide\ko.txt">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/ko.txt</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\guide\light.css">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/light.css</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\guide\linuxdeploy-guide">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/linuxdeploy-guide</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\linuxdeploy-hardware.sh">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.linuxdeploy-hardware.sh</LogicalName>
     </EmbeddedResource>

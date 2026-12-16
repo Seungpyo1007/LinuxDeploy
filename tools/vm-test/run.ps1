@@ -5,7 +5,7 @@
 # window to use the VM by hand; closing it switches the VM off.
 param([ValidateSet('helper', 'disk')][string]$Mode = 'disk', [string]$Script = 'prep.sh', [string]$Log = 'serial.log',
     [switch]$NoReboot, [int]$Qmp = 0, [string]$Disk = 'disk.raw', [string]$Format = 'raw', [string]$Vars = 'vars.fd', [switch]$NoNet, [switch]$Audio,
-    [switch]$Window, [int]$Width = 1600, [int]$Height = 1000, [int]$Memory = 4096,
+    [switch]$Window, [int]$Width = 1600, [int]$Height = 1000, [int]$Memory = 4096, [string]$Rtc = 'localtime',
     [string]$WorkDir = (Join-Path $env:TEMP 'LinuxDeploy.vm'),
     [string]$Iso = (Get-ChildItem "$env:ProgramData\LinuxDeploy\cache\*.iso" | Sort-Object Name | Select-Object -Last 1).FullName)
 $ErrorActionPreference = 'Stop'
@@ -20,7 +20,7 @@ $a = @(
     '-drive', "if=pflash,format=raw,readonly=on,file=$qemu\share\edk2-x86_64-code.fd",
     '-drive', "if=pflash,format=raw,file=$vm\$Vars",
     '-drive', "file=$vm\$Disk,format=$Format,if=none,id=d0", '-device', 'nvme,drive=d0,serial=ld0',
-    '-rtc', 'base=localtime', '-serial', "file:$vm\$Log", '-monitor', 'none'
+    '-rtc', "base=$Rtc", '-serial', "file:$vm\$Log", '-monitor', 'none'
 )
 if ($Window) {
     # A tablet instead of a mouse: the pointer leaves the window freely.

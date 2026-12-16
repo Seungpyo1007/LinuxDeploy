@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Hyprland no longer opens a window with its release news after the first
   start.
+- The clock in Windows is no longer off by the time zone after an
+  installation.
 - The installer saves how far it came at every step, so a computer that
   was switched off halfway leaves a trace, and shows the time left while
   it waits for the internet instead of looking frozen.

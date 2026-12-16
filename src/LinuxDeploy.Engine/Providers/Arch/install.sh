@@ -208,6 +208,19 @@ case "$LD_DESKTOP" in
 esac
 if [ "$LD_DESKTOP" != none ]; then packages+=(bluez bluez-utils); fi
 
+# Programs draw with Vulkan on the graphics card only with the driver for it.
+# A computer can have two cards, such as one in the processor and another.
+if [ "$LD_DESKTOP" != none ]; then
+    for device in /sys/bus/pci/devices/*; do
+        case "$(cat "$device/class" 2>/dev/null)" in 0x03*) ;; *) continue ;; esac
+        case "$(cat "$device/vendor" 2>/dev/null)" in
+            0x1002) packages+=(vulkan-radeon) ;;
+            0x8086) packages+=(vulkan-intel) ;;
+            0x10de) packages+=(vulkan-nouveau) ;;
+        esac
+    done
+fi
+
 # Present before the first initramfs is built, which reads it.
 run mkdir -p "$TARGET/etc"
 printf 'KEYMAP=%s\n' "$LD_KEYMAP" > "$TARGET/etc/vconsole.conf"

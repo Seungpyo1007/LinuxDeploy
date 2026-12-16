@@ -7,6 +7,16 @@
 set -uo pipefail
 
 version="${1:-develop}"
+
+# Started by tools/update-at-start.sh, before anybody has logged in: root does
+# the work for the user named in LD_FOR, and no password is needed.
+if [ "$(id -u)" = 0 ] && [ -n "${LD_FOR:-}" ]; then
+    HOME="$(getent passwd "$LD_FOR" | cut -d: -f6)"
+    export HOME
+    unset XDG_CONFIG_HOME XDG_DATA_HOME
+    sudo() { if [ "${1:-}" != -v ]; then "$@"; fi; }
+fi
+
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
 look="${XDG_DATA_HOME:-$HOME/.local/share}/linuxdeploy/look"
 
@@ -30,7 +40,7 @@ say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 stop() { say "$t_failed $step"; exit 1; }
 run() { "$@" || stop; }
 
-[ "$(id -u)" != 0 ] && command -v pacman > /dev/null || { echo 'Run this as the user, in the Linux that LinuxDeploy installed.'; exit 1; }
+{ [ "$(id -u)" != 0 ] || [ -n "${LD_FOR:-}" ]; } && command -v pacman > /dev/null || { echo 'Run this as the user, in the Linux that LinuxDeploy installed.'; exit 1; }
 
 case "${XDG_CURRENT_DESKTOP:-}" in
     *[Hh]yprland*) desktop=hyprland ;;
@@ -99,6 +109,7 @@ if [ "$desktop" = hyprland ]; then
     settings="$hypr/hyprland.lua"
     [ -f "$settings" ] || { echo "$settings is missing."; stop; }
     [ -e "$settings.before-update" ] || run cp "$settings" "$settings.before-update"
+    owner="$(stat -c %u:%g "$settings")"
     run cp "$source/hyprland/hypr/rotate.sh" "$hypr/rotate.sh"
 
     # Puts a line into the list of what Hyprland starts, once.
@@ -114,6 +125,7 @@ if [ "$desktop" = hyprland ]; then
     # shellcheck disable=SC2016
     grep -qF '"linuxdeploy-guide")' "$settings" \
         || printf '\nhl.bind("SUPER + F1", hl.dsp.exec_cmd("linuxdeploy-guide"))\n' >> "$settings"
+    if [ "$(id -u)" = 0 ]; then run chown "$owner" "$settings" "$settings.before-update" "$hypr/rotate.sh"; fi
 else
     sed 's/^Exec=.*/& --first/' "$source/guide/guide.desktop" | sudo tee /etc/xdg/autostart/linuxdeploy-guide.desktop > /dev/null || stop
 fi

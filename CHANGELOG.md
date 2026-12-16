@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   programs, shortcuts of the desktop, installing and updating programs, and
   settings, with buttons to try them. On Hyprland it also changes the
   wallpaper: three to choose from, or a picture of your own.
+- One command brings a Linux that an earlier version installed up to date
+  (`tools/update-linux.sh`).
 - Three well-known Hyprland setups to choose from in the guide: end-4,
   Caelestia and ML4W. The earlier settings are kept and come back with one
   button (docs/LOOKS.md).

@@ -157,6 +157,15 @@ bin\Release\LinuxDeploy.exe
 Downloads, logs and the files of a practice run are kept under
 `%ProgramData%\LinuxDeploy`.
 
+## Updating an installed Linux
+
+A Linux that an earlier LinuxDeploy installed gets what was added since with
+one command, in a terminal on its desktop. Your own settings stay.
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Seungpyo1007/LinuxDeploy/develop/tools/update-linux.sh)
+```
+
 ## Repository layout
 
 | Path | Contents |

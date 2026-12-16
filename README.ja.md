@@ -161,6 +161,15 @@ bin\Release\LinuxDeploy.exe
 ダウンロードしたファイル、ログ、練習実行で作られたファイルは
 `%ProgramData%\LinuxDeploy` にあります。
 
+## インストール済みの Linux を更新する
+
+以前の LinuxDeploy で入れた Linux にも、コマンド 1 つで新しい機能を追加できます。
+Linux のデスクトップのターミナルで実行してください。自分で変えた設定は残ります。
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Seungpyo1007/LinuxDeploy/develop/tools/update-linux.sh)
+```
+
 ## リポジトリの構成
 
 | パス | 内容 |

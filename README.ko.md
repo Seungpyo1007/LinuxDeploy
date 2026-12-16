@@ -157,6 +157,15 @@ bin\Release\LinuxDeploy.exe
 내려받은 파일, 기록, 연습 실행이 만든 파일은 `%ProgramData%\LinuxDeploy`에
 있어요.
 
+## 이미 설치한 Linux 업데이트하기
+
+예전 LinuxDeploy로 설치한 Linux에도 명령 하나로 새 기능을 넣을 수 있어요.
+Linux 화면의 터미널에서 실행하세요. 직접 바꾼 설정은 그대로 남아요.
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Seungpyo1007/LinuxDeploy/develop/tools/update-linux.sh)
+```
+
 ## 저장소 구성
 
 | 경로 | 내용 |

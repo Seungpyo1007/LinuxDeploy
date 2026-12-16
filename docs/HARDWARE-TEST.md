@@ -138,9 +138,16 @@ no driver for a mouse or touch. Look at these as well:
 
 ## Round 5: the device in Linux
 
+A Linux from an earlier version is brought up to date first, with the
+command in the README.
+
 | Check | How |
 | --- | --- |
 | Drivers | `linuxdeploy-hardware` shows `[OK]` for each part |
+| Start | The messages scroll by after choosing Linux in the boot menu |
+| Guide | Opens at the first login; its buttons open what they name |
+| Looks | One setup installed, the keyboard layout and Korean or Japanese input still work, and going back |
+| Rotation | The picture, touch and the pen turn with the device |
 | Nothing failed while starting | `systemctl --failed` is empty |
 | Installation log | `sudo grep -i warning /var/log/linuxdeploy-install.log` |
 | Space | `lsblk`: the root partition has the size chosen, no 2 GiB partition is left |

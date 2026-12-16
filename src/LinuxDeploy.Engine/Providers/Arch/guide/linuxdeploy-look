@@ -1,0 +1,236 @@
+#!/usr/bin/env bash
+# Installs a Hyprland setup made by others with its own installer, after
+# keeping the settings there are now, and brings those back.
+#
+#   linuxdeploy-look install end-4|caelestia|ml4w
+#   linuxdeploy-look restore
+#   linuxdeploy-look current
+
+set -uo pipefail
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}"
+store="${XDG_DATA_HOME:-$HOME/.local/share}/linuxdeploy/look"
+before="$store/before"
+own="$config/linuxdeploy"
+
+# Left alone: they hold data and not looks, and can be very large.
+skip=(chromium google-chrome BraveSoftware vivaldi librewolf mozilla Code VSCodium discord pulse dconf linuxdeploy)
+home_files=(.bashrc .bash_profile .profile .zshrc .zprofile .Xresources .gtkrc-2.0)
+# Also written later, while a setup is in use, and so not seen by comparing.
+written_later=(hypr quickshell gtk-3.0 gtk-4.0 qt5ct qt6ct kdeglobals Kvantum matugen illogical-impulse caelestia ml4w
+    waybar rofi fuzzel mako swaync kitty foot fish btop fastfetch starship.toml xsettingsd wlogout)
+
+declare -A words
+case "${LANG:-}" in
+    ko*) words=(
+        [about]='%s 설정을 설치해요.\n\n- 이 설정을 만든 사람들의 설치 프로그램을 실행해요. LinuxDeploy가 만든 것이 아니에요.\n- 프로그램을 많이 깔아서 10분에서 1시간쯤 걸려요. 10 GB쯤 비어 있어야 해요.\n- 지금 설정은 먼저 백업하고, 언제든 되돌릴 수 있어요.\n- 로그인 비밀번호를 물어봐요. 칠 때 화면에는 아무것도 안 나와요.'
+        [go]='시작하려면 Enter, 그만두려면 Ctrl+C를 누르세요.'
+        [backup]='지금 설정을 백업하고 있어요.' [space]='빈 공간이 모자라요. 10 GB가 필요해요.' [offline]='인터넷에 연결되어 있지 않아요.'
+        [failed]='설치가 끝나지 않아서 원래 설정으로 되돌려요.' [done]='설치가 끝났어요. 로그아웃하고 다시 로그인하면 새 모습이 나와요.'
+        [back]='원래 설정으로 되돌렸어요. 로그아웃하고 다시 로그인하세요. 함께 깔린 프로그램은 남아 있어요.'
+        [none]='되돌릴 설정이 없어요.' [leave]='지금 로그아웃하려면 Enter, 나중에 하려면 Ctrl+C를 누르세요. 열어 둔 작업은 먼저 저장하세요.') ;;
+    ja*) words=(
+        [about]='%s の設定をインストールします。\n\n- この設定の作者が用意したインストーラーを実行します。LinuxDeploy が作ったものではありません。\n- 多くのアプリを入れるため、10 分から 1 時間ほどかかります。空き容量が約 10 GB 必要です。\n- 今の設定は先にバックアップし、いつでも元に戻せます。\n- ログインのパスワードを尋ねます。入力中は何も表示されません。'
+        [go]='始めるには Enter、やめるには Ctrl+C を押してください。'
+        [backup]='今の設定をバックアップしています。' [space]='空き容量が足りません。10 GB 必要です。' [offline]='インターネットに接続されていません。'
+        [failed]='インストールが終わらなかったため、元の設定に戻します。' [done]='インストールが終わりました。ログアウトしてもう一度ログインすると、新しい見た目になります。'
+        [back]='元の設定に戻しました。ログアウトしてもう一度ログインしてください。一緒に入ったアプリは残ります。'
+        [none]='元に戻す設定がありません。' [leave]='今ログアウトするには Enter、あとにするには Ctrl+C を押してください。開いている作業は先に保存してください。') ;;
+    *) words=(
+        [about]='This installs the setup %s.\n\n- It runs the installer of the people who made the setup. It is not made by LinuxDeploy.\n- It installs many programs, which takes from 10 minutes to an hour, and needs about 10 GB of space.\n- Your settings are backed up first, and you can go back at any time.\n- It asks for your login password. Nothing appears while you type it.'
+        [go]='Press Enter to start, or Ctrl+C to stop here.'
+        [backup]='Backing up your settings.' [space]='There is not enough space. 10 GB are needed.' [offline]='There is no internet connection.'
+        [failed]='The installation did not finish, so your earlier settings are brought back.' [done]='The installation is finished. Log out and in again to see the new look.'
+        [back]='Your earlier settings are back. Log out and in again. The programs that came along are still there.'
+        [none]='There are no settings to go back to.' [leave]='Press Enter to log out now, or Ctrl+C to do it later. Save your open work first.') ;;
+esac
+
+say() { printf '\n\033[1m==> %b\033[0m\n' "$*"; }
+current() { cat "$store/current" 2>/dev/null; }
+skipped() { local name; for name in "${skip[@]}"; do [ "$name" != "$1" ] || return 0; done; return 1; }
+
+# The entries of the settings folder, without the ones that are left alone.
+entries() { find "$1" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | while IFS= read -r name; do skipped "$name" || printf '%s\n' "$name"; done; }
+
+keep_settings() {
+    local name
+    rm -rf "$before.new"
+    mkdir -p "$before.new/config" "$before.new/home" || return 1
+    while IFS= read -r name; do cp -a "$config/$name" "$before.new/config/" || return 1; done < <(entries "$config")
+    for name in "${home_files[@]}"; do
+        if [ -e "$HOME/$name" ]; then cp -a "$HOME/$name" "$before.new/home/" || return 1; fi
+    done
+    dconf dump /org/gnome/desktop/interface/ > "$before.new/dconf" 2>/dev/null
+    rm -rf "$before"
+    mv "$before.new" "$before"
+}
+
+# Remembers which entries a setup changed, so that going back leaves the
+# settings of all other programs alone.
+note_changes() {
+    local name
+    { cat "$store/changed" 2>/dev/null
+      while IFS= read -r name; do
+          diff -rq --no-dereference "$before/config/$name" "$config/$name" > /dev/null 2>&1 || printf '%s\n' "$name"
+      done < <({ entries "$config"; entries "$before/config"; } | sort -u)
+    } | sort -u > "$store/changed.new"
+    mv "$store/changed.new" "$store/changed"
+}
+
+# Puts one file or folder back. What is there now is moved away, not deleted.
+put_back() {
+    local from="$1" to="$2" aside="$3"
+    if [ -e "$to" ] || [ -L "$to" ]; then mkdir -p "$aside" && mv "$to" "$aside/" || return 1; fi
+    if [ -e "$from" ] || [ -L "$from" ]; then cp -a "$from" "$to" || return 1; fi
+}
+
+restore_settings() {
+    local name aside
+    [ -d "$before" ] || return 1
+    note_changes
+    aside="$store/replaced-$(date +%Y%m%d-%H%M%S)"
+    while IFS= read -r name; do
+        skipped "$name" || put_back "$before/config/$name" "$config/$name" "$aside/config" || return 1
+    done < <({ cat "$store/changed"; printf '%s\n' "${written_later[@]}"; } | sort -u)
+    for name in "${home_files[@]}"; do put_back "$before/home/$name" "$HOME/$name" "$aside/home" || return 1; done
+    dconf reset -f /org/gnome/desktop/interface/ 2>/dev/null
+    dconf load /org/gnome/desktop/interface/ < "$before/dconf" 2>/dev/null
+    systemctl --user disable ydotool.service > /dev/null 2>&1
+    rm -f "$store/current" "$store/changed"
+    rm -rf "$own"
+}
+
+# The keyboard, the input method, the turning screen and the guide are part
+# of this computer and not of a look: every setup gets them.
+add_own() {
+    local file="$1" hypr="$before/config/hypr"
+    mkdir -p "$own" "$(dirname "$file")"
+    if [ -f "$hypr/rotate.sh" ]; then cp "$hypr/rotate.sh" "$own/"; fi
+    {
+        printf -- '-- Written by LinuxDeploy: what belongs to this computer, whichever setup is in use.\n'
+        printf 'hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })\n'
+        printf 'hl.config({ ecosystem = { no_update_news = true } })\n'
+        if [ -f "$hypr/linuxdeploy.lua" ]; then cat "$hypr/linuxdeploy.lua"; fi
+        printf '\nhl.bind("SUPER + F1", hl.dsp.exec_cmd("linuxdeploy-guide"))\n'
+        if [ -f "$own/rotate.sh" ]; then
+            printf 'hl.on("hyprland.start", function()\n    hl.exec_cmd("bash ~/.config/linuxdeploy/rotate.sh")\nend)\n'
+        fi
+    } > "$own/look.lua"
+    grep -qs 'linuxdeploy/look.lua' "$file" \
+        || printf '\n-- Added by LinuxDeploy.\ndofile(os.getenv("HOME") .. "/.config/linuxdeploy/look.lua")\n' >> "$file"
+}
+
+# The setups bring different builds of the same program, of which only one
+# can be installed.
+make_room() {
+    local name
+    # PipeWire has its own JACK, and some setups ask for it.
+    if pacman -Qq jack2 > /dev/null 2>&1; then
+        sudo pacman -Rdd --noconfirm jack2 && sudo pacman -S --noconfirm pipewire-jack || return 1
+    fi
+    for name in quickshell quickshell-git illogical-impulse-quickshell-git; do
+        if [ "$name" != "$1" ] && [ "$(pacman -Qq "$name" 2>/dev/null)" = "$name" ]; then
+            sudo pacman -Rdd --noconfirm "$name" || return 1
+        fi
+    done
+}
+
+# For packages that only the Arch User Repository has.
+need_yay() {
+    local work
+    if command -v yay > /dev/null; then return 0; fi
+    work="$(mktemp -d)"
+    git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$work/yay" && (cd "$work/yay" && makepkg -si --noconfirm)
+    local result=$?
+    rm -rf "$work"
+    return $result
+}
+
+install_end_4() {
+    local source="$store/end-4"
+    make_room illogical-impulse-quickshell-git || return 1
+    rm -rf "$source"
+    git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/end-4/dots-hyprland "$source" || return 1
+    (cd "$source" && ./setup install --force --skip-backup --skip-sysupdate --skip-plasmaintg) || return 1
+    add_own "$config/hypr/custom/general.lua"
+}
+
+install_caelestia() {
+    make_room quickshell-git || return 1
+    need_yay || return 1
+    yay -S --needed --noconfirm --sudoloop caelestia-cli || return 1
+    # The browser keeps the look the user gave it.
+    caelestia install --noconfirm --aur-helper yay --disable-components firefox || return 1
+    add_own "$config/caelestia/hypr-user.lua"
+}
+
+install_ml4w() {
+    local script
+    make_room quickshell || return 1
+    script="$(mktemp)"
+    curl -fsSL --retry 3 https://ml4w.com/os/stable -o "$script" && ML4W_YES=1 bash "$script"
+    local result=$?
+    rm -f "$script"
+    # Its installer ends without an error even when it stopped early.
+    [ "$result" = 0 ] && [ -e "$config/hypr/conf/ml4w.lua" ] || return 1
+    add_own "$config/hypr/custom.lua"
+}
+
+log_out() {
+    say "${words[leave]}"
+    read -r _ || return 0
+    hyprctl dispatch exit > /dev/null 2>&1 || hyprctl eval 'hl.dispatch(hl.dsp.exit())' > /dev/null 2>&1
+}
+
+install_look() {
+    local name="$1" title="$2" steps="$3"
+    # shellcheck disable=SC2059
+    printf "\n${words[about]}\n\n%s\n" "$title" "${words[go]}"
+    read -r _ || exit 1
+
+    mkdir -p "$store"
+    if [ "$(df --output=avail -k "$HOME" | tail -n 1)" -lt $((10 * 1024 * 1024)) ]; then say "${words[space]}"; exit 1; fi
+    curl -fs --max-time 15 -o /dev/null https://archlinux.org/ || { say "${words[offline]}"; exit 1; }
+    sudo -v || exit 1
+    # makepkg would otherwise make sudo forget the password for each package.
+    export PACMAN_AUTH=sudo
+    # Building takes longer than sudo remembers the password.
+    while sleep 50; do sudo -n true 2>/dev/null; kill -0 $$ 2>/dev/null || exit; done &
+    local remember=$!
+    # The computer must not lock or go to sleep in the middle of it.
+    systemd-inhibit --what=idle:sleep --who=LinuxDeploy --why='Installing a setup' sleep infinity 2>/dev/null &
+    local awake=$!
+    # shellcheck disable=SC2064
+    trap "kill $remember $awake 2>/dev/null" EXIT
+
+    # From one setup to another: the user's own settings stay the ones kept.
+    if [ -n "$(current)" ]; then restore_settings || exit 1; fi
+    say "${words[backup]}"
+    keep_settings || exit 1
+    printf '%s\n' "$name" > "$store/current"
+    trap 'true' INT
+
+    if sudo pacman -Syu --needed --noconfirm git base-devel && "$steps"; then
+        note_changes
+        trap - INT
+        say "${words[done]}"
+        log_out
+    else
+        say "${words[failed]}"
+        restore_settings && say "${words[back]}"
+        exit 1
+    fi
+}
+
+case "${1:-} ${2:-}" in
+    'install end-4') install_look end-4 end-4 install_end_4 ;;
+    'install caelestia') install_look caelestia Caelestia install_caelestia ;;
+    'install ml4w') install_look ml4w ML4W install_ml4w ;;
+    'restore ')
+        if [ -z "$(current)" ]; then say "${words[none]}"; exit 1; fi
+        restore_settings || exit 1
+        say "${words[back]}"
+        log_out ;;
+    'current ') current ;;
+    *) sed -n '2,8s/^# \{0,1\}//p' "$0"; exit 1 ;;
+esac

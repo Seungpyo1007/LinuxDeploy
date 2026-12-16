@@ -195,8 +195,9 @@ case "$LD_DESKTOP" in
         # around it is chosen here and set up by the files in $STATE/home.
         packages+=(hyprland sddm xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent
             hyprlock hypridle waybar fuzzel mako kitty thunar gvfs
-            pipewire pipewire-pulse wireplumber pavucontrol network-manager-applet blueman
-            brightnessctl playerctl grim slurp wl-clipboard qt5-wayland qt6-wayland
+            pipewire pipewire-pulse pipewire-jack wireplumber pavucontrol network-manager-applet blueman
+            brightnessctl playerctl grim slurp wl-clipboard hyprpaper archlinux-wallpaper
+            qt5-wayland qt6-wayland
             noto-fonts noto-fonts-cjk noto-fonts-emoji ttf-jetbrains-mono)
         case "$LD_LOCALE" in
             ko_KR) INPUT_METHOD=hangul; packages+=(fcitx5 fcitx5-gtk fcitx5-qt fcitx5-configtool fcitx5-hangul) ;;
@@ -326,6 +327,10 @@ if [ -d "$STATE/guide" ]; then
     run chmod 644 "$guide"/*
     run chmod 755 "$guide" "$guide/linuxdeploy-guide"
     run ln -sf /usr/share/linuxdeploy/guide/linuxdeploy-guide "$TARGET/usr/local/bin/linuxdeploy-guide"
+    if [ "$LD_DESKTOP" = hyprland ]; then
+        run chmod 755 "$guide/linuxdeploy-look"
+        run ln -sf /usr/share/linuxdeploy/guide/linuxdeploy-look "$TARGET/usr/local/bin/linuxdeploy-look"
+    fi
     run mv "$guide/guide.desktop" "$TARGET/usr/share/applications/$entry"
     if [ "$LD_DESKTOP" != hyprland ]; then
         sed 's/^Exec=.*/& --first/' "$TARGET/usr/share/applications/$entry" > "$TARGET/etc/xdg/autostart/linuxdeploy-guide.desktop" \

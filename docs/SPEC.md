@@ -262,8 +262,9 @@ HW-1 to HW-7 are implemented. No real NVIDIA card has been tried yet.
 | FIR-2 | Must look like the window in Windows, in its three languages, and follow light and dark mode |
 | FIR-3 | Must name only shortcuts and programs that exist on the installed desktop |
 | FIR-4 | Must offer to open or run what it describes |
+| FIR-5 | On Hyprland, must offer wallpapers, and setups made by others, and must bring the earlier settings back on request and when an installation fails ([LOOKS.md](LOOKS.md)) |
 
-FIR-1 to FIR-4 are implemented and were tried on Hyprland, Plasma and GNOME in a virtual machine.
+FIR-1 to FIR-5 are implemented and were tried on Hyprland, Plasma and GNOME in a virtual machine.
 
 ## 12. Manage and rollback
 

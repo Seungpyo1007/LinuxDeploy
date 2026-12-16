@@ -197,8 +197,9 @@ Stages run in this order. Each stage reports progress and can fail.
 INS-1, INS-2 and INS-10 have been run on hardware. INS-3 to INS-9 have
 made real changes in a virtual machine with Windows 11
 (`tools/vm-test/windows`), both started from the stages directly and
-from the window, which hands the plan to its elevated worker. Real
-hardware is still to come.
+from the window, which hands the plan to its elevated worker. The
+installation has been run on one real computer, an ASUS ROG Flow Z13
+(2025); undoing a finished installation there is still to come.
 
 ### Unattended installation (inside the installer)
 
@@ -251,7 +252,7 @@ a whole installation there is still to come.
 | HW-6 | Must return to the open source driver when the NVIDIA driver does not load |
 | HW-7 | Must tell in Linux which parts got a driver; a report must hold no names, serial numbers or addresses and is never sent by the program |
 
-HW-1 to HW-6 are implemented.
+HW-1 to HW-7 are implemented. No real NVIDIA card has been tried yet.
 
 ## 12. Manage and rollback
 
@@ -336,11 +337,12 @@ Animation supports orientation and never delays input.
    Both tests were repeated with the program's own boot menu: it started
    Linux and Windows, GRUB took over when the menu's files were damaged or
    missing, and the removal took both of its firmware entries away.
-   Not covered: real hardware. [HARDWARE-TEST.md](HARDWARE-TEST.md) is
+   Little covered: real hardware. [HARDWARE-TEST.md](HARDWARE-TEST.md) is
    the plan for it.
 2. **Wi-Fi in the installer.** The network is handed over as a
-   pre-written iwd file. The image enables iwd; the hand-over itself is
-   untested, because the virtual machine has no Wi-Fi.
+   pre-written iwd file. The image enables iwd; the hand-over
+   worked on an ASUS ROG Flow Z13 (2025); other chips and kinds of
+   networks are untested.
 3. **Secure Boot.** Whether a signed boot path is worth supporting after
    1.0.
 4. **PGP.** .NET Framework has no OpenPGP implementation; verifying the

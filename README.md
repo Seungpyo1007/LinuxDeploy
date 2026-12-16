@@ -20,9 +20,9 @@
 </p>
 
 > [!WARNING]
-> **Preview build. Installation is locked.** Everything up to the restart
-> is written and has been run in a virtual machine, but not on a real
-> computer yet. Until it has been tested there, pressing Install starts
+> **Preview build. Installation is locked.** It has been tested in virtual
+> machines and installed on one real computer. Until more have been
+> tested, pressing Install starts
 > a **practice run**: the image is downloaded and verified, every
 > file for the installer is built, and each change is only written to a
 > log. Nothing on your disk is changed.
@@ -59,9 +59,10 @@ Solid steps work today. Dashed steps are written but have not been run on a real
 | Image download with resume, mirror fallback and SHA-256 verification | Done |
 | Practice run: every stage, with changes logged instead of made | Done |
 | Volume shrink, partitions, installer files, one-time boot entry | Run for real in a virtual machine with Windows 11; still locked |
-| Unattended install script (`pacstrap`), boot menu with Linux and Windows | Run in a virtual machine; not yet on hardware |
+| Unattended install script (`pacstrap`), boot menu with Linux and Windows | Run in a virtual machine and on an ASUS ROG Flow Z13 (2025) |
 | Journal, rollback and "Remove Linux" | Run for real in a virtual machine with Windows 11; still locked |
 | Device profiles (ASUS ROG Flow Z13 first) | Packages installed in a virtual machine; not yet on the device |
+| [Hardware detection](docs/HARDWARE.md): what will work in Linux, and the drivers that fit | Run in a virtual machine; no real NVIDIA card tried yet |
 | Programs to install with Linux: browsers, AI coding tools, editors, own lists | Installed in a virtual machine; not yet on hardware |
 | PGP signature verification of the image | Planned |
 | Encrypting the Linux partition, installing next to BitLocker | Planned |

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Changes the login screen (SDDM).
 #
-#   linuxdeploy-login set linuxdeploy|silent|astronaut [picture]
+#   linuxdeploy-login set linuxdeploy|material|material-dark|silent|astronaut [picture]
 #   linuxdeploy-login current
 #
 # Silent and Astronaut are made by others. They are copied from GitHub; none
@@ -64,6 +64,7 @@ set_theme() {
     say "$t_get"
     case "$name" in
         linuxdeploy) packages+=(archlinux-wallpaper) ;;
+        material | material-dark) ;;
         silent | astronaut) packages+=(git qt6-multimedia-ffmpeg qt6-imageformats) ;;
         *) return 1 ;;
     esac
@@ -73,6 +74,18 @@ set_theme() {
         linuxdeploy)
             if [ -f "$picture" ]; then sudo install -Dm644 "$picture" "$themes/$name/picture"; printf '[General]\nbackground=%s\n' "$themes/$name/picture" | sudo tee "$themes/$name/theme.conf.user" > /dev/null
             else sudo rm -f "$themes/$name/theme.conf.user" "$themes/$name/picture"; fi ;;
+        material | material-dark)
+            # The files stay with those of linuxdeploy, so updates reach them.
+            sudo rm -rf "${themes:?}/$name" && sudo mkdir -p "$themes/$name" || return 1
+            sudo ln -s ../linuxdeploy/Material.qml "$themes/$name/Main.qml" && sudo ln -s ../linuxdeploy/Keyboard.qml "$themes/$name/" || return 1
+            sed "s/^Theme-Id=.*/Theme-Id=$name/" "$themes/linuxdeploy/metadata.desktop" \
+                | sudo tee "$themes/$name/metadata.desktop" > /dev/null || return 1
+            if [ -f "$picture" ]; then sudo install -m644 "$picture" "$themes/$name/picture" || return 1; fi
+            {
+                printf '[General]\n'
+                if [ "$name" = material-dark ]; then echo 'dark=true'; else echo 'dark=false'; fi
+                if [ -f "$picture" ]; then echo "background=$themes/$name/picture"; fi
+            } | sudo tee "$themes/$name/theme.conf" > /dev/null || return 1 ;;
         silent)
             get_theme silent https://github.com/uiriansan/SilentSDDM 8ba4a082409a65465b7221903e91cd4205cceb9c || return 1
             sudo mkdir -p /usr/share/fonts/silent-sddm && sudo cp -r "$themes/silent/fonts/." /usr/share/fonts/silent-sddm/ && sudo fc-cache > /dev/null 2>&1
@@ -101,7 +114,7 @@ set_theme() {
 }
 
 case "${1:-} ${2:-}" in
-    'set linuxdeploy' | 'set silent' | 'set astronaut') set_theme "$2" "${3:-}" ;;
+    'set linuxdeploy' | 'set material' | 'set material-dark' | 'set silent' | 'set astronaut') set_theme "$2" "${3:-}" ;;
     'current ') current ;;
     *) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 1 ;;
 esac

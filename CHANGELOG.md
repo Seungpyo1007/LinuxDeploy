@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A login screen of its own on Hyprland, with an on-screen keyboard. The guide
   also offers two that others made, and each setup brings the one that goes
   with it.
+- Two more designs of the login screen after Material 3, light and dark.
 - One command brings a Linux that an earlier version installed up to date
   (`tools/update-linux.sh`).
 - Three well-known Hyprland setups to choose from in the guide: end-4,

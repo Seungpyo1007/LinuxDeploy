@@ -129,6 +129,9 @@
     <EmbeddedResource Include="Providers\Arch\login\Main.qml">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.login/Main.qml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\login\Material.qml">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.login/Material.qml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\login\metadata.desktop">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.login/metadata.desktop</LogicalName>
     </EmbeddedResource>

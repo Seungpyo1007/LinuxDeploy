@@ -46,8 +46,13 @@ for the guide.
 
 ## Login screens
 
-On Hyprland the login screen is LinuxDeploy's own. The page also offers two
-that others made, both under the GPL-3.0:
+On Hyprland the login screen is LinuxDeploy's own. The page offers it in two
+more designs, Material and Material Dark. Their arrangement follows
+`material-you` of [qylock](https://github.com/Darkkal44/qylock) (GPL-3.0). The
+code and the backgrounds are drawn for LinuxDeploy, so no picture or font of
+somebody else comes with them.
+
+The page also offers two that others made, both under the GPL-3.0:
 
 | Screen | Goes with |
 | --- | --- |

@@ -127,8 +127,9 @@ LOOKS = [
     ("caelestia", "Caelestia", "https://github.com/caelestia-dots/caelestia"),
     ("ml4w", "ML4W", "https://ml4w.com/os/"),
 ]
-# Login screens: ours, and two that other people made.
-LOGINS = [("linuxdeploy", "LinuxDeploy"), ("silent", "Silent"), ("astronaut", "Astronaut")]
+# Login screens: three of ours, and two that other people made.
+LOGINS = [("linuxdeploy", "LinuxDeploy"), ("material", "Material"), ("material-dark", "Material Dark"),
+          ("silent", "Silent"), ("astronaut", "Astronaut")]
 PICTURES = "https://raw.githubusercontent.com/Seungpyo1007/LinuxDeploy/develop/docs/assets/looks/"
 
 def exists(command):

@@ -734,6 +734,7 @@ echo $? > ""$SB/exit.txt""
                     string settings = box.Read("target/etc/sddm.conf.d/linuxdeploy.conf");
                     Check.Equal(desktop == "hyprland", settings != null && settings.Contains("\nCurrent=linuxdeploy\n"), desktop + ": settings");
                     Check.Equal(desktop == "hyprland", box.Read("target/usr/share/sddm/themes/linuxdeploy/Main.qml") != null, desktop + ": screen");
+                    Check.Equal(desktop == "hyprland", box.Read("target/usr/share/sddm/themes/linuxdeploy/Material.qml") != null, desktop + ": Material screen");
                     if (desktop == "hyprland")
                     {
                         // The keyboard on the screen is useless without its package.
@@ -746,7 +747,7 @@ echo $? > ""$SB/exit.txt""
             IDictionary<string, string> guide = ArchProvider.LoadGuideFiles();
             foreach (string language in new[] { "en", "ko", "ja" })
             {
-                foreach (string name in new[] { "linuxdeploy", "silent", "astronaut" })
+                foreach (string name in new[] { "linuxdeploy", "material", "material-dark", "silent", "astronaut" })
                 {
                     Check.True(guide[language + ".txt"].Contains("\nLogin_" + name + " = "), language + " has no text for " + name);
                     Check.True(guide["linuxdeploy-login"].Contains("'set " + name + "'"), name + " cannot be set");

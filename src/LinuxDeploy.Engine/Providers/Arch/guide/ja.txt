@@ -1,4 +1,3 @@
-Title = はじめての Linux
 Open = 開く
 Copy = コピー
 Run = 実行してみる
@@ -78,6 +77,11 @@ Programs_Note = sudo で始まるコマンドはログインのパスワード�
 
 Settings_Title = よく使う設定
 Settings_About = 必要なものをここから開けます。
+Set_Language = 言語
+Set_Language_Hint = このウィンドウの言語です。選ぶとすぐに変わります。
+Set_System = Linux 全体もこの言語にする
+Set_System_Hint = デスクトップ、アプリ、ログイン画面も変えます。再起動すると反映されます。
+Set_Apply = 適用
 Set_Wifi = Wi-Fi
 Set_Wifi_Hint = 別のネットワークに接続します。
 Set_Bluetooth = Bluetooth
@@ -129,4 +133,4 @@ Help_Update_Hint = LinuxDeploy の新しい機能を入れ、システムも更�
 Help_Wiki = ArchWiki
 Help_Wiki_Hint = Linux についてほとんどの答えが見つかる文書です。日本語版もあります。
 Help_Again = この案内をもう一度開く
-Help_Again_Hint = アプリを探す画面で「はじめての Linux」を探してください。
+Help_Again_Hint = アプリを探す画面で「LinuxDeploy」を探してください。

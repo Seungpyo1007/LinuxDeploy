@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""First steps in Linux, in the look of the LinuxDeploy window.
+"""LinuxDeploy in Linux: the first steps, in the look of the window in Windows.
 
 linuxdeploy-guide            opens the guide
 linuxdeploy-guide --first    opens it only at the first login, or when the
@@ -19,14 +19,28 @@ HERE = os.environ.get("LINUXDEPLOY_GUIDE", "/usr/share/linuxdeploy/guide")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "linuxdeploy")
 SEEN = os.path.join(STATE, "guide-seen")
 ALWAYS = os.path.join(STATE, "guide-always")
+CHOSEN = os.path.join(STATE, "language")
+LANGUAGES = [("ko", "한국어"), ("en", "English"), ("ja", "日本語")]
 APP = "io.github.seungpyo1007.linuxdeploy.guide"
+
+
+def language():
+    """The language chosen in the window, or else the one of the system."""
+    codes = [code for code, _ in LANGUAGES]
+    if os.path.exists(CHOSEN):
+        with open(CHOSEN, encoding="utf-8") as file:
+            code = file.read().strip()
+        if code in codes:
+            return code
+    code = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "en")[:2]
+    return code if code in codes else "en"
 
 
 def load_texts():
     """The texts in the user's language, over the English ones."""
     texts = {}
-    for language in ("en", os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "en"):
-        path = os.path.join(HERE, language[:2] + ".txt")
+    for code in ("en", language()):
+        path = os.path.join(HERE, code + ".txt")
         if os.path.exists(path):
             with open(path, encoding="utf-8") as file:
                 for line in file:
@@ -144,8 +158,9 @@ def in_terminal(command):
 
 
 def start(command):
+    # The commands of LinuxDeploy speak the language of the window.
     subprocess.Popen(command if isinstance(command, list) else shlex.split(command), start_new_session=True,
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                     env=dict(os.environ, LINUXDEPLOY_LANGUAGE=language()), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def current_look():
@@ -199,6 +214,7 @@ def main():
 
     tools = TOOLS[desktop()]
     look = current_look()
+    view = {}
     shortcuts = KEYS[look or desktop()]
     plain = Pango.AttrList()
     plain.insert(Pango.attr_insert_hyphens_new(False))
@@ -358,12 +374,29 @@ def main():
             yield tiles
         yield card(t("Wall_Own"), t("Wall_Own_Hint"), button(t("Wall_Choose"), own))
 
+    def choose_language(code):
+        os.makedirs(STATE, exist_ok=True)
+        with open(CHOSEN, "w", encoding="utf-8") as file:
+            file.write(code + "\n")
+        TEXTS.clear()
+        TEXTS.update(load_texts())
+        view["fill"](view["steps"].get_selected_row().get_index())
+
     def settings_page():
+        # Both names, for somebody who cannot read the language in use.
+        name = t("Set_Language") if language() == "en" else t("Set_Language") + " (Language)"
+        yield card(name, t("Set_Language_Hint"),
+                   *[button(title, lambda c=code: choose_language(c), code == language()) for code, title in LANGUAGES])
+        if exists("linuxdeploy-language") and (os.environ.get("LANG") or "en")[:2] != language():
+            yield card(t("Set_System"), t("Set_System_Hint"),
+                       button(t("Set_Apply"), lambda: start(in_terminal("linuxdeploy-language " + language()))))
         for key in ("Wifi", "Bluetooth", "Sound", "Settings"):
             command = tools.get(key.lower())
             if command and exists(command):
                 yield card(t("Set_" + key), t("Set_" + key + "_Hint"), button(t("Open"), lambda c=command: start(c)))
-        if exists("fcitx5"):
+        # Only the way to type that is installed, whatever the language of the window.
+        engine = {"ko": "hangul", "ja": "mozc"}.get(language())
+        if exists("fcitx5") and (not engine or os.path.exists("/usr/share/fcitx5/addon/" + engine + ".conf")):
             yield card(t("Set_Input"), t("Set_Input_Hint"), keys("Ctrl+Space"))
         if desktop() == "hyprland" and not look and exists("hyprpaper"):
             # The other setups have their own way to change it.
@@ -480,7 +513,7 @@ def main():
         style.load_from_string(css)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 100)
 
-        window = Gtk.ApplicationWindow(application=app, title=t("Title"), default_width=1080, default_height=720)
+        window = Gtk.ApplicationWindow(application=app, title="LinuxDeploy", default_width=1080, default_height=720)
         window.add_css_class("guide")
         bar = Gtk.HeaderBar(title_widget=Gtk.Box())
         bar.pack_start(text("LinuxDeploy", "title", False))
@@ -489,90 +522,97 @@ def main():
             bar.set_decoration_layout(":close")
         window.set_titlebar(bar)
 
-        names = []
-        steps = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE, width_request=232)
-        steps.add_css_class("steps")
-        # Arrow keys go from step to step; Tab goes on to the page.
-        steps.set_tab_behavior(Gtk.ListTabBehavior.ITEM)
-        stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=120, vexpand=True, hexpand=True)
-        for name, icon, build in pages:
-            row = Gtk.Box()
-            pill = Gtk.Box()
-            pill.add_css_class("pill")
-            row.append(pill)
-            image = Gtk.Image(icon_name=icon, margin_end=14)
-            row.append(image)
-            names.append(text(t("Step_" + name), None, False))
-            row.append(names[-1])
-            row.set_tooltip_text(t("Step_" + name))
-            steps.append(row)
+        def fill(place=0):
+            """Makes everything in the window, again after another language was chosen."""
+            names = []
+            steps = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE, width_request=232)
+            steps.add_css_class("steps")
+            # Arrow keys go from step to step; Tab goes on to the page.
+            steps.set_tab_behavior(Gtk.ListTabBehavior.ITEM)
+            stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=120, vexpand=True, hexpand=True)
+            for name, icon, build in pages:
+                row = Gtk.Box()
+                pill = Gtk.Box()
+                pill.add_css_class("pill")
+                row.append(pill)
+                image = Gtk.Image(icon_name=icon, margin_end=14)
+                row.append(image)
+                names.append(text(t("Step_" + name), None, False))
+                row.append(names[-1])
+                row.set_tooltip_text(t("Step_" + name))
+                steps.append(row)
 
-            page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-            page.add_css_class("page")
-            page.append(text(t(name + "_Title"), "headline"))
-            about = text(t(name + "_About"))
-            about.set_margin_bottom(16)
-            page.append(about)
-            for item in build():
-                page.append(item)
-            stack.add_child(Gtk.ScrolledWindow(child=page, hscrollbar_policy=Gtk.PolicyType.NEVER))
+                page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+                page.add_css_class("page")
+                page.append(text(t(name + "_Title"), "headline"))
+                about = text(t(name + "_About"))
+                about.set_margin_bottom(16)
+                page.append(about)
+                for item in build():
+                    page.append(item)
+                stack.add_child(Gtk.ScrolledWindow(child=page, hscrollbar_policy=Gtk.PolicyType.NEVER))
 
-        back = button(t("Back"), lambda: go(-1))
-        forward = button(t("Next"), lambda: go(1), True)
-        always = Gtk.CheckButton(label=t("Always"), active=os.path.exists(ALWAYS), hexpand=True)
+            back = button(t("Back"), lambda: go(-1))
+            forward = button(t("Next"), lambda: go(1), True)
+            always = Gtk.CheckButton(label=t("Always"), active=os.path.exists(ALWAYS), hexpand=True)
 
-        def remember(item):
-            if item.get_active():
-                open(ALWAYS, "w").close()
-            elif os.path.exists(ALWAYS):
-                os.remove(ALWAYS)
+            def remember(item):
+                if item.get_active():
+                    open(ALWAYS, "w").close()
+                elif os.path.exists(ALWAYS):
+                    os.remove(ALWAYS)
 
-        def go(way):
-            place = steps.get_selected_row().get_index() + way
-            if place == len(pages):
-                window.close()
-            else:
-                steps.select_row(steps.get_row_at_index(place))
-
-        def show(_, row):
-            if row:
-                stack.set_visible_child(stack.get_pages()[row.get_index()].get_child())
-                back.set_sensitive(row.get_index() > 0)
-                forward.set_label(t("Done") if row.get_index() == len(pages) - 1 else t("Next"))
-
-        def fold(_, width, height):
-            # A narrow window keeps the symbols of the steps, like the window in Windows.
-            wide = width >= 820
-            if names[0].get_visible() != wide:
-                for name in names:
-                    name.set_visible(wide)
-                steps.set_size_request(232 if wide else 48, -1)
-                foot.set_margin_start(36 if wide else 20)
-                if wide:
-                    window.remove_css_class("narrow")
+            def go(way):
+                place = steps.get_selected_row().get_index() + way
+                if place == len(pages):
+                    window.close()
                 else:
-                    window.add_css_class("narrow")
+                    steps.select_row(steps.get_row_at_index(place))
 
-        always.connect("toggled", remember)
-        steps.connect("row-selected", show)
-        steps.select_row(steps.get_row_at_index(0))
+            def show(_, row):
+                if row:
+                    stack.set_visible_child(stack.get_pages()[row.get_index()].get_child())
+                    back.set_sensitive(row.get_index() > 0)
+                    forward.set_label(t("Done") if row.get_index() == len(pages) - 1 else t("Next"))
 
-        foot = Gtk.Box(spacing=8, margin_start=36, margin_end=24, margin_top=12, margin_bottom=16)
-        for item in (always, back, forward):
-            foot.append(item)
-        for item in (back, forward):
-            item.set_size_request(112, -1)
-        layer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
-        layer.add_css_class("layer")
-        layer.append(stack)
-        layer.append(foot)
-        body = Gtk.Box()
-        body.append(steps)
-        body.append(layer)
-        window.set_child(body)
+            def fold(_, width, height):
+                # A narrow window keeps the symbols of the steps, like the window in Windows.
+                wide = width >= 820
+                if names[0].get_visible() != wide:
+                    for name in names:
+                        name.set_visible(wide)
+                    steps.set_size_request(232 if wide else 48, -1)
+                    foot.set_margin_start(36 if wide else 20)
+                    if wide:
+                        window.remove_css_class("narrow")
+                    else:
+                        window.add_css_class("narrow")
+
+            always.connect("toggled", remember)
+            steps.connect("row-selected", show)
+            steps.select_row(steps.get_row_at_index(place))
+
+            foot = Gtk.Box(spacing=8, margin_start=36, margin_end=24, margin_top=12, margin_bottom=16)
+            for item in (always, back, forward):
+                foot.append(item)
+            for item in (back, forward):
+                item.set_size_request(112, -1)
+            layer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+            layer.add_css_class("layer")
+            layer.append(stack)
+            layer.append(foot)
+            body = Gtk.Box()
+            body.append(steps)
+            body.append(layer)
+            window.set_child(body)
+            view.update(fold=fold, steps=steps)
+            if window.get_width():
+                fold(None, window.get_width(), 0)
+            forward.grab_focus()
+        view["fill"] = fill
+        fill()
         window.present()
-        window.get_surface().connect("layout", fold)
-        forward.grab_focus()
+        window.get_surface().connect("layout", lambda *size: view["fold"](*size))
 
         os.makedirs(STATE, exist_ok=True)
         open(SEEN, "w").close()

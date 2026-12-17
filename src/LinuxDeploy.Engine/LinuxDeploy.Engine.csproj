@@ -108,6 +108,12 @@
     <EmbeddedResource Include="Providers\Arch\guide\guide.desktop">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/guide.desktop</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\guide\icon.svg">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/icon.svg</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\guide\linuxdeploy-language">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/linuxdeploy-language</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\guide\ja.txt">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/ja.txt</LogicalName>
     </EmbeddedResource>

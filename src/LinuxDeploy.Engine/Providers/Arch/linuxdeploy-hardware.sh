@@ -77,7 +77,7 @@ if [ "$report" = yes ]; then
     exit 0
 fi
 
-case "${LANG:-}" in
+case "${LINUXDEPLOY_LANGUAGE:-${LANG:-}}" in
     ko*)
         works='드라이버 있음'; missing='드라이버 없음'
         more='잘 되는지 알려 주려면: linuxdeploy-hardware --report'

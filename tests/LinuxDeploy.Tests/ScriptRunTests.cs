@@ -597,7 +597,9 @@ echo $? > ""$SB/exit.txt""
                     box.Run();
                     Check.Equal(0, box.ExitCode, desktop + ": " + box.Output);
                     string entry = box.Read("target/usr/share/applications/io.github.seungpyo1007.linuxdeploy.guide.desktop");
-                    Check.Equal(desktop != "none", entry != null && entry.Contains("\nExec=linuxdeploy-guide\n"), desktop + ": program menu");
+                    Check.Equal(desktop != "none", entry != null && entry.Contains("\nName=LinuxDeploy\n") && entry.Contains("\nExec=linuxdeploy-guide\n"), desktop + ": program menu");
+                    Check.Equal(desktop != "none", box.Read("target/usr/share/linuxdeploy/guide/linuxdeploy-language") != null, desktop + ": language");
+                    Check.Equal(desktop != "none", box.Read("target/usr/share/linuxdeploy/guide/icon.svg") != null, desktop + ": icon");
                     Check.Equal(desktop != "none", box.Read("target/usr/share/linuxdeploy/guide/linuxdeploy-guide") != null, desktop + ": program");
 
                     // Hyprland does not look into the folder for this; its own settings start the guide.

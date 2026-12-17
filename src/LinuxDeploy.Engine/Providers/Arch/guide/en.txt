@@ -1,4 +1,3 @@
-Title = First steps in Linux
 Open = Open
 Copy = Copy
 Run = Try it
@@ -78,6 +77,11 @@ Programs_Note = Commands that start with sudo ask for your login password. Nothi
 
 Settings_Title = Settings you use often
 Settings_About = Open what you need from here.
+Set_Language = Language
+Set_Language_Hint = The language of this window. It changes right away.
+Set_System = All of Linux in this language
+Set_System_Hint = Changes the desktop, the programs and the login screen too. It appears after a restart.
+Set_Apply = Apply
 Set_Wifi = Wi-Fi
 Set_Wifi_Hint = Connect to another network.
 Set_Bluetooth = Bluetooth
@@ -129,4 +133,4 @@ Help_Update_Hint = Gets what is new in LinuxDeploy, and updates the system.
 Help_Wiki = ArchWiki
 Help_Wiki_Hint = Has an answer to almost every question about Linux.
 Help_Again = Open this guide again
-Help_Again_Hint = Find "First steps in Linux" among the programs.
+Help_Again_Hint = Find "LinuxDeploy" among the programs.

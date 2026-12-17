@@ -20,7 +20,7 @@ fi
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
 look="${XDG_DATA_HOME:-$HOME/.local/share}/linuxdeploy/look"
 
-case "${LANG:-}" in
+case "${LINUXDEPLOY_LANGUAGE:-${LANG:-}}" in
     ko*) t_start='LinuxDeploy가 깐 Linux를 최신 상태로 만들어요. 로그인 비밀번호를 물어봐요. 칠 때 화면에는 아무것도 안 나와요.'
         t_get='새 파일을 받고 있어요.' t_packages='시스템을 업데이트하고 필요한 프로그램을 깔아요.' t_files='새 기능을 넣어요.'
         t_settings='Hyprland 설정에 새 기능을 연결해요. 원래 파일은 hyprland.lua.before-update로 남겨요.'
@@ -91,7 +91,7 @@ run sudo install -d "$guide" /etc/xdg/autostart
 for file in "$source"/guide/*; do
     case "$(basename "$file")" in
         guide.desktop) run sudo install -Dm644 "$file" "/usr/share/applications/$entry" ;;
-        linuxdeploy-guide) run sudo install -m755 "$file" "$guide/" && run sudo ln -sf "$guide/linuxdeploy-guide" /usr/local/bin/linuxdeploy-guide ;;
+        linuxdeploy-guide | linuxdeploy-language) run sudo install -m755 "$file" "$guide/" && run sudo ln -sf "$guide/$(basename "$file")" /usr/local/bin/ ;;
         linuxdeploy-look | linuxdeploy-login)
             if [ "$desktop" = hyprland ]; then
                 run sudo install -m755 "$file" "$guide/" && run sudo ln -sf "$guide/$(basename "$file")" /usr/local/bin/

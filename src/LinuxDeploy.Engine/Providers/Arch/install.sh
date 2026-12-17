@@ -327,6 +327,8 @@ if [ -d "$STATE/guide" ]; then
     run chmod 644 "$guide"/*
     run chmod 755 "$guide" "$guide/linuxdeploy-guide"
     run ln -sf /usr/share/linuxdeploy/guide/linuxdeploy-guide "$TARGET/usr/local/bin/linuxdeploy-guide"
+    run chmod 755 "$guide/linuxdeploy-language"
+    run ln -sf /usr/share/linuxdeploy/guide/linuxdeploy-language "$TARGET/usr/local/bin/linuxdeploy-language"
     if [ "$LD_DESKTOP" = hyprland ]; then
         run chmod 755 "$guide/linuxdeploy-look"
         run ln -sf /usr/share/linuxdeploy/guide/linuxdeploy-look "$TARGET/usr/local/bin/linuxdeploy-look"

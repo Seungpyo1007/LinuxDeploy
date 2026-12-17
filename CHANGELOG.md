@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   also offers two that others made, and each setup brings the one that goes
   with it.
 - Two more designs of the login screen after Material 3, light and dark.
+- The guide is called LinuxDeploy, with its icon, like the window in Windows.
+  Its language can be changed in its settings, and for all of Linux with
+  `linuxdeploy-language`.
 - One command brings a Linux that an earlier version installed up to date
   (`tools/update-linux.sh`).
 - Three well-known Hyprland setups to choose from in the guide: end-4,

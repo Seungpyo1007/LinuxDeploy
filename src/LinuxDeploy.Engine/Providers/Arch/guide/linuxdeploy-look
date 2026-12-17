@@ -21,7 +21,7 @@ written_later=(hypr quickshell gtk-3.0 gtk-4.0 qt5ct qt6ct kdeglobals Kvantum ma
     waybar rofi fuzzel mako swaync kitty foot fish btop fastfetch starship.toml xsettingsd wlogout)
 
 declare -A words
-case "${LANG:-}" in
+case "${LINUXDEPLOY_LANGUAGE:-${LANG:-}}" in
     ko*) words=(
         [about]='%s 설정을 설치해요.\n\n- 이 설정을 만든 사람들의 설치 프로그램을 실행해요. LinuxDeploy가 만든 것이 아니에요.\n- 프로그램을 많이 깔아서 10분에서 1시간쯤 걸려요. 10 GB쯤 비어 있어야 해요.\n- 지금 설정은 먼저 백업하고, 언제든 되돌릴 수 있어요.\n- 로그인 비밀번호를 물어봐요. 칠 때 화면에는 아무것도 안 나와요.'
         [go]='시작하려면 Enter, 그만두려면 Ctrl+C를 누르세요.'

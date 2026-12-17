@@ -1,4 +1,3 @@
-Title = Linux 첫걸음
 Open = 열기
 Copy = 복사
 Run = 실행해 보기
@@ -78,6 +77,11 @@ Programs_Note = sudo가 붙은 명령은 로그인 비밀번호를 물어봐요.
 
 Settings_Title = 자주 쓰는 설정
 Settings_About = 필요한 것을 바로 열 수 있어요.
+Set_Language = 언어
+Set_Language_Hint = 이 창의 언어예요. 고르면 바로 바뀌어요.
+Set_System = Linux 전체도 이 언어로
+Set_System_Hint = 바탕 화면, 프로그램, 로그인 화면도 바꿔요. 다시 시작하면 적용돼요.
+Set_Apply = 적용
 Set_Wifi = Wi-Fi
 Set_Wifi_Hint = 다른 네트워크에 연결해요.
 Set_Bluetooth = 블루투스
@@ -129,4 +133,4 @@ Help_Update_Hint = LinuxDeploy에 새로 생긴 기능을 받고 시스템도 �
 Help_Wiki = ArchWiki
 Help_Wiki_Hint = Linux에 대한 거의 모든 답이 있는 영어 문서예요.
 Help_Again = 이 안내 다시 열기
-Help_Again_Hint = 프로그램 찾기에서 "Linux 첫걸음"을 찾으세요.
+Help_Again_Hint = 프로그램 찾기에서 "LinuxDeploy"를 찾으세요.

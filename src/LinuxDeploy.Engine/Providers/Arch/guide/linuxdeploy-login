@@ -13,7 +13,7 @@ set -uo pipefail
 themes=/usr/share/sddm/themes
 settings=/etc/sddm.conf.d/linuxdeploy.conf
 
-case "${LANG:-}" in
+case "${LINUXDEPLOY_LANGUAGE:-${LANG:-}}" in
     ko*) t_get='로그인 화면을 받고 있어요.' t_done='로그인 화면을 바꿨어요. 다음에 로그인할 때 나와요.' t_failed='이 로그인 화면은 이 PC에서 열리지 않아서 바꾸지 않았어요.' ;;
     ja*) t_get='ログイン画面を取得しています。' t_done='ログイン画面を変えました。次のログインから表示されます。' t_failed='このログイン画面はこの PC で開けないため、変えませんでした。' ;;
     *) t_get='Getting the login screen.' t_done='The login screen is changed. It appears at the next login.' t_failed='This login screen does not open on this computer, so nothing was changed.' ;;

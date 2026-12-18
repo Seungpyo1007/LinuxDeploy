@@ -20,7 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A login screen of its own on Hyprland, with an on-screen keyboard. The guide
   also offers two that others made, and each setup brings the one that goes
   with it.
-- Two more designs of the login screen after Material 3, light and dark.
+- Two more designs of the login screen after Material 3, light and dark, in
+  eight colours or in the colour of the wallpaper.
 - The guide is called LinuxDeploy, with its icon, like the window in Windows.
   Its language can be changed in its settings, and for all of Linux with
   `linuxdeploy-language`.

@@ -23,12 +23,17 @@ Rectangle {
     })[language] || { password: "Enter your password", wrong: "Wrong password", caps: "Caps Lock is on", sleep: "Sleep", restart: "Restart", off: "Shut Down",
                       desktop: "Desktop", keyboard: "On-screen keyboard", open: "Log in", date: "dddd, MMMM d" }
 
-    // The colours by their roles in Material 3.
+    // One colour decides all the others, by their roles in Material 3. It is
+    // given as its place on the colour wheel, from 0 to 359.
+    readonly property real hue: (((Number(config.hue) || (dark ? 265 : 155)) % 360) + 360) % 360 / 360
+    function tone(saturation, lightness, alpha) { return Qt.hsla(hue, saturation, lightness, alpha === undefined ? 1 : alpha) }
     readonly property var ink: dark
-        ? ({ sky: "#14121a", surface: "#e6211f28", field: "#322f3b", tile: "#e62b2933", badge: "#4a4458", text: "#e7e0ec", soft: "#b5aec2",
-             primary: "#d0bcff", onPrimary: "#37275e", clock: "#e8def8", clock2: "#cbbfe3", wrong: "#ffb4ab" })
-        : ({ sky: "#f3eecb", surface: "#f2f2f8f0", field: "#dcecdf", tile: "#f2eaf3ea", badge: "#bfe6c8", text: "#14372a", soft: "#50705f",
-             primary: "#17503b", onPrimary: "#ffffff", clock: "#123f2f", clock2: "#2b6149", wrong: "#ba1a1a" })
+        ? ({ sky: tone(0.20, 0.09), surface: tone(0.16, 0.14, 0.9), field: tone(0.13, 0.22), tile: tone(0.14, 0.18, 0.9), badge: tone(0.14, 0.31),
+             text: tone(0.30, 0.90), soft: tone(0.15, 0.72), primary: tone(1.0, 0.87), onPrimary: tone(0.42, 0.26),
+             clock: tone(0.55, 0.92), clock2: tone(0.40, 0.82), wrong: "#ffb4ab" })
+        : ({ sky: tone(0.50, 0.92), surface: tone(0.30, 0.96, 0.95), field: tone(0.30, 0.89), tile: tone(0.28, 0.93, 0.95), badge: tone(0.45, 0.83),
+             text: tone(0.47, 0.15), soft: tone(0.17, 0.38), primary: tone(0.55, 0.20), onPrimary: "#ffffff",
+             clock: tone(0.55, 0.16), clock2: tone(0.39, 0.27), wrong: "#ba1a1a" })
 
     property int person: Math.max(userModel.lastIndex, 0)
     property int session: Math.max(sessionModel.lastIndex, 0)
@@ -81,21 +86,21 @@ Rectangle {
         PathSvg { path: line + " V800 H0 Z" }
     }
     Shape {
-        visible: !root.dark
+        visible: !root.dark && !config.background
         width: 1280
         height: 800
         transform: Scale { xScale: root.width / 1280; yScale: root.height / 800 }
         preferredRendererType: Shape.CurveRenderer
-        Hill { top: "#cbd6a4"; bottom: "#c3cf98"; line: "M0 300 C140 250 250 330 400 320 S700 210 860 285 S1130 320 1280 265" }
-        Hill { top: "#aec590"; bottom: "#b4c78f"; line: "M0 400 C180 380 330 260 520 262 S860 400 1010 372 S1200 350 1280 380" }
-        Hill { top: "#8fb183"; bottom: "#8aa878"; line: "M0 455 C170 500 300 430 470 425 S760 560 930 520 S1180 430 1280 440" }
-        Hill { top: "#69957a"; bottom: "#5b8468"; line: "M0 545 C150 500 280 520 420 560 S720 680 900 630 S1170 520 1280 530" }
-        Hill { top: "#477861"; bottom: "#2f6150"; line: "M0 640 C200 590 340 650 520 690 S880 740 1040 680 S1210 610 1280 600" }
+        Hill { top: root.tone(0.36, 0.78); bottom: root.tone(0.34, 0.74); line: "M0 300 C140 250 250 330 400 320 S700 210 860 285 S1130 320 1280 265" }
+        Hill { top: root.tone(0.32, 0.68); bottom: root.tone(0.30, 0.66); line: "M0 400 C180 380 330 260 520 262 S860 400 1010 372 S1200 350 1280 380" }
+        Hill { top: root.tone(0.24, 0.60); bottom: root.tone(0.22, 0.56); line: "M0 455 C170 500 300 430 470 425 S760 560 930 520 S1180 430 1280 440" }
+        Hill { top: root.tone(0.20, 0.50); bottom: root.tone(0.20, 0.44); line: "M0 545 C150 500 280 520 420 560 S720 680 900 630 S1170 520 1280 530" }
+        Hill { top: root.tone(0.26, 0.38); bottom: root.tone(0.34, 0.28); line: "M0 640 C200 590 340 650 520 690 S880 740 1040 680 S1210 610 1280 600" }
     }
     component Glow: Shape {
         id: glow
         property color shade
-        visible: root.dark
+        visible: root.dark && !config.background
         height: width
         ShapePath {
             strokeColor: "transparent"
@@ -109,8 +114,8 @@ Rectangle {
             PathRectangle { width: glow.width; height: glow.width }
         }
     }
-    Glow { width: root.width * 0.8; x: -width * 0.3; y: root.height - width * 0.62; shade: "#8c2f4a86" }
-    Glow { width: root.width * 0.8; x: root.width - width * 0.66; y: -width * 0.42; shade: "#8c74408a" }
+    Glow { width: root.width * 0.8; x: -width * 0.3; y: root.height - width * 0.62; shade: Qt.hsla((root.hue + 0.86) % 1, 0.48, 0.36, 0.55) }
+    Glow { width: root.width * 0.8; x: root.width - width * 0.66; y: -width * 0.42; shade: Qt.hsla((root.hue + 0.08) % 1, 0.37, 0.40, 0.55) }
 
     Image {
         anchors.fill: parent
@@ -118,6 +123,13 @@ Rectangle {
         fillMode: Image.PreserveAspectCrop
         sourceSize.height: root.height
         asynchronous: true
+    }
+    // Over a picture, so that the clock stays readable on any of them.
+    Rectangle {
+        anchors.fill: parent
+        visible: !!config.background
+        color: root.ink.sky
+        opacity: 0.45
     }
 
     component Words: Text {

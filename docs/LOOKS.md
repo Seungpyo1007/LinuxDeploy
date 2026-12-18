@@ -47,23 +47,22 @@ for the guide.
 ## Login screens
 
 On Hyprland the login screen is LinuxDeploy's own. The page offers it in two
-more designs, Material and Material Dark. Their arrangement follows
+more designs, Material and Material Dark, each in eight colours or in the
+colour that stands out in the wallpaper, with that wallpaper behind it. Their arrangement follows
 `material-you` of [qylock](https://github.com/Darkkal44/qylock) (GPL-3.0). The
 code and the backgrounds are drawn for LinuxDeploy, so no picture or font of
 somebody else comes with them.
 
 The page also offers two that others made, both under the GPL-3.0:
 
-| Screen | Goes with |
-| --- | --- |
-| [Silent](https://github.com/uiriansan/SilentSDDM) | end-4 and ML4W, with the wallpaper they start with |
-| [Astronaut](https://github.com/Keyitdev/sddm-astronaut-theme) | Caelestia |
+- [Silent](https://github.com/uiriansan/SilentSDDM)
+- [Astronaut](https://github.com/Keyitdev/sddm-astronaut-theme)
 
 `linuxdeploy-login set silent` copies a version that was tried to
 `/usr/share/sddm/themes` and runs none of its scripts. The screen is opened as
 a test first. When it does not load, the one in use stays, because nobody
-could log in with it. Installing a setup changes the login screen as well, and
-going back brings LinuxDeploy's.
+could log in with it. Installing a setup changes the login screen to Material Dark with the
+wallpaper the setup starts with, and going back brings LinuxDeploy's.
 
 ## Left out
 
@@ -71,4 +70,16 @@ HyDE is as well known as these, but its installer also changes GRUB, the
 login screen and the settings of pacman, which would get in the way of the
 boot menu and could not be taken back.
 
-The pictures in `docs/assets/looks` were taken in a virtual machine.
+## Pictures and licences
+
+The licence of a setup or a login screen covers its code. It does not say
+whose the wallpapers are that come with it, and their makers do not always
+know. For that reason:
+
+- LinuxDeploy contains no file of them. They are copied from their makers
+  when somebody chooses them.
+- `docs/assets/looks` holds pictures only of what LinuxDeploy draws itself,
+  taken in a virtual machine. For what others made, the guide shows the
+  picture its maker publishes, from the maker's own address.
+- A screen is added to the list only when its code has a free licence and
+  it shows no characters or marks of games, films or companies.

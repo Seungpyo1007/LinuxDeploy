@@ -754,6 +754,15 @@ echo $? > ""$SB/exit.txt""
                     Check.True(guide[language + ".txt"].Contains("\nLogin_" + name + " = "), language + " has no text for " + name);
                     Check.True(guide["linuxdeploy-login"].Contains("'set " + name + "'"), name + " cannot be set");
                 }
+
+                // Every colour the guide offers has a name and is known to the command.
+                foreach (string colour in new[] { "green", "teal", "blue", "violet", "pink", "red", "orange", "yellow" })
+                {
+                    Check.True(guide[language + ".txt"].Contains("\nColour_" + colour + " = "), language + " has no name for " + colour);
+                    Check.True(guide["linuxdeploy-guide"].Contains("\"" + colour + "\""), "the guide does not offer " + colour);
+                    Check.True(guide["linuxdeploy-login"].Contains(" " + colour + ") hue="), colour + " cannot be set");
+                    Check.True(guide["guide.css"].Contains("button.dot." + colour + " "), colour + " has no dot");
+                }
             }
         }
 

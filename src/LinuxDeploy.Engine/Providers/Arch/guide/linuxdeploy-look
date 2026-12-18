@@ -197,9 +197,10 @@ restart() {
 matching_login() {
     command -v linuxdeploy-login > /dev/null || return 0
     case "$1" in
-        end-4) linuxdeploy-login set silent "$store/end-4/dots/.config/quickshell/ii/assets/images/default_wallpaper.png" ;;
-        caelestia) linuxdeploy-login set astronaut ;;
-        ml4w) linuxdeploy-login set silent "$config/ml4w/wallpapers/default.jpg" ;;
+        # With the wallpaper the look starts with, when it is there, and its colour.
+        end-4) linuxdeploy-login set material-dark "$store/end-4/dots/.config/quickshell/ii/assets/images/default_wallpaper.png" ;;
+        caelestia) linuxdeploy-login set material-dark blue ;;
+        ml4w) linuxdeploy-login set material-dark "$config/ml4w/wallpapers/default.jpg" ;;
         *) linuxdeploy-login set linuxdeploy ;;
     esac || true
 }

@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Changes the login screen (SDDM).
 #
-#   linuxdeploy-login set linuxdeploy|material|material-dark|silent|astronaut [picture]
+#   linuxdeploy-login set linuxdeploy|silent|astronaut [picture]
+#   linuxdeploy-login set material|material-dark [colour|picture]
+#
+# A colour is one of green, teal, blue, violet, pink, red, orange and yellow.
+# With a picture, Material takes the colour that stands out in it.
 #   linuxdeploy-login current
 #
 # Silent and Astronaut are made by others. They are copied from GitHub; none
@@ -30,6 +34,31 @@ scale() {
         [ -s "$file" ] && { height="$(head -n 1 "$file" | sed -n 's/^[0-9]*x\([0-9]*\).*/\1/p')"; break; }
     done
     awk -v h="${height:-0}" 'BEGIN { s = h / 1000; if (s < 1) s = 1; printf "%.2f", s }'
+}
+
+# Where on the colour wheel the colour lies that stands out in a picture.
+hue_of() {
+    python3 - "$1" 2> /dev/null << 'PYTHON'
+import colorsys
+import sys
+
+import gi
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf
+
+picture = GdkPixbuf.Pixbuf.new_from_file_at_scale(sys.argv[1], 64, 64, False)
+dots, step, row = picture.get_pixels(), picture.get_n_channels(), picture.get_rowstride()
+found = [0.0] * 36
+for y in range(picture.get_height()):
+    for x in range(picture.get_width()):
+        place = y * row + x * step
+        hue, lightness, saturation = colorsys.rgb_to_hls(dots[place] / 255, dots[place + 1] / 255, dots[place + 2] / 255)
+        # Grey, black and white dots have no colour to speak of.
+        found[int(hue * 36) % 36] += saturation * (1 - abs(2 * lightness - 1))
+if max(found) > 0:
+    best = max(range(36), key=lambda i: found[i - 1] + 2 * found[i] + found[(i + 1) % 36])
+    print(best * 10 + 5)
+PYTHON
 }
 
 # A copy of a theme at a version that was tried.
@@ -80,10 +109,16 @@ set_theme() {
             sudo ln -s ../linuxdeploy/Material.qml "$themes/$name/Main.qml" && sudo ln -s ../linuxdeploy/Keyboard.qml "$themes/$name/" || return 1
             sed "s/^Theme-Id=.*/Theme-Id=$name/" "$themes/linuxdeploy/metadata.desktop" \
                 | sudo tee "$themes/$name/metadata.desktop" > /dev/null || return 1
-            if [ -f "$picture" ]; then sudo install -m644 "$picture" "$themes/$name/picture" || return 1; fi
+            local hue=''
+            case "$picture" in
+                green) hue=155 ;; teal) hue=185 ;; blue) hue=215 ;; violet) hue=265 ;;
+                pink) hue=325 ;; red) hue=5 ;; orange) hue=28 ;; yellow) hue=50 ;;
+                *) if [ -f "$picture" ]; then sudo install -m644 "$picture" "$themes/$name/picture" || return 1; hue="$(hue_of "$picture")"; fi ;;
+            esac
             {
                 printf '[General]\n'
                 if [ "$name" = material-dark ]; then echo 'dark=true'; else echo 'dark=false'; fi
+                if [ -n "$hue" ]; then echo "hue=$hue"; fi
                 if [ -f "$picture" ]; then echo "background=$themes/$name/picture"; fi
             } | sudo tee "$themes/$name/theme.conf" > /dev/null || return 1 ;;
         silent)
@@ -100,8 +135,8 @@ set_theme() {
         astronaut)
             get_theme astronaut https://github.com/Keyitdev/sddm-astronaut-theme abb3163c724935af888ba5ea9ac0c4f22afd8048 || return 1
             sudo mkdir -p /usr/share/fonts/sddm-astronaut && sudo cp -r "$themes/astronaut/Fonts/." /usr/share/fonts/sddm-astronaut/ && sudo fc-cache > /dev/null 2>&1
-            sudo sed -i 's#^ConfigFile=.*#ConfigFile=Themes/black_hole.conf#' "$themes/astronaut/metadata.desktop"
-            printf '[General]\nScreenWidth=""\nScreenHeight=""\nLocale="%s"\n' "${LANG%%.*}" | sudo tee "$themes/astronaut/Themes/black_hole.conf.user" > /dev/null ;;
+            sudo sed -i 's#^ConfigFile=.*#ConfigFile=Themes/astronaut.conf#' "$themes/astronaut/metadata.desktop"
+            printf '[General]\nScreenWidth=""\nScreenHeight=""\nLocale="%s"\n' "${LANG%%.*}" | sudo tee "$themes/astronaut/Themes/astronaut.conf.user" > /dev/null ;;
     esac
 
     opens "$name" "$environment" || { say "$t_failed"; return 1; }

@@ -144,7 +144,17 @@ LOOKS = [
 # Login screens: three of ours, and two that other people made.
 LOGINS = [("linuxdeploy", "LinuxDeploy"), ("material", "Material"), ("material-dark", "Material Dark"),
           ("silent", "Silent"), ("astronaut", "Astronaut")]
-PICTURES = "https://raw.githubusercontent.com/Seungpyo1007/LinuxDeploy/develop/docs/assets/looks/"
+COLOURS = ["green", "teal", "blue", "violet", "pink", "red", "orange", "yellow"]
+# Pictures of what LinuxDeploy draws are its own. What others made is shown
+# with the pictures they publish themselves.
+OWN_PICTURES = "https://raw.githubusercontent.com/Seungpyo1007/LinuxDeploy/develop/docs/assets/looks/"
+PICTURES = {
+    "end-4": "https://github.com/user-attachments/assets/5d4e7d07-d0b4-4406-a4c9-ed7ba90e3fe4",
+    "caelestia": None,
+    "ml4w": "https://ml4w.com/os/screen-2171.jpg",
+    "login-silent": "https://raw.githubusercontent.com/uiriansan/SilentSDDM/8ba4a082409a65465b7221903e91cd4205cceb9c/docs/previews/default.png",
+    "login-astronaut": "https://raw.githubusercontent.com/Keyitdev/sddm-astronaut-theme/abb3163c724935af888ba5ea9ac0c4f22afd8048/Previews/astronaut.png",
+}
 
 def exists(command):
     return shutil.which(shlex.split(command)[0]) is not None
@@ -411,10 +421,19 @@ def main():
 
         def load():
             for name in [look_name for look_name, _, _ in LOOKS] + ["login-" + login_name for login_name, _ in LOGINS]:
+                if name in PICTURES and not PICTURES[name]:
+                    continue
                 try:
-                    with urllib.request.urlopen(PICTURES + name + ".jpg", timeout=20) as answer:
-                        texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(answer.read()))
-                except (OSError, GLib.Error):
+                    with urllib.request.urlopen(PICTURES.get(name, OWN_PICTURES + name + ".jpg"), timeout=20) as answer:
+                        loader = GdkPixbuf.PixbufLoader()
+                        loader.write(answer.read())
+                        loader.close()
+                    # The pictures of others come in any size.
+                    whole = loader.get_pixbuf()
+                    width = min(whole.get_width(), 1280)
+                    small = whole.scale_simple(width, whole.get_height() * width // whole.get_width(), GdkPixbuf.InterpType.BILINEAR)
+                    texture = Gdk.Texture.new_for_pixbuf(small)
+                except (OSError, GLib.Error, AttributeError):
                     continue
                 if name in pictures:
                     GLib.idle_add(show_picture, pictures[name], texture)
@@ -458,6 +477,24 @@ def main():
                 box.add_css_class("card")
                 box.append(picture_of("login-" + name, title))
                 box.append(row)
+                if name.startswith("material"):
+                    # The same screen in another colour, or in that of the wallpaper.
+                    choice = Gtk.Box(spacing=8)
+                    choice.append(text(t("Login_Colour"), "hint", False))
+                    for colour in COLOURS:
+                        dot = Gtk.Button(tooltip_text=t("Colour_" + colour), valign=Gtk.Align.CENTER)
+                        dot.add_css_class("dot")
+                        dot.add_css_class(colour)
+                        dot.connect("clicked", lambda _, n=name, c=colour: start(in_terminal("linuxdeploy-login set " + n + " " + c)))
+                        choice.append(dot)
+                    wallpaper = None if look else current_wallpaper()
+                    if wallpaper and os.path.exists(wallpaper):
+                        match = button(t("Login_Wallpaper"), lambda n=name, w=wallpaper: start(
+                            in_terminal("linuxdeploy-login set " + n + " " + shlex.quote(w))))
+                        match.set_hexpand(True)
+                        match.set_halign(Gtk.Align.END)
+                        choice.append(match)
+                    box.append(choice)
                 yield box
             yield text(t("Login_Note"), "hint")
         threading.Thread(target=load, daemon=True).start()

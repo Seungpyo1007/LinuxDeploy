@@ -70,6 +70,15 @@ HyDE is as well known as these, but its installer also changes GRUB, the
 login screen and the settings of pacman, which would get in the way of the
 boot menu and could not be taken back.
 
+## From the start into the login
+
+The messages of a starting Linux stay on the screen until the login screen
+takes over. Right before SDDM starts, `boot-lines` reads what the screen
+shows, with its colours, into `/run/linuxdeploy`. LinuxDeploy's login screens
+begin with these lines in their places, let them move away upwards, and
+appear from behind them. The lines are used for a minute, so a login screen
+after a logout comes without them. Silent and Astronaut do not have this.
+
 ## Pictures and licences
 
 The licence of a setup or a login screen covers its code. It does not say

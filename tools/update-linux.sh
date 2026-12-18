@@ -103,6 +103,12 @@ done
 if [ "$desktop" = hyprland ]; then
     run sudo install -d /usr/share/sddm/themes/linuxdeploy /etc/sddm.conf.d
     run sudo install -m644 "$source"/login/* /usr/share/sddm/themes/linuxdeploy/
+    # The login screen begins with the last messages of the start.
+    run sudo install -d /etc/systemd/system/sddm.service.d
+    printf '[Service]\nExecStartPre=-/usr/bin/python3 /usr/share/sddm/themes/linuxdeploy/boot-lines\n' | sudo tee /etc/systemd/system/sddm.service.d/linuxdeploy.conf > /dev/null || stop
+    for name in material material-dark; do
+        if [ -d "/usr/share/sddm/themes/$name" ]; then run sudo ln -sf ../linuxdeploy/Boot.qml "/usr/share/sddm/themes/$name/"; fi
+    done
     # A login screen somebody chose stays.
     if [ ! -e /etc/sddm.conf.d/linuxdeploy.conf ]; then
         printf '[General]\nInputMethod=qtvirtualkeyboard\n\n[Theme]\nCurrent=linuxdeploy\n' \

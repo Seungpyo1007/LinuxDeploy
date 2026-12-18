@@ -129,6 +129,12 @@
     <EmbeddedResource Include="Providers\Arch\guide\linuxdeploy-login">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/linuxdeploy-login</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\login\Boot.qml">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.login/Boot.qml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\login\boot-lines">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.login/boot-lines</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\login\Keyboard.qml">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.login/Keyboard.qml</LogicalName>
     </EmbeddedResource>

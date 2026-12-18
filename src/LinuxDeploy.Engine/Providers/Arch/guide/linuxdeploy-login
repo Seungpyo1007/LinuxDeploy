@@ -106,7 +106,7 @@ set_theme() {
         material | material-dark)
             # The files stay with those of linuxdeploy, so updates reach them.
             sudo rm -rf "${themes:?}/$name" && sudo mkdir -p "$themes/$name" || return 1
-            sudo ln -s ../linuxdeploy/Material.qml "$themes/$name/Main.qml" && sudo ln -s ../linuxdeploy/Keyboard.qml "$themes/$name/" || return 1
+            sudo ln -s ../linuxdeploy/Material.qml "$themes/$name/Main.qml" && sudo ln -s ../linuxdeploy/Keyboard.qml ../linuxdeploy/Boot.qml "$themes/$name/" || return 1
             sed "s/^Theme-Id=.*/Theme-Id=$name/" "$themes/linuxdeploy/metadata.desktop" \
                 | sudo tee "$themes/$name/metadata.desktop" > /dev/null || return 1
             local hue=''

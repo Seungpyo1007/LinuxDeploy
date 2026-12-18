@@ -208,8 +208,14 @@ Rectangle {
         MouseArea { id: touch; anchors.fill: parent; hoverEnabled: true; onClicked: tile.chosen() }
     }
 
+    // The messages of a starting Linux lead into the screen. It works without.
+    Loader { id: intro; anchors.fill: parent; z: 1000; source: "Boot.qml" }
+    readonly property real arrive: intro.item ? Math.max(0, (intro.item.progress - 0.4) / 0.6) : 1
+
     Grid {
         id: all
+        opacity: root.arrive
+        transform: Translate { y: (1 - root.arrive) * 40 * root.s }
         columns: root.upright ? 1 : 2
         spacing: (root.upright ? 44 : 92) * root.s
         horizontalItemAlignment: Grid.AlignHCenter

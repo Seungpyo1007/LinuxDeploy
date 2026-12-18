@@ -737,6 +737,9 @@ echo $? > ""$SB/exit.txt""
                     Check.Equal(desktop == "hyprland", settings != null && settings.Contains("\nCurrent=linuxdeploy\n"), desktop + ": settings");
                     Check.Equal(desktop == "hyprland", box.Read("target/usr/share/sddm/themes/linuxdeploy/Main.qml") != null, desktop + ": screen");
                     Check.Equal(desktop == "hyprland", box.Read("target/usr/share/sddm/themes/linuxdeploy/Material.qml") != null, desktop + ": Material screen");
+                    string unit = box.Read("target/etc/systemd/system/sddm.service.d/linuxdeploy.conf");
+                    Check.Equal(desktop == "hyprland", unit != null && unit.Contains("ExecStartPre=-/usr/bin/python3 /usr/share/sddm/themes/linuxdeploy/boot-lines"), desktop + ": messages");
+                    Check.Equal(desktop == "hyprland", box.Read("target/usr/share/sddm/themes/linuxdeploy/Boot.qml") != null, desktop + ": Boot.qml");
                     if (desktop == "hyprland")
                     {
                         // The keyboard on the screen is useless without its package.

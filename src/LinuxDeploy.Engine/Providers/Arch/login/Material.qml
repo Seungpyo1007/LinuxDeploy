@@ -208,7 +208,7 @@ Rectangle {
         MouseArea { id: touch; anchors.fill: parent; hoverEnabled: true; onClicked: tile.chosen() }
     }
 
-    // The messages of a starting Linux lead into the screen. It works without.
+    // The screen appears out of black. It works without.
     Loader { id: intro; anchors.fill: parent; z: 1000; source: "Boot.qml" }
     readonly property real arrive: intro.item ? Math.max(0, (intro.item.progress - 0.4) / 0.6) : 1
 

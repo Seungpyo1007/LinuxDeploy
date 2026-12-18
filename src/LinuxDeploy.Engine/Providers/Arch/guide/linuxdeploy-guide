@@ -400,6 +400,28 @@ def main():
         if exists("linuxdeploy-language") and (os.environ.get("LANG") or "en")[:2] != language():
             yield card(t("Set_System"), t("Set_System_Hint"),
                        button(t("Set_Apply"), lambda: start(in_terminal("linuxdeploy-language " + language()))))
+        if exists("linuxdeploy-boot-animation") and os.path.exists("/usr/share/pixmaps/archlinux-logo.svg"):
+            # What the start looks like with it, drawn here with the logo of this system.
+            sample = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=26, height_request=200)
+            sample.add_css_class("bootsample")
+            mark = Gtk.Picture.new_for_filename("/usr/share/pixmaps/archlinux-logo.svg")
+            mark.set_size_request(-1, 64)
+            mark.set_can_shrink(True)
+            mark.set_vexpand(True)
+            mark.set_valign(Gtk.Align.END)
+            sample.append(mark)
+            bar = Gtk.ProgressBar(fraction=0.62, width_request=110, halign=Gtk.Align.CENTER, vexpand=True, valign=Gtk.Align.START)
+            sample.append(bar)
+            switch = Gtk.Switch(active=os.path.exists("/etc/mkinitcpio.conf.d/linuxdeploy-animation.conf"), valign=Gtk.Align.CENTER)
+            switch.connect("notify::active", lambda item, _: start(
+                in_terminal("linuxdeploy-boot-animation " + ("on" if item.get_active() else "off"))))
+            row = card(t("Set_Animation"), t("Set_Animation_Hint"), switch)
+            row.remove_css_class("card")
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            box.add_css_class("card")
+            box.append(sample)
+            box.append(row)
+            yield box
         for key in ("Wifi", "Bluetooth", "Sound", "Settings"):
             command = tools.get(key.lower())
             if command and exists(command):

@@ -45,3 +45,7 @@ window.guide button.dot.green { background-color: #4fae84; } window.guide button
 window.guide button.dot.blue { background-color: #5a94e6; } window.guide button.dot.violet { background-color: #9a7be8; }
 window.guide button.dot.pink { background-color: #e079b9; } window.guide button.dot.red { background-color: #e5695f; }
 window.guide button.dot.orange { background-color: #e8924a; } window.guide button.dot.yellow { background-color: #d9b93f; }
+
+window.guide .bootsample { background: #000000; border-radius: 5px; padding: 30px 0; }
+window.guide .bootsample progressbar trough { min-height: 3px; background: #3a3a3a; border: none; border-radius: 2px; }
+window.guide .bootsample progressbar progress { min-height: 3px; background: #ffffff; border: none; border-radius: 2px; }

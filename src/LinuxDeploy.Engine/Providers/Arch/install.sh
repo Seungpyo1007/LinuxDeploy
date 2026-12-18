@@ -327,7 +327,8 @@ if [ -d "$STATE/guide" ]; then
     run chmod 644 "$guide"/*
     run chmod 755 "$guide" "$guide/linuxdeploy-guide"
     run ln -sf /usr/share/linuxdeploy/guide/linuxdeploy-guide "$TARGET/usr/local/bin/linuxdeploy-guide"
-    run chmod 755 "$guide/linuxdeploy-language"
+    run chmod 755 "$guide/linuxdeploy-language" "$guide/linuxdeploy-boot-animation"
+    run ln -sf /usr/share/linuxdeploy/guide/linuxdeploy-boot-animation "$TARGET/usr/local/bin/linuxdeploy-boot-animation"
     run ln -sf /usr/share/linuxdeploy/guide/linuxdeploy-language "$TARGET/usr/local/bin/linuxdeploy-language"
     if [ "$LD_DESKTOP" = hyprland ]; then
         run chmod 755 "$guide/linuxdeploy-look"
@@ -356,9 +357,6 @@ if [ "$LD_DESKTOP" = hyprland ] && [ -d "$STATE/login" ]; then
     run chmod 755 "$TARGET/usr/share/sddm/themes/linuxdeploy"
     run chmod 644 "$TARGET/usr/share/sddm/themes/linuxdeploy"/*
     printf '[General]\nInputMethod=qtvirtualkeyboard\n\n[Theme]\nCurrent=linuxdeploy\n' > "$TARGET/etc/sddm.conf.d/linuxdeploy.conf"
-    # The login screen begins with the last messages of the start.
-    run mkdir -p "$TARGET/etc/systemd/system/sddm.service.d"
-    printf '[Service]\nExecStartPre=-/usr/bin/python3 /usr/share/sddm/themes/linuxdeploy/boot-lines\n' > "$TARGET/etc/systemd/system/sddm.service.d/linuxdeploy.conf"
 fi
 
 # The chosen browser is the one links and the shortcut open.

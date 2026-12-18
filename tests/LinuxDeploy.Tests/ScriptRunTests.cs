@@ -599,6 +599,7 @@ echo $? > ""$SB/exit.txt""
                     string entry = box.Read("target/usr/share/applications/io.github.seungpyo1007.linuxdeploy.guide.desktop");
                     Check.Equal(desktop != "none", entry != null && entry.Contains("\nName=LinuxDeploy\n") && entry.Contains("\nExec=linuxdeploy-guide\n"), desktop + ": program menu");
                     Check.Equal(desktop != "none", box.Read("target/usr/share/linuxdeploy/guide/linuxdeploy-language") != null, desktop + ": language");
+                    Check.Equal(desktop != "none", box.Read("target/usr/share/linuxdeploy/guide/linuxdeploy-boot-animation") != null, desktop + ": animation");
                     Check.Equal(desktop != "none", box.Read("target/usr/share/linuxdeploy/guide/icon.svg") != null, desktop + ": icon");
                     Check.Equal(desktop != "none", box.Read("target/usr/share/linuxdeploy/guide/linuxdeploy-guide") != null, desktop + ": program");
 
@@ -737,8 +738,6 @@ echo $? > ""$SB/exit.txt""
                     Check.Equal(desktop == "hyprland", settings != null && settings.Contains("\nCurrent=linuxdeploy\n"), desktop + ": settings");
                     Check.Equal(desktop == "hyprland", box.Read("target/usr/share/sddm/themes/linuxdeploy/Main.qml") != null, desktop + ": screen");
                     Check.Equal(desktop == "hyprland", box.Read("target/usr/share/sddm/themes/linuxdeploy/Material.qml") != null, desktop + ": Material screen");
-                    string unit = box.Read("target/etc/systemd/system/sddm.service.d/linuxdeploy.conf");
-                    Check.Equal(desktop == "hyprland", unit != null && unit.Contains("ExecStartPre=-/usr/bin/python3 /usr/share/sddm/themes/linuxdeploy/boot-lines"), desktop + ": messages");
                     Check.Equal(desktop == "hyprland", box.Read("target/usr/share/sddm/themes/linuxdeploy/Boot.qml") != null, desktop + ": Boot.qml");
                     if (desktop == "hyprland")
                     {

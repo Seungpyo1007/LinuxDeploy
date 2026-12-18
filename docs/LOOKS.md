@@ -70,14 +70,18 @@ HyDE is as well known as these, but its installer also changes GRUB, the
 login screen and the settings of pacman, which would get in the way of the
 boot menu and could not be taken back.
 
-## From the start into the login
+## The start
 
-The messages of a starting Linux stay on the screen until the login screen
-takes over. Right before SDDM starts, `boot-lines` reads what the screen
-shows, with its colours, into `/run/linuxdeploy`. LinuxDeploy's login screens
-begin with these lines in their places, let them move away upwards, and
-appear from behind them. The lines are used for a minute, so a login screen
-after a logout comes without them. Silent and Astronaut do not have this.
+Linux starts with its messages, as Arch Linux is known for. LinuxDeploy's
+login screens then appear out of black instead of all at once.
+
+The guide's settings can replace the messages with an animation: the logo of
+Arch Linux and a bar on black, with Plymouth. The logo is taken from the
+installed system, so LinuxDeploy does not contain it. `linuxdeploy-boot-animation
+on` builds the start image anew and only then adds the parameters to the boot
+menu; when anything fails, it takes everything back. GRUB behind the menu is
+not changed and keeps starting Linux with the messages. Esc shows the
+messages during the animation.
 
 ## Pictures and licences
 

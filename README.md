@@ -20,9 +20,9 @@
 </p>
 
 > [!WARNING]
-> **Preview build. Installation is locked.** Everything up to the restart
-> is written and has been run in a virtual machine, but not on a real
-> computer yet. Until it has been tested there, pressing Install starts
+> **Preview build. Installation is locked.** It has been tested in virtual
+> machines and installed on one real computer. Until more have been
+> tested, pressing Install starts
 > a **practice run**: the image is downloaded and verified, every
 > file for the installer is built, and each change is only written to a
 > log. Nothing on your disk is changed.
@@ -59,19 +59,22 @@ Solid steps work today. Dashed steps are written but have not been run on a real
 | Image download with resume, mirror fallback and SHA-256 verification | Done |
 | Practice run: every stage, with changes logged instead of made | Done |
 | Volume shrink, partitions, installer files, one-time boot entry | Run for real in a virtual machine with Windows 11; still locked |
-| Unattended install script (`pacstrap`), boot menu with Linux and Windows | Run in a virtual machine; not yet on hardware |
+| Unattended install script (`pacstrap`), boot menu with Linux and Windows | Run in a virtual machine and on an ASUS ROG Flow Z13 (2025) |
 | Journal, rollback and "Remove Linux" | Run for real in a virtual machine with Windows 11; still locked |
 | Device profiles (ASUS ROG Flow Z13 first) | Packages installed in a virtual machine; not yet on the device |
+| [Hardware detection](docs/HARDWARE.md): what will work in Linux, and the drivers that fit | Run in a virtual machine; no real NVIDIA card tried yet |
+| Programs to install with Linux: browsers, AI coding tools, editors, own lists | Installed in a virtual machine; not yet on hardware |
 | PGP signature verification of the image | Planned |
 | Encrypting the Linux partition, installing next to BitLocker | Planned |
 | More distributions (Debian first) | Planned |
 
 ## Architecture
 
-The program is two binaries. The window, the wizard, the install stages and
-all text live in a .NET Framework application. Reading the PC's state and
-writing UEFI boot entries live in a native library behind a small C
-interface.
+The program is in two halves. `LinuxDeploy.exe` is the window, written in
+Rust with WinUI 3, the controls of Windows 11 itself. It only shows things:
+everything about the computer is decided and done by
+`LinuxDeploy.Engine.exe`, a .NET Framework program without a window, with a
+small native library for what only C++ can reach.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture.en.dark.svg">
@@ -83,9 +86,9 @@ Graphs of every step and every component are in
 
 | Part | Owns |
 | --- | --- |
-| `Views` | One screen each. A step implements `IWizardStep`: `Enter` shows it, `Leave` validates and stores its answers |
-| `Wizard` | `MainWindow` moves between steps, `WizardState` holds the answers, `Motion` holds the animations |
-| `Localization` | `Localizer` reads `key = text` files embedded in the executable and tells every screen when the language changes |
+| `LinuxDeploy.Ui` | The window: pages, texts on them and the way between them. Knows nothing about disks |
+| `Serve` | `Session` answers the window, one line of JSON at a time, and is the only way in |
+| `Localization` | `Localizer` reads `key = text` files that both halves share |
 | `Preflight` | `PreflightEvaluator` turns raw facts into pass, warning or blocked, with a plain explanation and steps to fix |
 | `Install` | The plan, the stages that carry it out, the journal of finished changes, rollback, and the elevated worker that makes real changes |
 | `Providers` | Everything about one distribution: where its image is, and the script that installs it without questions |
@@ -94,6 +97,7 @@ Graphs of every step and every component are in
 | `Profiles` | Hardware-specific additions as data files |
 | `Interop` | `NativeCore` is the only place that calls the native library |
 | `LinuxDeploy.Core` | Reads firmware, registry, disk and power state, and writes UEFI boot entries. It never decides anything and never shows text |
+| `LinuxDeploy.Boot` | The boot menu of the installed computer: a UEFI program inside the engine. It starts Linux or Windows and writes nothing |
 
 ## Disk layout
 
@@ -111,7 +115,7 @@ removed afterwards and its space goes to Linux.
 
 | Requirement | Why |
 | --- | --- |
-| Windows 10 (1903 or later) or Windows 11, 64-bit | .NET Framework 4.8 is built in, so nothing has to be installed first |
+| Windows 10 (1903 or later) or Windows 11, 64-bit | .NET Framework 4.8 is built in and WinUI comes along, so nothing has to be installed first |
 | UEFI firmware and a GPT disk | The one-time boot entry is a UEFI feature |
 | Secure Boot off | The Arch installer image is not signed for Secure Boot |
 | 51 GiB free on the Windows volume | 30 GiB smallest Linux, 1 GiB startup partition, 20 GiB left for Windows |
@@ -129,14 +133,14 @@ is using, which the review step offers to hand over.
 
 Visual Studio 2022 or the Build Tools, with the *Desktop development with
 C++* and *.NET desktop build tools* workloads and the .NET Framework 4.8
-targeting pack.
+targeting pack, and [Rust](https://rustup.rs) 1.95 or later.
 
 ```powershell
-msbuild LinuxDeploy.sln /p:Configuration=Release /p:Platform=x64
+tools\build.ps1
 ```
 
-The result is `bin\Release\LinuxDeploy.exe` with `LinuxDeploy.Core.dll`
-beside it.
+The result is in `bin\Release`. `tools\build.ps1 -Package <folder>` copies
+only what is needed to run it: about 57 MB, most of it WinUI.
 
 ## Running
 
@@ -147,27 +151,37 @@ bin\Release\LinuxDeploy.exe
 | Option | Effect |
 | --- | --- |
 | `--lang en`, `--lang ko`, `--lang ja` | Use this language instead of the Windows display language |
-| `--preflight-report <file>` | Write the system check to a text file without opening a window. Exit code 0 means ready, 1 means blocked |
+| `LinuxDeploy.Engine.exe --preflight-report <file>` | Write the system check to a text file without opening a window. Exit code 0 means ready, 1 means blocked |
 | `--dry-run` | Practice run. This is already what happens without any option while installation is locked |
 
 Downloads, logs and the files of a practice run are kept under
 `%ProgramData%\LinuxDeploy`.
+
+## Updating an installed Linux
+
+A Linux that an earlier LinuxDeploy installed gets what was added since with
+one command, in a terminal on its desktop. Your own settings stay.
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Seungpyo1007/LinuxDeploy/develop/tools/update-linux.sh)
+```
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
 | `src/LinuxDeploy.Core` | Native library. Public headers are in `include/linuxdeploy` |
-| `src/LinuxDeploy.App/Views` | Wizard screens and the introduction |
-| `src/LinuxDeploy.App/Wizard` | Step interface, shared state, animations |
-| `src/LinuxDeploy.App/Localization` | Language files and their loader |
-| `src/LinuxDeploy.App/Preflight` | Rules that judge the system check |
-| `src/LinuxDeploy.App/Install` | Plan, stages, journal, rollback, elevated worker |
-| `src/LinuxDeploy.App/Providers` | Distribution providers; `Arch/install.sh` is the unattended installer |
-| `src/LinuxDeploy.App/Payload` | Download, checksum, image reader |
-| `src/LinuxDeploy.App/Platform` | Disk, firmware and settings services, real and practice |
-| `src/LinuxDeploy.App/Profiles` | Device profiles |
-| `src/LinuxDeploy.App/Interop` | P/Invoke declarations |
+| `src/LinuxDeploy.Boot` | Boot menu, a UEFI program without a runtime library |
+| `src/LinuxDeploy.Ui` | The window, in Rust with WinUI 3 |
+| `src/LinuxDeploy.Engine/Serve` | What the window can ask for |
+| `src/LinuxDeploy.Engine/Localization` | Language files and their loader |
+| `src/LinuxDeploy.Engine/Preflight` | Rules that judge the system check |
+| `src/LinuxDeploy.Engine/Install` | Plan, stages, journal, rollback, elevated worker |
+| `src/LinuxDeploy.Engine/Providers` | Distribution providers; `Arch/install.sh` is the unattended installer |
+| `src/LinuxDeploy.Engine/Payload` | Download, checksum, image reader |
+| `src/LinuxDeploy.Engine/Platform` | Disk, firmware and settings services, real and practice |
+| `src/LinuxDeploy.Engine/Profiles` | Device profiles |
+| `src/LinuxDeploy.Engine/Interop` | P/Invoke declarations |
 | `tests/LinuxDeploy.Tests` | Tests, run by the build check |
 | `tools` | `make-icon.ps1` draws the application icon, `make-diagrams.ps1` draws the diagrams on this page |
 | `docs` | [Specification](docs/SPEC.md) and [architecture notes](docs/ARCHITECTURE.md) |

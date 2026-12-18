@@ -11,6 +11,12 @@ running Windows session. The user answers a short wizard; the program
 prepares the disk, restarts into the distribution's installer, and the
 installer runs unattended. No USB drive and no manual bootloader setup.
 
+It is for people new to Linux, who stop at the boot loader, and for people
+who know it well and are tired of doing the same setup again. Installing
+Linux with a desktop that is ready to use is the program's task. Changing
+the installed system afterwards is not part of it; programs for
+that can be chosen (section 10, PRG).
+
 ## 2. Scope
 
 ### In scope for 1.0
@@ -138,7 +144,7 @@ provider-specific code.
 | SET-3 | Must never write the plain-text password to disk; only a salted hash leaves memory |
 | SET-4 | Must collect language, time zone and keyboard layout, pre-filled from Windows settings |
 | SET-5 | Must offer the desktops the provider supports, plus "no desktop" |
-| SET-6 | A desktop that is only a window manager (Hyprland) must be installed ready to use: a bar, a program launcher, a terminal, a lock screen, notifications, sound, a login screen, and an input method when the language is Korean or Japanese. Its settings are plain files in the new user's home folder |
+| SET-6 | A desktop that is only a window manager (Hyprland) must be installed ready to use: a bar, a program launcher, a terminal, a lock screen, notifications, sound, Bluetooth, a login screen, and an input method when the language is Korean or Japanese. Its settings are plain files in the new user's home folder |
 | SET-6 | Must offer the matching device profile, enabled by default, when one exists |
 | SET-7 | Should offer to give the user administrator rights (sudo), enabled by default |
 | SET-8 | Later: additional package selection |
@@ -154,7 +160,7 @@ provider-specific code.
 | DSK-5 | Must always create a dedicated Linux boot partition (1 GiB); the existing EFI system partition is never written to |
 | DSK-6 | Must offer ext4 (default) and Btrfs for the root file system |
 | DSK-7 | Later: encryption of the Linux root partition. The option is shown as unavailable, because the installer would need the passphrase in clear text |
-| DSK-8 | Must explain when Windows cannot shrink as far as requested (unmovable files) and offer the achievable size |
+| DSK-8 | Must explain when Windows cannot shrink as far as requested (unmovable files), name the file in the way and offer the achievable size. For a file that is deleted but still in use, must advise a restart; for a volume snapshot, must say how it goes away and must not delete it |
 
 ## 9. Review (step 5)
 
@@ -191,8 +197,9 @@ Stages run in this order. Each stage reports progress and can fail.
 INS-1, INS-2 and INS-10 have been run on hardware. INS-3 to INS-9 have
 made real changes in a virtual machine with Windows 11
 (`tools/vm-test/windows`), both started from the stages directly and
-from the window, which hands the plan to its elevated worker. Real
-hardware is still to come.
+from the window, which hands the plan to its elevated worker. The
+installation has been run on one real computer, an ASUS ROG Flow Z13
+(2025); undoing a finished installation there is still to come.
 
 ### Unattended installation (inside the installer)
 
@@ -200,17 +207,29 @@ hardware is still to come.
 | --- | --- |
 | UNA-1 | Must install without any keyboard input |
 | UNA-2 | Must only write to the partitions created in INS-5, found by the identifiers Windows gave them, and only after their size and type match the plan |
-| UNA-3 | Must install a bootloader on the Linux boot partition that offers both Linux and Windows |
+| UNA-3 | Must install a boot menu on the Linux boot partition that offers both Linux and Windows, and GRUB as what starts when the menu cannot |
 | UNA-4 | Must apply the device profile when one was selected |
 | UNA-5 | Must remove the staging partition and give its space to Linux, on the first start of the installed system |
-| UNA-6 | Must write a result file and its log to the staging partition when it fails |
+| UNA-6 | Must write a result file and its log to the staging partition at every step and at the end, and show that it is alive while it waits |
 | UNA-7 | On failure, must leave Windows as the default boot target: the Linux boot entry is registered as the very last step |
 | UNA-8 | Must connect by cable when one is plugged in, otherwise with the Wi-Fi details handed over in REV-7 |
-| UNA-9 | Must read the hardware clock as local time, as Windows does, and must not write it during installation |
+| UNA-9 | Must read the hardware clock as local time, as Windows does, and must leave it in local time, whether the installation succeeds or fails |
+
+### Programs
+
+| ID | Requirement |
+| --- | --- |
+| PRG-1 | Must offer browsers, AI coding tools and code editors, any number of each, with Firefox ticked |
+| PRG-2 | Must take what it offers from a JSON file that users can extend with one of their own ([PROGRAMS.md](PROGRAMS.md)) |
+| PRG-3 | Must hold every value of such a file to a strict pattern, and change nothing when the file has a mistake |
+| PRG-4 | Must run install scripts only from addresses in the built-in list, as the new user and never as root |
+| PRG-5 | Must finish the installation when a program cannot be installed, and name it in the log |
+| PRG-6 | Must never ask for, store or pass on the account of an AI tool. Anthropic forbids it for Claude, and the others are treated the same |
 
 The unattended installer has been run in a virtual machine, started by a
-boot entry LinuxDeploy made from Windows. It has not been started on
-hardware yet.
+boot entry LinuxDeploy made from Windows. On the target device it has
+been started the same way and stopped on purpose for want of a network;
+a whole installation there is still to come.
 
 ## 11. Device profiles
 
@@ -220,6 +239,34 @@ hardware yet.
 | DEV-2 | Must be able to add package repositories, packages, services and kernel parameters |
 | DEV-3 | Must ship a profile for the ASUS ROG Flow Z13 (2025): ASUS control tools, power profiles, suspend settings |
 | DEV-4 | Must be optional; the base install works without any profile |
+
+### Hardware detection
+
+| ID | Requirement |
+| --- | --- |
+| HW-1 | Must read the ids of the computer's parts in Windows without administrator rights |
+| HW-2 | Must decide with rules in a data file, and with a generated list of the ids Linux supports |
+| HW-3 | Must say for each part whether it is confirmed on this model, should work, is unknown or will not work; a part nothing is known about is never presented as working |
+| HW-4 | Must warn when no network device is expected to work, without blocking the installation |
+| HW-5 | Must install only what was shown, from the distribution's own repositories |
+| HW-6 | Must return to the open source driver when the NVIDIA driver does not load |
+| HW-7 | Must tell in Linux which parts got a driver; a report must hold no names, serial numbers or addresses and is never sent by the program |
+
+HW-1 to HW-7 are implemented. No real NVIDIA card has been tried yet.
+
+### First steps
+
+| ID | Requirement |
+| --- | --- |
+| FIR-1 | Must open a guide at the first login to an installed desktop, and only then unless the user asks for every login |
+| FIR-2 | Must look like the window in Windows, in its three languages, and follow light and dark mode |
+| FIR-3 | Must name only shortcuts and programs that exist on the installed desktop |
+| FIR-4 | Must offer to open or run what it describes |
+| FIR-5 | On Hyprland, must offer wallpapers, and setups made by others, and must bring the earlier settings back on request and when an installation fails ([LOOKS.md](LOOKS.md)) |
+| FIR-6 | On Hyprland, must have a login screen with an on-screen keyboard, and must not switch to one that does not load |
+| FIR-7 | Must be called LinuxDeploy as in Windows, must change its language without a restart, and must offer that language for the whole system |
+
+FIR-1 to FIR-7 are implemented. They were tried on Hyprland, Plasma and GNOME in a virtual machine, FIR-7 on Hyprland only.
 
 ## 12. Manage and rollback
 
@@ -248,12 +295,14 @@ hardware yet.
 
 | ID | Requirement |
 | --- | --- |
-| NFR-1 | Runs on .NET Framework 4.8 with no additional runtime |
-| NFR-2 | Single folder distribution: `LinuxDeploy.exe` and `LinuxDeploy.Core.dll` |
+| NFR-1 | Runs on a fresh Windows 10 (22H2) or Windows 11 without installing a runtime first |
+| NFR-2 | Single folder distribution: the window, the engine, the native library and the parts of WinUI the window needs |
 | NFR-3 | User interface in English, Korean and Japanese (ONB-2); code, comments and documentation stay in English |
 | NFR-4 | Log files under `%ProgramData%\LinuxDeploy\logs`, without passwords, hashes or network keys |
 | NFR-5 | Keyboard accessible; all controls reachable with Tab and labelled for screen readers |
 | NFR-6 | The window stays responsive during long operations |
+| NFR-7 | The window follows Windows' light or dark mode and accent colour, and can be used with a finger |
+| NFR-8 | The window cannot change the computer by itself; the engine judges every request, and the lock (INS-12) is the engine's |
 
 ### Motion
 
@@ -261,24 +310,21 @@ Animation supports orientation and never delays input.
 
 | ID | Requirement |
 | --- | --- |
-| MOT-1 | Step change: content fades in over 220 ms while sliding 28 px, from the right going forward and from the left going back |
-| MOT-2 | First screen and list items rise 10 to 12 px while fading in; list items start 50 ms apart |
-| MOT-3 | Buttons cross-fade to their hover colour in 120 ms and shrink to 97% while pressed |
-| MOT-4 | Validation messages fade in over 150 ms |
-| MOT-5 | In the wizard all movement uses ease-out; nothing loops or bounces |
-| MOT-7 | The introduction is livelier: page parts enter 70 ms apart, the mark pops in and sways, illustrations act out their message, and soft colour fields drift in the background |
-| MOT-8 | Repeating animations run only while the introduction is visible |
-| MOT-6 | When animations are turned off in Windows, every element appears at once |
+| MOT-1 | Movement is what WinUI's own controls and theme transitions do, so it feels like the rest of Windows |
+| MOT-2 | A new page plays the entrance transition once; changes within a page play nothing |
+| MOT-3 | Nothing loops except the indicators of work under way |
+| MOT-4 | When animations are turned off in Windows, every element appears at once |
 
 ## 15. Command line
 
 | Option | Behaviour |
 | --- | --- |
-| `--preflight-report <file>` | Write preflight results and exit: 0 ready, 1 blocked |
+| `LinuxDeploy.Engine.exe --preflight-report <file>` | Write preflight results and exit: 0 ready, 1 blocked |
 | `--lang <en\|ko\|ja>` | Use this language instead of the Windows display language; reports default to English |
 | `--dry-run` | Run the wizard, log planned changes instead of making them (INS-10). Wins over `--unlock-disk-writes` |
 | `--unlock-disk-writes` | For testing in a virtual machine only: make real changes (INS-12) |
-| `--apply <pipe>` | Internal: the elevated worker the window starts for a real run |
+| `--serve` | Internal: how the window starts the engine |
+| `--apply <pipe>` | Internal: the elevated worker the engine starts for a real run |
 | `--rollback` | Later: run "Remove Linux" without the window |
 
 ## 16. Open questions
@@ -302,20 +348,34 @@ Animation supports orientation and never delays input.
    was being copied, "Try again", "Restart later", No at the
    administrator prompt for both installing and removing, a power cut
    during the copy, and an installer that found no network.
-   Not covered: real hardware. [HARDWARE-TEST.md](HARDWARE-TEST.md) is
+   Both tests were repeated with the program's own boot menu: it started
+   Linux and Windows, GRUB took over when the menu's files were damaged or
+   missing, and the removal took both of its firmware entries away.
+   Little covered: real hardware. [HARDWARE-TEST.md](HARDWARE-TEST.md) is
    the plan for it.
 2. **Wi-Fi in the installer.** The network is handed over as a
-   pre-written iwd file. The image enables iwd; the hand-over itself is
-   untested, because the virtual machine has no Wi-Fi.
+   pre-written iwd file. The image enables iwd; the hand-over
+   worked on an ASUS ROG Flow Z13 (2025); other chips and kinds of
+   networks are untested.
 3. **Secure Boot.** Whether a signed boot path is worth supporting after
    1.0.
 4. **PGP.** .NET Framework has no OpenPGP implementation; verifying the
-   image signature needs either a library, which breaks the two-file
+   image signature needs either a library, which adds to the
    distribution (NFR-2), or an implementation in the native library.
 5. **BitLocker.** Suspending protection for one restart instead of
    refusing to install.
 6. **Shrink limits.** The limit is reported with the achievable size
-   (DSK-8). Whether to work around unmovable Windows files is open.
+   (DSK-8). Files of NTFS itself are moved out of the way first with
+   FSCTL_MOVE_FILE, which Microsoft documents for them. The map of the
+   file table (`$Mft::$BITMAP`) stopped the first try on the target
+   device at 17.6 GiB; with the same file pushed to the end of the volume
+   in the virtual machine, moving it let Windows shrink as planned.
+   Other files, such as the page file, are only named. On the target
+   device three snapshots of point-in-time restore were in the way as
+   well. With them deleted and the change journal and the file table
+   moved, Windows gave up 61 GiB, the three partitions and the boot entry
+   were made, and the removal brought back the same partitions, sizes and
+   firmware entries with a clean file system.
 
 7. **Settled in the virtual machine (SAF-2).** These depended on how
    Windows and the firmware behave and could not be read from the code:
@@ -332,15 +392,15 @@ Animation supports orientation and never delays input.
      parameter is passed along, even as "no"; unmounting works with the
      two spellings tried.
 
-   Still open: whether the firmware of the target device starts a
-   `BootNext` entry that is not in the boot order (the virtual
-   machine's does).
+   The firmware of the target device, like the virtual machine's, starts
+   a `BootNext` entry that is not in the boot order.
 8. **Who may write the journal.** The journal lies in a folder an
    unelevated user can write, and the elevated rollback reads it. RBK-4
    limits what a forged journal could reach to partitions that look like
    the program's own; restricting the folder to administrators is open.
 
-Decided since the first draft: the installed system uses GRUB on its own
-boot partition and the existing EFI system partition is left alone
+Decided since the first draft: the installed system uses the program's
+own boot menu with GRUB behind it, both on the Linux boot partition, and
+the existing EFI system partition is left alone
 (DSK-5); the password leaves the program as a SHA-512 crypt hash computed
 in the application (SET-3).

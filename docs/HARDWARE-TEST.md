@@ -4,6 +4,14 @@ Everything below has passed in a virtual machine (`tools/vm-test`). This
 plan covers what a virtual machine cannot show: the firmware, Wi-Fi, the
 graphics and the buttons of a real device. It is written for the first
 target, the ASUS ROG Flow Z13 (2025), and fits other computers as well.
+On that device, rounds 1 to 4 have passed: in round 4 Arch Linux with
+Hyprland was installed over Wi-Fi, the boot menu appeared, and Windows
+still starts. Rounds 5 and 6 are open; Bluetooth, the Vulkan driver and
+the screen rotation were missing after that installation and have been
+added since. In round 3 the one-time entry started the installer, which waited for a
+network, recorded `status=failed` at `Connect to the network` and went
+back to Windows, 4 minutes 12 seconds after Windows had stopped. Its
+kernel found the Wi-Fi chip and the graphics and loaded their firmware.
 
 The rounds go from no risk to more. Each one answers one question, and a
 round is only started when the one before it passed. Rounds 0 to 2 leave
@@ -64,6 +72,15 @@ bin\Release\LinuxDeploy.exe --unlock-disk-writes
    on this computer".
 3. Remove Linux.
 
+When the program says Windows cannot be made that small, it has put
+everything back already, and it names the file in the way:
+
+| File | What helps |
+| --- | --- |
+| `\$Extend\$Deleted\...` | Restart Windows; the file was deleted but is still in use |
+| `\System Volume Information\{...}` | A snapshot, usually of point-in-time restore. Turn that off in Settings > System > Recovery and wait three days, or delete the snapshots, which cannot be undone |
+| Other files that begin with `\$` | Nothing to do by hand; the program moves them itself |
+
 Passed when the program says that everything was undone and
 `Get-Partition -DiskNumber 0` shows the same partitions, offsets and
 sizes as the file from round 0. Restart Windows once to see that it
@@ -83,12 +100,16 @@ this round only tests the start.
 | Text on a black screen, "Connect to the network", and after about three minutes Windows again | **Passed.** The one-time boot entry works |
 | Windows starts straight away | The firmware ignored the entry. Nothing is broken; remove Linux and keep the log |
 | A Secure Boot message | Secure Boot is on. Turn it off in the firmware settings |
-| Black screen for more than five minutes | Hold the power button for ten seconds. The entry was for one start only, so the next start is Windows |
+| The time left counts down | It is working; leave it alone |
+| Nothing changes for more than five minutes | Take a photo, then hold the power button for ten seconds. The entry was for one start only, so the next start is Windows |
 
 Then start the program and remove Linux. The details of the removal and
 the log in `%ProgramData%\LinuxDeploy\logs` now contain lines that begin
 with `installer:`; they should say `status=failed` and `step=Connect to
-the network`.
+the network`. `status=running` means the computer was switched off during
+that step, and "it left no result" that the installer never ran. In both
+cases keep `linuxdeploy\kernel.log` from the installer's partition, if it
+is there, **before** removing Linux.
 
 ## Round 4: install
 
@@ -104,10 +125,29 @@ USB tethering: that tells a Wi-Fi problem from any other.
 Before anything else, choose Windows in the boot menu once and check that
 it starts.
 
+The menu itself has only met the firmware of a virtual machine, which has
+no driver for a mouse or touch. Look at these as well:
+
+| Check | When it fails |
+| --- | --- |
+| The manufacturer's logo dims and the two disks rise, without a flicker | Note what is seen; a film with a phone helps |
+| The movement is smooth and takes about a second | Note how long it takes |
+| A finger on a disk starts that system | The firmware may have no touch driver; use the keyboard |
+| The arrow keys and Enter work with the keyboard attached | Wait five seconds: Linux starts by itself |
+| The menu does not appear, or stops | Hold the power button for ten seconds, open the firmware's own boot menu and choose "Arch Linux" (GRUB) or "Windows Boot Manager" |
+
 ## Round 5: the device in Linux
+
+A Linux from an earlier version is brought up to date first, with the
+command in the README.
 
 | Check | How |
 | --- | --- |
+| Drivers | `linuxdeploy-hardware` shows `[OK]` for each part |
+| Start | The messages scroll by after choosing Linux in the boot menu |
+| Guide | Opens at the first login; its buttons open what they name |
+| Looks | One setup installed, the keyboard layout and Korean or Japanese input still work, and going back |
+| Rotation | The picture, touch and the pen turn with the device |
 | Nothing failed while starting | `systemctl --failed` is empty |
 | Installation log | `sudo grep -i warning /var/log/linuxdeploy-install.log` |
 | Space | `lsblk`: the root partition has the size chosen, no 2 GiB partition is left |

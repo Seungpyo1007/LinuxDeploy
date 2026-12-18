@@ -1,0 +1,50 @@
+{
+  "sources": [
+    "Packages per graphics card: archlinux/archinstall (GPL-3.0)",
+    "Broadcom cards that need their own driver, device classes: CachyOS/chwd (GPL-3.0)"
+  ],
+  "rules": [
+    { "kind": "graphics", "bus": "pci", "class": "03", "vendors": ["10DE"], "listed": "nvidia", "needsDesktop": true, "expect": "works", "note": "Nvidia",
+      "packages": ["nvidia-open", "nvidia-utils", "vulkan-nouveau"] },
+    { "kind": "graphics", "bus": "pci", "class": "03", "vendors": ["10DE"], "needsDesktop": true, "expect": "works", "note": "NvidiaOld",
+      "packages": ["vulkan-nouveau"] },
+    { "kind": "graphics", "bus": "pci", "class": "03", "vendors": ["1002"], "needsDesktop": true, "expect": "works", "packages": ["vulkan-radeon"] },
+    { "kind": "graphics", "bus": "pci", "class": "03", "vendors": ["8086"], "listed": "intel", "needsDesktop": true, "expect": "works", "packages": ["vulkan-intel"] },
+    { "kind": "graphics", "bus": "pci", "class": "03", "vendors": ["8086"], "needsDesktop": true, "expect": "unknown", "packages": ["vulkan-intel"] },
+    { "kind": "graphics", "bus": "pci", "class": "03", "vendors": ["1234", "15AD", "1AF4", "1B36", "80EE"], "needsDesktop": true, "expect": "works" },
+    { "kind": "graphics", "bus": "pci", "class": "03", "needsDesktop": true, "expect": "unknown" },
+
+    { "kind": "wifi", "bus": "pci", "class": "0280", "listed": "wifi", "expect": "works" },
+    { "kind": "wifi", "bus": "pci", "class": "0280", "vendors": ["14E4"], "expect": "unknown", "note": "Broadcom",
+      "devices": ["4311", "4312", "4315", "4727", "4328", "4329", "432A", "432B", "432C", "432D", "0576", "4353", "4357", "4358",
+        "4359", "4365", "4331", "43B1", "43A0", "4360"],
+      "packages": ["linux-headers", "broadcom-wl-dkms"] },
+    { "kind": "wifi", "bus": "pci", "class": "0280", "expect": "unknown" },
+    { "kind": "wifi", "bus": "usb", "listed": "wifi", "expect": "works" },
+
+    { "kind": "ethernet", "bus": "pci", "class": "0200", "listed": "ethernet", "expect": "works" },
+    { "kind": "wifi", "bus": "pci", "class": "0200", "listed": "wifi", "expect": "works" },
+    { "kind": "ethernet", "bus": "pci", "class": "0200", "vendors": ["1AF4"], "expect": "works" },
+    { "kind": "ethernet", "bus": "pci", "class": "0200", "expect": "unknown" },
+    { "kind": "ethernet", "bus": "usb", "listed": "ethernet", "expect": "works" },
+
+    { "kind": "bluetooth", "bus": "usb", "class": "E00101", "expect": "works" },
+    { "kind": "bluetooth", "bus": "usb", "windowsClass": "Bluetooth", "expect": "unknown" },
+    { "kind": "bluetooth", "bus": "pci", "windowsClass": "Bluetooth", "expect": "unknown" },
+
+    { "kind": "sound", "bus": "pci", "class": "0403", "expect": "works" },
+    { "kind": "sound", "bus": "pci", "class": "0401", "vendors": ["8086"], "expect": "works", "needsDesktop": true,
+      "packages": ["sof-firmware", "alsa-ucm-conf"] },
+    { "kind": "microphone", "bus": "pci", "class": "0480", "vendors": ["1022"], "expect": "unknown", "needsDesktop": true,
+      "packages": ["sof-firmware", "alsa-ucm-conf"] },
+
+    { "kind": "camera", "bus": "usb", "class": "0E", "expect": "works" },
+    { "kind": "camera", "bus": "acpi", "windowsClass": "Camera", "expect": "unknown" },
+
+    { "kind": "fingerprint", "bus": "usb", "listed": "fingerprint", "expect": "works", "needsDesktop": true, "packages": ["fprintd"] },
+    { "kind": "fingerprint", "bus": "usb", "listed": "fingerprint-unsupported", "expect": "no" },
+    { "kind": "fingerprint", "bus": "usb", "windowsClass": "Biometric", "expect": "unknown" },
+
+    { "kind": "rotation", "bus": "hid", "class": "0020", "expect": "works", "needsDesktop": true, "packages": ["iio-sensor-proxy"] }
+  ]
+}

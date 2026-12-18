@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Sets the language of the whole Linux: the desktop, the programs and the
+# login screen. The keyboard and how to type Korean or Japanese stay.
+#
+#   linuxdeploy-language ko|en|ja
+
+set -uo pipefail
+
+case "${1:-}" in
+    ko) name=ko_KR t_start='Linux 전체를 한국어로 바꿔요. 로그인 비밀번호를 물어봐요. 칠 때 화면에는 아무것도 안 나와요.' t_done='바꿨어요. 컴퓨터를 다시 시작하면 한국어로 나와요.' t_failed='바꾸지 못했어요.' ;;
+    ja) name=ja_JP t_start='Linux 全体を日本語にします。ログインのパスワードを尋ねます。入力中は何も表示されません。' t_done='変えました。コンピューターを再起動すると日本語になります。' t_failed='変えられませんでした。' ;;
+    en) name=en_US t_start='This changes all of Linux to English. It asks for your login password. Nothing appears while you type it.' t_done='Changed. Restart the computer to see Linux in English.' t_failed='The language could not be changed.' ;;
+    *) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 1 ;;
+esac
+
+say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
+stop() { say "$t_failed"; exit 1; }
+
+say "$t_start"
+sudo sed -i "s/^#[[:space:]]*\(${name}\.UTF-8 UTF-8\)/\1/" /etc/locale.gen && sudo locale-gen || stop
+# A language that was not made would leave every program without one.
+locale -a | grep -qix "${name}\.utf-\{0,1\}8" || stop
+if grep -q '^LANG=' /etc/locale.conf 2> /dev/null; then sudo sed -i "s/^LANG=.*/LANG=${name}.UTF-8/" /etc/locale.conf || stop
+else echo "LANG=${name}.UTF-8" | sudo tee -a /etc/locale.conf > /dev/null || stop; fi
+say "$t_done"

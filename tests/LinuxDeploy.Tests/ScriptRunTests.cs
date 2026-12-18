@@ -4,9 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using LinuxDeploy.App.Platform;
-using LinuxDeploy.App.Providers;
-using LinuxDeploy.App.Providers.Arch;
+using LinuxDeploy.Engine.Platform;
+using LinuxDeploy.Engine.Providers;
+using LinuxDeploy.Engine.Providers.Arch;
 
 namespace LinuxDeploy.Tests
 {
@@ -31,9 +31,14 @@ case ""$name"" in
             PKNAME) echo sda ;;
         esac ;;
     findmnt) exit 1 ;;
+    pacman) if [ ""$1"" = -Si ] && [ ""$2"" = gone ]; then exit 1; fi ;;
     blkid) echo 1A2B-3C4D ;;
+    timedatectl) if [ ""$1"" = show ] && [ ! -e ""$SB/no-time"" ]; then echo yes; fi ;;
     curl) if [ -e ""$SB/offline"" ]; then exit 7; fi ;;
-    mount) if [ ""$1"" = --mkdir ]; then mkdir -p ""${@: -1}""; fi ;;
+    mount)
+        if [ ""$1"" = --mkdir ]; then mkdir -p ""${@: -1}""; fi
+        # Writing is about to end: note what Windows would find now.
+        if [ ""$2"" = remount,ro ]; then head -n 2 ""$SB/media/linuxdeploy/result.txt"" | tr '\n' ' ' >> ""$SB/progress.txt""; echo >> ""$SB/progress.txt""; fi ;;
     genfstab) echo '# file system table' ;;
     efibootmgr)
         if [ $# -eq 0 ]; then
@@ -50,7 +55,13 @@ case ""$name"" in
         : > ""$t/etc/pacman.conf""
         if [ -e ""$SB/pacstrap-fails"" ]; then exit 1; fi ;;
     arch-chroot)
-        if [ ""$2"" = chpasswd ]; then cat > ""$SB/chpasswd.txt""; fi ;;
+        if [ ""$2"" = chpasswd ]; then cat > ""$SB/chpasswd.txt""; fi
+        if [ ""$2"" = grub-mkconfig ] && [ ! -e ""$SB/no-kernel-line"" ]; then
+            mkdir -p ""$1/boot/grub""
+            printf 'menu {\n\tlinux\t/vmlinuz-linux root=UUID=5E6F rw  loglevel=3 quiet \n}\n' > ""$1/boot/grub/grub.cfg""
+            : > ""$1/boot/amd-ucode.img""
+            : > ""$1/boot/initramfs-linux.img""
+        fi ;;
 esac
 exit 0
 ";
@@ -91,7 +102,7 @@ echo $? > ""$SB/exit.txt""
         {
             "mount", "umount", "systemctl", "sleep", "sync", "curl", "timedatectl", "udevadm", "blockdev", "lsblk",
             "findmnt", "mkfs.fat", "mkfs.ext4", "mkfs.btrfs", "pacstrap", "genfstab", "arch-chroot", "blkid",
-            "efibootmgr", "ln", "chmod", "parted", "growpart", "resize2fs", "btrfs",
+            "efibootmgr", "pacman", "modprobe", "ln", "chmod", "dmesg", "parted", "growpart", "resize2fs", "btrfs",
         };
 
         private readonly TempFolder _folder = Check.Folder();
@@ -116,7 +127,26 @@ echo $? > ""$SB/exit.txt""
             Write("run-finish.sh", FinishDriver);
             Write("install.sh", ArchProvider.LoadScript());
             Write("media/linuxdeploy/config.env", ArchProvider.BuildConfig(request));
+            Write("media/linuxdeploy/linuxdeploy-hardware", ArchProvider.LoadHardwareCheck());
             Write("cpuinfo", "vendor_id : AuthenticAMD\n");
+            if (request.Plan.Desktop == "hyprland")
+            {
+                Directory.CreateDirectory(PathOf("media/linuxdeploy/login"));
+                foreach (KeyValuePair<string, string> file in ArchProvider.LoadLoginFiles())
+                {
+                    Write("media/linuxdeploy/login/" + file.Key, file.Value);
+                }
+            }
+
+            if (request.Plan.Desktop != "none")
+            {
+                Directory.CreateDirectory(PathOf("media/linuxdeploy/guide"));
+                foreach (KeyValuePair<string, string> file in ArchProvider.LoadGuideFiles())
+                {
+                    Write("media/linuxdeploy/guide/" + file.Key, file.Value);
+                }
+            }
+
             foreach (KeyValuePair<string, string> file in ArchProvider.LoadHomeFiles(request.Plan.Desktop))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(PathOf("media/linuxdeploy/home/" + file.Key)));
@@ -274,6 +304,7 @@ echo $? > ""$SB/exit.txt""
                 Check.Equal("en_US.UTF-8 UTF-8\nko_KR.UTF-8 UTF-8\n", box.Read("target/etc/locale.gen"), "locales to build");
                 Check.Equal("hsp:" + box.Request.Plan.PasswordHash + "\n", box.Read("chpasswd.txt"), "password hash");
                 Check.True(box.Read("target/etc/default/grub").Contains("GRUB_TIMEOUT=5\n"), "menu timeout");
+                Check.True(box.Read("target/etc/default/grub").Contains("GRUB_CMDLINE_LINUX_DEFAULT=\"loglevel=3\"\n"), "messages at the start");
                 Check.True(box.Read("target/etc/grub.d/40_custom").Contains("search --no-floppy --fs-uuid --set=root 1A2B-3C4D"),
                     "Windows menu entry");
                 Check.True(box.Read("target/etc/linuxdeploy/finish.conf")
@@ -285,6 +316,56 @@ echo $? > ""$SB/exit.txt""
                 Check.True(box.Calls.Any(call => call.StartsWith("pacstrap", StringComparison.Ordinal)
                     && call.Contains(" amd-ucode") && call.Contains(" plasma-meta") && !call.Contains("btrfs-progs")),
                     "package list");
+            }
+        }
+
+        public static void TheBootMenuStartsTheKernelAndGrubStaysBehindIt()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                Directory.CreateDirectory(box.PathOf("media/linuxdeploy/boot"));
+                box.Write("media/linuxdeploy/boot/menu.efi", "program");
+                box.Write("media/linuxdeploy/boot/menu.bin", "pictures");
+                box.Run();
+                Check.Equal(0, box.ExitCode, "exit code: " + box.Output);
+
+                const string Folder = "target/boot/EFI/LinuxDeploy/";
+                Check.Equal("program", box.Read(Folder + "menu.efi"), "program");
+                Check.Equal("pictures", box.Read(Folder + "menu.bin"), "pictures");
+                Check.Equal("timeout=5\nwindows=" + ScriptSandbox.Name(box.Request.WindowsEfi)
+                    + "\nlinux=\\vmlinuz-linux\noptions=root=UUID=5E6F rw  loglevel=3 quiet initrd=\\amd-ucode.img"
+                    + " initrd=\\initramfs-linux.img\nfallback=\\EFI\\Arch\\grubx64.efi\n", box.Read(Folder + "menu.conf"), "settings");
+
+                // What is registered last is what starts.
+                List<string> entries = box.Calls.Where(call => call.StartsWith("efibootmgr --create", StringComparison.Ordinal)).ToList();
+                Check.Equal(2, entries.Count, "firmware entries");
+                Check.True(entries[0].EndsWith(@"\EFI\Arch\grubx64.efi", StringComparison.Ordinal), "first entry: " + entries[0]);
+                Check.True(entries[1].EndsWith(@"\EFI\LinuxDeploy\menu.efi", StringComparison.Ordinal), "second entry: " + entries[1]);
+            }
+        }
+
+        public static void WithoutAKernelLineTheComputerStartsWithGrub()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                Directory.CreateDirectory(box.PathOf("media/linuxdeploy/boot"));
+                box.Write("media/linuxdeploy/boot/menu.efi", "program");
+                box.Write("media/linuxdeploy/boot/menu.bin", "pictures");
+                box.Write("no-kernel-line", string.Empty);
+                box.Run();
+                Check.Equal(0, box.ExitCode, "exit code: " + box.Output);
+                Check.Equal(1, box.Calls.Count(call => call.StartsWith("efibootmgr --create", StringComparison.Ordinal)), "firmware entries");
+                Check.True(box.Output.Contains("the computer starts with GRUB"), "the log does not say so");
             }
         }
 
@@ -322,6 +403,368 @@ echo $? > ""$SB/exit.txt""
                 Check.True(profile.Contains("DefaultIM=hangul\n") && profile.Contains("Default Layout=kr\n")
                     && profile.Contains("Name=keyboard-kr\n"), "input method: " + profile);
                 Check.True(box.Calls.Any(call => call.Contains(" systemctl enable sddm.service")), "login screen");
+            }
+        }
+
+        public static void TheScreenTurnsWithTheDevice()
+        {
+            StagingRequest request = Samples.Request();
+            request.Plan.Desktop = "hyprland";
+            using (ScriptSandbox box = Open(request))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                // What both programs really print, shortened.
+                const string Monitor = "{\n    \"id\": 0,\n    \"name\": \"NAME\",\n    \"description\": \"x\",\n    \"width\": 2560,\n    \"height\": 1600,\n" +
+                    "    \"refreshRate\": 180.00200,\n    \"activeWorkspace\": {\n        \"id\": 1,\n        \"name\": \"1\"\n    },\n" +
+                    "    \"specialWorkspace\": {\n        \"name\": \"\"\n    },\n    \"scale\": 1.60,\n    \"transform\": 0\n}";
+                box.Write("monitors.json", "[" + Monitor.Replace("NAME", "HDMI-A-1").Replace("2560", "1920") + "," + Monitor.Replace("NAME", "eDP-1") + "]\n");
+                box.Write("sensor.txt", "    Waiting for iio-sensor-proxy to appear\n+++ iio-sensor-proxy appeared\n=== Has accelerometer (orientation: normal)\n" +
+                    "    Accelerometer orientation changed: left-up\n    Accelerometer orientation changed: undefined\n" +
+                    "    Accelerometer orientation changed: bottom-up\n    Accelerometer orientation changed: right-up\n");
+                box.Write("bin/monitor-sensor", "#!/usr/bin/env bash\ncat \"$SB/sensor.txt\"\n");
+                box.Write("bin/hyprctl", "#!/usr/bin/env bash\nif [ \"$1\" = monitors ]; then cat \"$SB/monitors.json\"; else printf '%s;' \"$2\" >> \"$SB/turns.txt\"; fi\n");
+                Directory.CreateDirectory(box.PathOf("target/usr/local/lib/linuxdeploy"));
+                box.Write("target/usr/local/lib/linuxdeploy/finish.sh", ArchProvider.LoadHomeFiles("hyprland")["hypr/rotate.sh"]);
+                box.RunFirstStart();
+
+                string[] turns = box.Read("turns.txt").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                Check.Equal(4, turns.Length, "turns: " + string.Join("\n", turns));
+                for (int i = 0; i < 4; i++)
+                {
+                    int side = i;
+                    Check.True(turns[i].Contains("output = \"eDP-1\", mode = \"2560x1600@180.00200\", position = \"auto\", scale = 1.60, transform = " + side + " }"),
+                        "screen " + i + ": " + turns[i]);
+                    Check.True(turns[i].Contains("touchdevice = { transform = " + side + " }, tablet = { transform = " + side + " }"), "touch " + i);
+                }
+            }
+        }
+
+        public static void EveryDesktopComesWithBluetooth()
+        {
+            foreach (string desktop in new[] { "hyprland", "plasma", "gnome", "none" })
+            {
+                StagingRequest request = Samples.Request();
+                request.Plan.Desktop = desktop;
+                using (ScriptSandbox box = Open(request))
+                {
+                    if (box == null)
+                    {
+                        return;
+                    }
+
+                    box.Run();
+                    Check.Equal(0, box.ExitCode, desktop + ": " + box.Output);
+                    string packages = box.Calls.First(call => call.StartsWith("pacstrap", StringComparison.Ordinal)) + " ";
+                    Check.Equal(desktop != "none", packages.Contains(" bluez bluez-utils "), desktop + ": packages");
+                    Check.Equal(desktop == "hyprland", packages.Contains(" blueman "), desktop + ": a window to pair devices");
+                    Check.Equal(desktop != "none", box.Calls.Any(call => call.EndsWith("systemctl enable bluetooth.service", StringComparison.Ordinal)),
+                        desktop + ": service");
+                }
+            }
+        }
+
+        public static void TheChosenDriversAreInstalled()
+        {
+            StagingRequest request = Samples.Request();
+            request.Plan.HardwarePackages = new[] { "vulkan-radeon", "gone", "fprintd" };
+            using (ScriptSandbox box = Open(request))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+                string packages = box.Calls.First(call => call.StartsWith("pacstrap", StringComparison.Ordinal));
+                Check.True(packages.EndsWith(" vulkan-radeon fprintd", StringComparison.Ordinal), "packages: " + packages);
+                Check.True(box.Output.Contains("gone does not exist any more"), "nothing said about the missing package");
+                Check.True(!File.Exists(box.PathOf("target/etc/systemd/system/linuxdeploy-nvidia.service")), "a check for NVIDIA");
+            }
+        }
+
+        public static void ADriverFromNvidiaIsCheckedAtTheFirstStart()
+        {
+            foreach (bool works in new[] { true, false })
+            {
+                StagingRequest request = Samples.Request();
+                request.Plan.HardwarePackages = new[] { "nvidia-open", "nvidia-utils", "vulkan-nouveau" };
+                using (ScriptSandbox box = Open(request))
+                {
+                    if (box == null)
+                    {
+                        return;
+                    }
+
+                    box.Run();
+                    Check.True(box.Calls.Any(call => call.EndsWith("systemctl enable linuxdeploy-nvidia.service", StringComparison.Ordinal)),
+                        "the check is not enabled");
+                    Check.True(box.Read("target/etc/mkinitcpio.conf.d/linuxdeploy-nvidia.conf").Contains("HOOKS=(${HOOKS[@]/kms/})"),
+                        "the open source driver stays in the initramfs");
+
+                    if (works)
+                    {
+                        Directory.CreateDirectory(box.PathOf("nvidia/0000_01"));
+                    }
+
+                    // The card's folder has a colon in its name, which Windows does not allow.
+                    box.Write("target/usr/local/lib/linuxdeploy/finish.sh", box.Read("target/usr/local/lib/linuxdeploy-nvidia.sh")
+                        .Replace("'/sys/bus/pci/drivers/nvidia/*:*'", "\"$SB/nvidia/*_*\"")
+                        .Replace(" /etc/", " $SB/target/etc/")
+                        .Replace(" /usr/local/", " $SB/target/usr/local/"));
+                    box.RunFirstStart();
+
+                    Check.Equal(!works, box.Calls.Contains("pacman -Rdd --noconfirm nvidia-open nvidia-utils"), "removed");
+                    Check.Equal(!works, box.Calls.Contains("modprobe nouveau"), "open source driver started");
+                    Check.Equal(works, File.Exists(box.PathOf("target/etc/mkinitcpio.conf.d/linuxdeploy-nvidia.conf")), "initramfs setting");
+                    Check.True(!File.Exists(box.PathOf("target/etc/systemd/system/linuxdeploy-nvidia.service")), "it runs a second time");
+                }
+            }
+        }
+
+        public static void TheHardwareCheckTellsDriversAndNothingPersonal()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+                string script = box.Read("target/usr/local/bin/linuxdeploy-hardware");
+                Check.True(script != null, "the command is not installed");
+
+                Device("bus/pci/devices/wifi", "class=0x028000", "vendor=0x14c3", "device=0x7925", "uevent=DRIVER=mt7925e");
+                Device("bus/pci/devices/card", "class=0x038000", "vendor=0x1002", "device=0x1586", "uevent=PCI_ID=1002:1586");
+                Device("bus/pci/devices/bridge", "class=0x060400", "vendor=0x1022", "device=0x150a", "uevent=DRIVER=pcieport");
+                Device("bus/usb/devices", "idVendor=27c6", "idProduct=5110");
+                Device("bus/usb/devices/reader", "bInterfaceClass=ff", "bInterfaceSubClass=00", "bInterfaceProtocol=00");
+                Device("bus/iio/devices/iio0", "name=accel_3d");
+                Device("class/dmi/id", "sys_vendor=Maker", "product_name=Model 1", "product_serial=SECRET-1", "product_uuid=SECRET-2");
+                box.Write("readers.hwdb", "# Supported by libfprint\nusb:v27C6p5110*\n# Known unsupported devices\nusb:v27C6p5117*\n");
+                script = script.Replace("/sys/", "$SB/hw/").Replace("iio:device*", "iio*")
+                    .Replace("/usr/lib/udev/hwdb.d/60-autosuspend-libfprint-2.hwdb", "$SB/readers.hwdb");
+
+                string report = Show("--report");
+                Check.True(report.StartsWith("model: Maker Model 1\nkernel: ", StringComparison.Ordinal), "report: " + report);
+                Check.True(report.Contains("\nfingerprint usb:27C6:5110 libfprint\ngraphics pci:1002:1586 -\nrotation sensor accel_3d\nwifi pci:14C3:7925 mt7925e\n"),
+                    "parts: " + report);
+                Check.True(!report.Contains("SECRET") && !report.Contains(Environment.UserName) && !report.Contains(Environment.MachineName),
+                    "personal data: " + report);
+
+                // A reader from the list of unsupported ones has no driver.
+                box.Write("hw/bus/usb/devices/idProduct", "5117\n");
+                string plain = Show(string.Empty);
+                Check.True(plain.Contains("[OK] Wi-Fi: has a driver (mt7925e)") && plain.Contains("[--] Graphics: no driver (pci:1002:1586)")
+                    && !plain.Contains("Fingerprint"), "for people: " + plain);
+
+                void Device(string folder, params string[] files)
+                {
+                    Directory.CreateDirectory(box.PathOf("hw/" + folder));
+                    foreach (string file in files)
+                    {
+                        int split = file.IndexOf('=');
+                        box.Write("hw/" + folder + "/" + file.Substring(0, split), file.Substring(split + 1) + "\n");
+                    }
+                }
+
+                string Show(string option)
+                {
+                    box.Write("target/usr/local/lib/linuxdeploy/finish.sh", "LANG=C\nset -- " + option + "\n" + script);
+                    box.RunFirstStart();
+                    return box.Output;
+                }
+            }
+        }
+
+        public static void TheGuideOpensAtTheFirstLogin()
+        {
+            foreach (string desktop in new[] { "hyprland", "plasma", "gnome", "none" })
+            {
+                StagingRequest request = Samples.Request();
+                request.Plan.Desktop = desktop;
+                using (ScriptSandbox box = Open(request))
+                {
+                    if (box == null)
+                    {
+                        return;
+                    }
+
+                    box.Run();
+                    Check.Equal(0, box.ExitCode, desktop + ": " + box.Output);
+                    string entry = box.Read("target/usr/share/applications/io.github.seungpyo1007.linuxdeploy.guide.desktop");
+                    Check.Equal(desktop != "none", entry != null && entry.Contains("\nName=LinuxDeploy\n") && entry.Contains("\nExec=linuxdeploy-guide\n"), desktop + ": program menu");
+                    Check.Equal(desktop != "none", box.Read("target/usr/share/linuxdeploy/guide/linuxdeploy-language") != null, desktop + ": language");
+                    Check.Equal(desktop != "none", box.Read("target/usr/share/linuxdeploy/guide/linuxdeploy-boot-animation") != null, desktop + ": animation");
+                    Check.Equal(desktop != "none", box.Read("target/usr/share/linuxdeploy/guide/icon.svg") != null, desktop + ": icon");
+                    Check.Equal(desktop != "none", box.Read("target/usr/share/linuxdeploy/guide/linuxdeploy-guide") != null, desktop + ": program");
+
+                    // Hyprland does not look into the folder for this; its own settings start the guide.
+                    string auto = box.Read("target/etc/xdg/autostart/linuxdeploy-guide.desktop");
+                    Check.Equal(desktop == "plasma" || desktop == "gnome", auto != null && auto.Contains("\nExec=linuxdeploy-guide --first\n"), desktop + ": login");
+                    Check.Equal(desktop == "gnome", box.Calls.Any(call => call.Contains("glib-compile-schemas")), desktop + ": one welcome only");
+                    string settings = box.Read("target/etc/skel/.config/hypr/hyprland.lua");
+                    Check.Equal(desktop == "hyprland", settings != null && settings.Contains("exec_cmd(\"linuxdeploy-guide --first\")"),
+                        desktop + ": Hyprland");
+                }
+            }
+        }
+
+        public static void TheGuideHasItsWordsInEachLanguage()
+        {
+            IDictionary<string, string> files = ArchProvider.LoadGuideFiles();
+            string[] Keys(string language) => files[language + ".txt"].Split('\n').Where(line => line.Contains(" = "))
+                .Select(line => line.Substring(0, line.IndexOf(" = ", StringComparison.Ordinal))).ToArray();
+
+            string[] english = Keys("en");
+            Check.Equal(english.Length, english.Distinct().Count(), "a text is there twice");
+            Check.Equal(string.Join(",", english), string.Join(",", Keys("ko")), "Korean");
+            Check.Equal(string.Join(",", english), string.Join(",", Keys("ja")), "Japanese");
+            string program = files["linuxdeploy-guide"];
+            foreach (System.Text.RegularExpressions.Match match in
+                System.Text.RegularExpressions.Regex.Matches(program, "\\bt\\(\"([A-Z][A-Za-z_]+)\"\\)|\"((?:Keys?|Wall|Step)_[A-Za-z]+)\""))
+            {
+                string key = match.Groups[1].Value + match.Groups[2].Value;
+                Check.True(key == "Key_" || english.Contains(key), "no text for " + key);
+            }
+        }
+
+        // What the guide says about Hyprland's shortcuts must be what its settings do.
+        public static void TheGuideKnowsTheShortcutsOfHyprland()
+        {
+            string settings = ArchProvider.LoadHomeFiles("hyprland")["hypr/hyprland.lua"];
+            string program = ArchProvider.LoadGuideFiles()["linuxdeploy-guide"];
+            string keys = program.Substring(program.IndexOf("KEYS = {", StringComparison.Ordinal));
+            keys = keys.Substring(0, keys.IndexOf("\"plasma\"", StringComparison.Ordinal));
+            foreach (string letter in new[] { "Space", "B", "E", "Q", "F", "V", "L" })
+            {
+                Check.True(keys.Contains("\"Super+" + letter + "\""), "the guide leaves out Super+" + letter);
+                Check.True(settings.Contains("hl.bind(mod .. \" + " + letter + "\","), "Hyprland has no Super+" + letter);
+            }
+        }
+
+        // The installer of a setup is replaced by one that overwrites settings, and one that stops halfway.
+        public static void ASetupCanBeInstalledAndTakenBack()
+        {
+            foreach (bool works in new[] { true, false })
+            {
+                StagingRequest request = Samples.Request();
+                request.Plan.Desktop = "hyprland";
+                using (ScriptSandbox box = Open(request))
+                {
+                    if (box == null)
+                    {
+                        return;
+                    }
+
+                    foreach (string folder in new[] { "home/.config/hypr", "home/.config/other", "home/.config/chromium", "target/usr/local/lib/linuxdeploy" })
+                    {
+                        Directory.CreateDirectory(box.PathOf(folder));
+                    }
+
+                    box.Write("home/.config/hypr/hyprland.lua", "mine\n");
+                    box.Write("home/.config/hypr/linuxdeploy.lua", "hl.env(\"XMODIFIERS\", \"@im=fcitx\")\n");
+                    box.Write("home/.config/hypr/rotate.sh", "turn\n");
+                    box.Write("home/.config/other/settings", "first\n");
+                    box.Write("home/.config/chromium/data", "large\n");
+                    box.Write("home/.bashrc", "alias mine=true\n");
+                    box.Write("look.sh", ArchProvider.LoadGuideFiles()["linuxdeploy-look"]);
+                    foreach (string name in new[] { "sudo", "yay", "dconf", "hyprctl" })
+                    {
+                        box.Write("bin/" + name, "#!/usr/bin/env bash\nexit 0\n");
+                    }
+
+                    box.Write("bin/pacman", "#!/usr/bin/env bash\nexit 1\n");
+                    box.Write("bin/df", "#!/usr/bin/env bash\necho Avail; echo 99999999\n");
+                    box.Write("bin/caelestia", "#!/usr/bin/env bash\nrm \"$HOME/.config/hypr/linuxdeploy.lua\"\necho theirs > \"$HOME/.config/hypr/hyprland.lua\"\n"
+                        + "mkdir -p \"$HOME/.config/foot\"; echo new > \"$HOME/.config/foot/foot.ini\"\nexit " + (works ? 0 : 1) + "\n");
+
+                    void Look(string arguments)
+                    {
+                        box.Write("target/usr/local/lib/linuxdeploy/finish.sh",
+                            "export HOME=\"$SB/home\" LANG=C\nunset XDG_CONFIG_HOME XDG_DATA_HOME\nprintf '\\n\\n' | bash \"$SB/look.sh\" " + arguments + "\n");
+                        box.RunFirstStart();
+                    }
+
+                    Look("install caelestia");
+                    Check.Equal(works ? 0 : 1, box.ExitCode, "exit code: " + box.Output);
+                    if (works)
+                    {
+                        Check.Equal("theirs\n", box.Read("home/.config/hypr/hyprland.lua"), "the setup");
+                        Check.True(box.Read("home/.config/caelestia/hypr-user.lua").Contains("linuxdeploy/look.lua"), "not connected");
+                        string own = box.Read("home/.config/linuxdeploy/look.lua");
+                        Check.True(own.Contains("@im=fcitx") && own.Contains("linuxdeploy-guide") && own.Contains("rotate.sh"), "lost: " + own);
+
+                        // Changed while the setup was in use, by a program that has nothing to do with it.
+                        box.Write("home/.config/chromium/data", "larger\n");
+                        Look("restore");
+                        Check.Equal(0, box.ExitCode, "going back: " + box.Output);
+                        Check.Equal("larger\n", box.Read("home/.config/chromium/data"), "browser data");
+                    }
+
+                    Check.Equal("mine\n", box.Read("home/.config/hypr/hyprland.lua"), "settings");
+                    Check.True(box.Read("home/.config/hypr/linuxdeploy.lua") != null, "a removed file did not come back");
+                    Check.Equal("first\n", box.Read("home/.config/other/settings"), "other programs");
+                    Check.Equal("alias mine=true\n", box.Read("home/.bashrc"), "shell");
+                    Check.True(box.Read("home/.config/foot/foot.ini") == null, "a file of the setup is left");
+                    Check.True(Directory.GetFiles(box.PathOf("home/.local/share/linuxdeploy/look"), "foot.ini", SearchOption.AllDirectories).Length == 1,
+                        "the file of the setup was deleted instead of moved away");
+                    Look("current");
+                    Check.Equal(string.Empty, box.Output.Trim(), "still named as in use");
+                }
+            }
+        }
+
+        public static void HyprlandGetsALoginScreen()
+        {
+            foreach (string desktop in new[] { "hyprland", "plasma" })
+            {
+                StagingRequest request = Samples.Request();
+                request.Plan.Desktop = desktop;
+                using (ScriptSandbox box = Open(request))
+                {
+                    if (box == null)
+                    {
+                        return;
+                    }
+
+                    box.Run();
+                    Check.Equal(0, box.ExitCode, desktop + ": " + box.Output);
+                    string settings = box.Read("target/etc/sddm.conf.d/linuxdeploy.conf");
+                    Check.Equal(desktop == "hyprland", settings != null && settings.Contains("\nCurrent=linuxdeploy\n"), desktop + ": settings");
+                    Check.Equal(desktop == "hyprland", box.Read("target/usr/share/sddm/themes/linuxdeploy/Main.qml") != null, desktop + ": screen");
+                    Check.Equal(desktop == "hyprland", box.Read("target/usr/share/sddm/themes/linuxdeploy/Material.qml") != null, desktop + ": Material screen");
+                    Check.Equal(desktop == "hyprland", box.Read("target/usr/share/sddm/themes/linuxdeploy/Boot.qml") != null, desktop + ": Boot.qml");
+                    if (desktop == "hyprland")
+                    {
+                        // The keyboard on the screen is useless without its package.
+                        string packages = box.Calls.First(call => call.StartsWith("pacstrap", StringComparison.Ordinal)) + " ";
+                        Check.True(packages.Contains(" qt6-virtualkeyboard ") && packages.Contains(" archlinux-wallpaper "), packages);
+                    }
+                }
+            }
+
+            IDictionary<string, string> guide = ArchProvider.LoadGuideFiles();
+            foreach (string language in new[] { "en", "ko", "ja" })
+            {
+                foreach (string name in new[] { "linuxdeploy", "material", "material-dark", "silent", "astronaut" })
+                {
+                    Check.True(guide[language + ".txt"].Contains("\nLogin_" + name + " = "), language + " has no text for " + name);
+                    Check.True(guide["linuxdeploy-login"].Contains("'set " + name + "'"), name + " cannot be set");
+                }
+
+                // Every colour the guide offers has a name and is known to the command.
+                foreach (string colour in new[] { "green", "teal", "blue", "violet", "pink", "red", "orange", "yellow" })
+                {
+                    Check.True(guide[language + ".txt"].Contains("\nColour_" + colour + " = "), language + " has no name for " + colour);
+                    Check.True(guide["linuxdeploy-guide"].Contains("\"" + colour + "\""), "the guide does not offer " + colour);
+                    Check.True(guide["linuxdeploy-login"].Contains(" " + colour + ") hue="), colour + " cannot be set");
+                    Check.True(guide["guide.css"].Contains("button.dot." + colour + " "), colour + " has no dot");
+                }
             }
         }
 
@@ -404,6 +847,58 @@ echo $? > ""$SB/exit.txt""
                 box.Run();
 
                 AssertStoppedBeforeAnyChange(box, "Connect to the network");
+                Check.True(box.Output.Contains("No connection yet. Trying for "), "the wait shows no sign of life");
+            }
+        }
+
+        public static void HowFarItCameIsSavedAtEveryStep()
+        {
+            using (ScriptSandbox box = Open(Samples.Request()))
+            {
+                if (box == null)
+                {
+                    return;
+                }
+
+                box.Run();
+                string[] saved = box.Read("progress.txt").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                Check.Equal("status=running step=Connect to the network ", saved[0], "first record");
+                Check.Equal("status=running step=Register Linux with the firmware ", saved[saved.Length - 2], "last step");
+                Check.Equal("status=ok step=finished ", saved[saved.Length - 1], "last record");
+            }
+        }
+
+        public static void TheHardwareClockIsLeftInLocalTime()
+        {
+            foreach (string trouble in new[] { null, "pacstrap-fails", "no-time" })
+            {
+                using (ScriptSandbox box = Open(Samples.Request()))
+                {
+                    if (box == null)
+                    {
+                        return;
+                    }
+
+                    if (trouble != null)
+                    {
+                        box.Write(trouble, string.Empty);
+                    }
+
+                    box.Run();
+                    string[] clock = box.Calls.Where(call => call.StartsWith("timedatectl set-", StringComparison.Ordinal)
+                        || call == "systemctl restart systemd-timesyncd.service").ToArray();
+                    Check.Equal("timedatectl set-ntp true", clock[0], "the time is fetched first");
+                    if (trouble == "no-time")
+                    {
+                        Check.Equal(1, clock.Length, "a clock nobody changed was written");
+                        continue;
+                    }
+
+                    // After the time arrived, and again before the restart.
+                    const string Local = "timedatectl set-timezone Asia/Seoul,timedatectl set-local-rtc 1,systemctl restart systemd-timesyncd.service";
+                    Check.Equal(Local + "," + Local, string.Join(",", clock.Skip(1)), trouble ?? "a whole installation");
+                    Check.True(box.IndexOf("timedatectl set-local-rtc") < box.IndexOf("mkfs"), "only after formatting");
+                }
             }
         }
 
@@ -534,7 +1029,7 @@ echo $? > ""$SB/exit.txt""
             Check.Equal("systemctl reboot", box.Calls.Last(), "last call");
         }
 
-        private static ScriptSandbox Open(StagingRequest request)
+        internal static ScriptSandbox Open(StagingRequest request)
         {
             string bash = Samples.FindBash();
             if (bash == null)

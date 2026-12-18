@@ -15,7 +15,7 @@
     <Prefer32Bit>false</Prefer32Bit>
     <WarningLevel>4</WarningLevel>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Next to the program, so the tests load the same LinuxDeploy.exe and
+    <!-- Next to the program, so the tests load the same LinuxDeploy.Engine.exe and
          LinuxDeploy.Core.dll that are shipped. -->
     <OutputPath>$(MSBuildThisFileDirectory)..\..\bin\$(Configuration)\</OutputPath>
     <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\..\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
@@ -35,11 +35,12 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Web.Extensions" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\LinuxDeploy.App\LinuxDeploy.App.csproj">
+    <ProjectReference Include="..\..\src\LinuxDeploy.Engine\LinuxDeploy.Engine.csproj">
       <Project>{A9D4E7B2-5C3F-4A16-8E27-6B1F0C9D3E42}</Project>
-      <Name>LinuxDeploy.App</Name>
+      <Name>LinuxDeploy.Engine</Name>
       <Private>false</Private>
     </ProjectReference>
   </ItemGroup>
@@ -47,9 +48,12 @@
     <Compile Include="Program.cs" />
     <Compile Include="Check.cs" />
     <Compile Include="FoundationTests.cs" />
+    <Compile Include="HardwareTests.cs" />
     <Compile Include="DiskTests.cs" />
     <Compile Include="DownloadTests.cs" />
     <Compile Include="ScriptRunTests.cs" />
+    <Compile Include="SessionTests.cs" />
+    <Compile Include="ProgramTests.cs" />
     <Compile Include="ProviderTests.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

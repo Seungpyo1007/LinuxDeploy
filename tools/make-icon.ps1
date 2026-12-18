@@ -1,5 +1,5 @@
 # Renders the application icon at every size Windows asks for and packs the
-# frames into src/LinuxDeploy.App/Assets/LinuxDeploy.ico.
+# frames into src/LinuxDeploy.Engine/Assets/LinuxDeploy.ico.
 #
 # Usage: powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1 [-PreviewPath icon.png]
 param([string]$PreviewPath)
@@ -7,7 +7,7 @@ param([string]$PreviewPath)
 Add-Type -AssemblyName System.Drawing
 
 $sizes = 16, 20, 24, 32, 40, 48, 64, 128, 256
-$output = Join-Path $PSScriptRoot '..\src\LinuxDeploy.App\Assets\LinuxDeploy.ico'
+$output = Join-Path $PSScriptRoot '..\src\LinuxDeploy.Engine\Assets\LinuxDeploy.ico'
 
 function New-RoundedRectangle([single]$x, [single]$y, [single]$width, [single]$height, [single]$radius) {
     $path = New-Object System.Drawing.Drawing2D.GraphicsPath

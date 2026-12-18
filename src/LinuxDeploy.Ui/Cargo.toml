@@ -1,0 +1,32 @@
+[package]
+name = "linuxdeploy-ui"
+version = "0.3.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+description = "The window of LinuxDeploy"
+
+[[bin]]
+name = "LinuxDeploy"
+path = "src/main.rs"
+
+# windows-reactor is a preview whose interface may change, so its version is
+# fixed here and only raised on purpose.
+[dependencies]
+windows-reactor = "=0.101.0"
+windows-pickers = { version = "=0.101.0", default-features = false, features = ["reactor"] }
+serde_json = "1"
+
+[build-dependencies]
+windows-reactor-setup = "=0.101.0"
+winresource = "0.1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "s"
+panic = "abort"
+strip = true
+
+[lints.clippy]
+all = "warn"

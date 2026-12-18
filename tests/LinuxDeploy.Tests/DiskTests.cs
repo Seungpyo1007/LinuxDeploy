@@ -4,14 +4,14 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using LinuxDeploy.App.Install;
-using LinuxDeploy.App.Install.Stages;
-using LinuxDeploy.App.Interop;
-using LinuxDeploy.App.Localization;
-using LinuxDeploy.App.Payload;
-using LinuxDeploy.App.Platform;
-using LinuxDeploy.App.Providers;
-using LinuxDeploy.App.Providers.Arch;
+using LinuxDeploy.Engine.Install;
+using LinuxDeploy.Engine.Install.Stages;
+using LinuxDeploy.Engine.Interop;
+using LinuxDeploy.Engine.Localization;
+using LinuxDeploy.Engine.Payload;
+using LinuxDeploy.Engine.Platform;
+using LinuxDeploy.Engine.Providers;
+using LinuxDeploy.Engine.Providers.Arch;
 
 namespace LinuxDeploy.Tests
 {
@@ -316,6 +316,41 @@ namespace LinuxDeploy.Tests
             Check.Equal("tab\there", fields[1], "tab");
             Check.Equal("line\nbreak \\ slash", fields[2], "newline and backslash");
             Check.Equal(string.Empty, fields[3], "empty field");
+        }
+
+        public static void AFileInTheWayOfShrinkingComesWithAdvice()
+        {
+            Check.Equal(L.T("Install_Shrink_Restart"),
+                UnmovableFile.Advice(@"\$Extend\$Deleted\000800000007CBBE19D545FA::$DATA"), "deleted file still in use");
+            Check.Equal(L.T("Install_Shrink_RestorePoint"),
+                UnmovableFile.Advice(@"\System Volume Information\{0a9b}{3808}::$DATA"), "restore point");
+            Check.Equal(L.F("Install_Shrink_File", @"\pagefile.sys::$DATA"),
+                UnmovableFile.Advice(@"\pagefile.sys::$DATA"), "any other file");
+            Check.Equal(null, UnmovableFile.Advice(null), "nothing known");
+        }
+
+        public static void FreeSpaceIsFoundInTheVolumeMap()
+        {
+            // Clusters 0-3 used, 4-5 free, 6-7 used, 8-12 free, 13-15 used.
+            var map = new byte[] { 0xCF, 0xE0 };
+
+            Check.True(VolumeFiles.FindFree(map, 16, 0, 2, out long start, out long length), "two clusters");
+            Check.Equal(4L, start, "first run that is long enough");
+            VolumeFiles.FindFree(map, 16, 0, 4, out start, out length);
+            Check.Equal("8 4", start + " " + length, "a longer run");
+            VolumeFiles.FindFree(map, 16, 0, 9, out start, out length);
+            Check.Equal("8 5", start + " " + length, "the longest when none is long enough");
+            VolumeFiles.FindFree(map, 16, 10, 2, out start, out length);
+            Check.Equal("10 2", start + " " + length, "not before the place asked for");
+            Check.True(!VolumeFiles.FindFree(new byte[] { 0xFF }, 8, 0, 1, out start, out length), "a full volume");
+        }
+
+        public static void OnlyFilesOfTheFileSystemAreMoved()
+        {
+            Check.True(VolumeFiles.IsFileSystemFile(@"\$Mft::$BITMAP"), "file table");
+            Check.True(!VolumeFiles.IsFileSystemFile(@"\$Extend\$Deleted\0008::$DATA"), "deleted file");
+            Check.True(!VolumeFiles.IsFileSystemFile(@"\pagefile.sys::$DATA"), "page file");
+            Check.True(!VolumeFiles.IsFileSystemFile(null), "nothing known");
         }
 
         public static void TheRealDiskCanBeRead()

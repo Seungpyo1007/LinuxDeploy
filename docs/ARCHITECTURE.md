@@ -6,26 +6,36 @@ been, the program only makes practice runs (see "The lock").
 
 ## Components
 
-The program is two binaries:
+The program is a window and an engine, with two native parts:
 
-- **LinuxDeploy.exe** (WPF, .NET Framework 4.8) owns the user interface,
-  all text, the rules that judge the system check, the download, the
-  install stages, the journal and rollback. Partitions are changed through
-  the Windows Storage Management classes (WMI).
+- **LinuxDeploy.exe** (Rust, WinUI 3) is the window. It shows what the
+  engine tells it and passes on what the user chooses. It judges nothing
+  and cannot change anything by itself, so a mistake in it cannot reach a
+  disk.
+- **LinuxDeploy.Engine.exe** (.NET Framework 4.8) has no window. It owns
+  the rules that judge the system check, the plan, the download, the
+  install stages, the journal, rollback and the lock on real changes.
+  Partitions are changed through the Windows Storage Management classes
+  (WMI).
 - **LinuxDeploy.Core.dll** (C++20, Win32) owns what needs raw Win32
   access: the queries behind the system check and UEFI boot entries. It
   reports facts and carries out single operations. It never decides and
   never shows text.
+- **LinuxDeploy.Boot.efi** (C++20, no runtime library) is the boot menu of
+  the installed computer. It is a UEFI program, embedded in
+  the engine and copied to the Linux boot partition by the installer
+  (see "The boot menu").
 
-.NET Framework 4.8 ships with Windows 10 (1903 and later) and Windows 11,
-so the application runs without installing a runtime.
+.NET Framework 4.8 ships with Windows 10 (1903 and later) and Windows 11.
+The parts of WinUI the window needs lie next to it, and the C runtime is
+inside it, so nothing has to be installed first.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture.en.dark.svg">
   <img src="assets/architecture.en.light.svg" alt="Architecture: the application calls the native library, which reads Windows and the hardware" width="100%">
 </picture>
 
-### Inside the application
+### Inside the program
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, sans-serif", "primaryColor": "#EAF2FB", "primaryBorderColor": "#0B5CAD", "primaryTextColor": "#1B1B1B", "lineColor": "#6B7A90", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F4F7FB", "clusterBorder": "#C9D6E6"}}}%%
@@ -37,16 +47,17 @@ flowchart TB
     classDef native fill:#E3E7EC,stroke:#5C6B7E,color:#1B1B1B
     classDef planned fill:#FFFFFF,stroke:#8A93A0,color:#4A5360,stroke-dasharray:5 4
 
-    cli(["App: window or command line"])
+    cli(["LinuxDeploy.exe"])
+    eng(["LinuxDeploy.Engine.exe"])
 
-    subgraph WIZ["Wizard"]
+    subgraph WIZ["LinuxDeploy.Ui (Rust)"]
         direction LR
-        main("MainWindow") ~~~ state("WizardState") ~~~ motion("Motion") ~~~ device("DeviceInfo")
+        main("main: state and messages") ~~~ pages("pages, parts: what is shown") ~~~ client("engine: the other end of the pipe") ~~~ uitext("text: the same language files")
     end
 
-    subgraph UI["Views"]
+    subgraph UI["Serve"]
         direction LR
-        onboarding("OnboardingView") ~~~ syscheck("SystemCheckView") ~~~ steps("Distribution, Setup, Disk, Review, Install")
+        session("Session") ~~~ reviewtext("ReviewText") ~~~ state("WizardState") ~~~ device("DeviceInfo")
     end
 
     subgraph PRE["Preflight"]
@@ -71,20 +82,21 @@ flowchart TB
     core(["LinuxDeploy.Core.dll"])
 
     cli --> WIZ
-    cli -- "report without a window" --> PRE
-    WIZ --> UI
+    WIZ -- "JSON, one line each" --> UI
+    eng -- "--serve" --> UI
+    eng -- "--preflight-report" --> PRE
     UI --> PRE
     UI --> L10N
     PRE --> L10N
     UI --> INTEROP
-    cli -- "elevated worker" --> NEXT
+    eng -- "--apply, elevated" --> NEXT
     UI --> NEXT
     NEXT --> L10N
     NEXT -.-> INTEROP
     INTEROP -- "P/Invoke" --> core
 
-    class cli entry
-    class main,state,motion,device,onboarding,syscheck,steps ui
+    class cli,eng entry
+    class main,pages,client,uitext,session,reviewtext,state,device ui
     class evaluator,formatter logic
     class localizer,strings text
     class nativecore,core native
@@ -262,17 +274,65 @@ the root partition into it.
   on the staging partition, and the menu timeout is set to zero. Files are
   read straight out of the image with a small ISO 9660 (Joliet) reader, so
   nothing is mounted.
-- **The installed system.** GRUB on the Linux boot partition, with an
-  entry that chain-loads the Windows boot manager. Registering it with the
-  firmware is the script's last step.
+- **The installed system.** Two firmware entries on the Linux boot
+  partition: the boot menu, and behind it GRUB with an entry that
+  chain-loads the Windows boot manager. Registering them is the script's
+  last step.
+
+### The boot menu
+
+`src/LinuxDeploy.Boot` is started by the firmware and lives in
+`\EFI\LinuxDeploy` on the Linux boot partition, with two files next to it:
+
+| File | Written by | Contents |
+| --- | --- | --- |
+| `menu.bin` | The application, on Windows | The pictures and texts, already drawn. The firmware has no fonts, and Windows has them for every language |
+| `menu.conf` | `install.sh` | The countdown, the identifier of the partition Windows starts from, the kernel and its parameters, the boot loader to fall back to |
+
+It appears without a flicker because it keeps the screen mode the firmware
+chose, reads what is on the screen and dims that to black before it draws,
+and copies only finished pictures to the screen. Pictures are stored four
+times as large as a screen 800 dots high needs and are averaged down to
+the size at hand.
+
+Linux is started by loading the kernel as a UEFI program, with the
+parameters `grub-mkconfig` found; Windows by loading its own boot manager
+from its own partition, which is only read. The menu writes nothing
+anywhere, not even a setting.
+
+Three things can go wrong, and each ends in GRUB: a missing or damaged
+file or a screen the menu cannot use (it starts GRUB itself), a system
+that does not start (the same), and a missing or damaged menu program
+(the firmware goes on to its second entry). Esc opens GRUB on purpose, for
+its repair entries. Changing `/etc/default/grub` later does not change
+`menu.conf`.
+
+The kernel is started without `quiet`, so the messages of a starting Linux
+are shown between the menu and the login screen. To hide them, add `quiet`
+to the line `options=` in `/boot/EFI/LinuxDeploy/menu.conf`.
+
+### Programs
+
+`Programs/ProgramCatalog.cs` reads the list of programs, the built-in one
+and any file the user adds, and checks every value. What was chosen reaches
+the installer as package names, addresses of install scripts and the name
+of the default browser; the provider checks them once more, because the
+settings file is read by a shell running as root. The script installs them
+after the system, and one that fails is left out. Claude Code is not in
+Arch Linux's repositories, so Anthropic's own installer runs as the new
+user.
 
 ### Processes
+The window starts the engine with `--serve` and talks to it over its
+standard input and output. Nothing else can connect to these pipes. When
+the window closes, the engine's input ends; work that is under way is
+cancelled, undone and waited for.
 
-The window never runs elevated. For a real run it starts
-`LinuxDeploy.exe --apply <pipe>` with the `runas` verb. The plan,
+Neither of them runs elevated. For a real run the engine starts
+`LinuxDeploy.Engine.exe --apply <pipe>` with the `runas` verb. The plan,
 including the password hash, travels over a named pipe and is not written
-to disk by the window; progress and Cancel use the same pipe. A practice
-run stays inside the window's process.
+to disk; progress and Cancel use the same pipe. A practice run stays
+inside the engine's process.
 
 Stages implement `IInstallStage`; `InstallRunner` runs them in order and,
 when one fails or the user cancels, runs `Rollback` if the journal has an
@@ -296,72 +356,85 @@ Everything is under `%ProgramData%\LinuxDeploy`:
 | --- | --- |
 | `cache\` | Downloaded images; an unfinished download is kept as `.part` and continued |
 | `logs\` | One log per run, without passwords, hashes or network keys |
-| `journal.json` | Changes of a real run. While it has entries, the program opens on the manage view |
+| `journal.json` | Changes of a real run. While it has entries, the window opens on the manage page |
 | `dry-run\` | Journal and staged files of the last practice run |
 
-## Wizard
+## The window
 
-`MainWindow` hosts one step at a time. A step is a `UserControl` that
-implements `IWizardStep`:
+`src/LinuxDeploy.Ui` is built with
+[windows-reactor](https://github.com/microsoft/windows-rs), Microsoft's
+library for WinUI 3 in Rust. A single `Window` holds all state. A click
+becomes a `Message`, `update` changes the state, and `view` describes the
+page for that state; the library works out what has to change on the
+screen. `pages.rs` only describes.
 
-- `Enter(state)` shows the step and reads what earlier steps stored,
-- `Leave(state)` validates, stores the answers in `WizardState` and returns
-  `null`, or returns the message to show and keeps the user on the step,
-- `HeaderChanged` tells the window that the title or the state of the Next
-  button changed.
+The library is a preview and its interface may change. Its version is
+fixed in `Cargo.toml` and raised on purpose. Because the window is only a
+client of the engine, it could be replaced without touching the rest.
 
-`WizardState.SimpleMode` decides which steps exist. Simple mode skips the
-distribution step and hides the optional cards; advanced mode shows all six
-steps. `OnboardingView` covers the window until the introduction is
-finished and can be reopened with the "?" button.
+Nothing that can take time runs on the window's thread. A background job
+waits for the engine and hands over everything that has arrived at once.
+
+### What the window can ask
+
+A request is `{"id": 1, "do": "<name>", ...}`. The answer is
+`{"id": 1, "ok": ...}`, or `{"id": 1, "error": "..."}` with a text for the
+user in their language.
+
+| Request | Answer |
+| --- | --- |
+| `hello` | Version, practice or real, device profile, suggested names and region, changes of an earlier run |
+| `language` | Sets the language of every text that follows |
+| `check` | The judged system check and the limits for the size of Linux |
+| `account` | Whether names and password are acceptable |
+| `programs`, `add-programs` | The list of programs, after adding a file |
+| `wifi` | Name of the network in use |
+| `review`, `save-plan` | The plan in words, on the page or as a file |
+| `install`, `undo` | Starts the work; `stage`, `progress`, `log` and finally `result` arrive as events |
+| `cancel` | Stops the work, which is then undone |
+| `pending` | Changes that are still in place |
+| `restart`, `open-logs` | Restarts Windows, opens the folder with the logs |
+
+The password travels over the pipe once for `account` and once for
+`install`, where the engine hashes it at once. An error never repeats a
+request, because it could contain the password.
 
 ```mermaid
 sequenceDiagram
     actor User
-    participant Main as MainWindow
-    participant Step as SystemCheckView
-    participant Native as NativeCore
+    participant Ui as LinuxDeploy.exe
+    participant Engine as LinuxDeploy.Engine.exe
+    participant Worker as Elevated worker
     participant Core as LinuxDeploy.Core.dll
-    participant Win as Windows
-    participant Eval as PreflightEvaluator
-    participant Loc as Localizer
 
-    User->>Main: finish the introduction
-    Main->>Step: Enter(state)
-    Step->>Native: RunPreflight()
-    Native->>Core: ld_preflight_run(report)
-    Core->>Win: firmware, registry, disk and power queries
-    Win-->>Core: raw facts
-    Core-->>Native: ld_preflight_report
-    Native-->>Step: PreflightReport
-    Step->>Eval: Evaluate(report)
-    Eval->>Loc: text for each check
-    Eval-->>Step: checks: pass, warning or blocked
-    Step-->>Main: HeaderChanged
+    Ui->>Engine: hello
+    Engine-->>Ui: language, suggestions, earlier changes
+    Ui->>Engine: check
+    Engine->>Core: ld_preflight_run(report)
+    Core-->>Engine: raw facts
+    Engine-->>Ui: pass, warning or blocked, in words
 
-    User->>Main: Next
-    Main->>Step: Leave(state)
-    alt a check is blocked
-        Step-->>Main: message to show
-    else nothing blocks
-        Step-->>Main: null
-        Main->>Main: Show(next step)
-    end
+    User->>Ui: answers, Next
+    Ui->>Engine: account, review
+    Engine-->>Ui: accepted, or the message to show
 
-    User->>Main: choose another language
-    Main->>Loc: set Language
-    Loc-->>Main: LanguageChanged
-    Main->>Step: Enter(state) again, texts are rebuilt
+    User->>Ui: Install
+    Ui->>Engine: install
+    Engine->>Worker: plan, over a named pipe (administrator prompt)
+    Worker-->>Engine: stage, progress, log
+    Engine-->>Ui: the same, as events
+    Worker-->>Engine: result
+    Engine-->>Ui: result
 ```
 
 ## Localization
 
-- Texts live in `Localization/Strings/<language>.txt` as `key = text`
-  lines, embedded in the executable. `\n` is a line break and `{0}` a
-  placeholder.
-- XAML uses the `{l:T Key}` markup extension, which binds to
-  `Localizer.Instance` and updates when the language changes. Code uses
-  `L.T(key)` and `L.F(key, args)`.
+- Texts live in `src/LinuxDeploy.Engine/Localization/Strings/<language>.txt`
+  as `key = text` lines. `\n` is a line break and `{0}` a placeholder. Both
+  halves are built with the same files.
+- The window looks up the fixed texts of its pages itself. Everything that
+  depends on the computer arrives from the engine as finished text. After a
+  change of language the window asks for those again.
 - Fixed-list choices are stored as identifiers (`en_US`, `plasma`), never
   as the displayed text, so a language change cannot alter an answer.
 - English is the fallback for a missing key. Every key must exist in all

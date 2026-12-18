@@ -5,9 +5,12 @@ VisualStudioVersion = 17.14.0.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "LinuxDeploy.Core", "src\LinuxDeploy.Core\LinuxDeploy.Core.vcxproj", "{3F2A6C1E-7B4D-4E8A-9C15-2D6E8F0A1B31}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LinuxDeploy.App", "src\LinuxDeploy.App\LinuxDeploy.App.csproj", "{A9D4E7B2-5C3F-4A16-8E27-6B1F0C9D3E42}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "LinuxDeploy.Boot", "src\LinuxDeploy.Boot\LinuxDeploy.Boot.vcxproj", "{7C5D1E90-4B3A-4D27-9F68-1A2E5C7B8D43}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LinuxDeploy.Engine", "src\LinuxDeploy.Engine\LinuxDeploy.Engine.csproj", "{A9D4E7B2-5C3F-4A16-8E27-6B1F0C9D3E42}"
 	ProjectSection(ProjectDependencies) = postProject
 		{3F2A6C1E-7B4D-4E8A-9C15-2D6E8F0A1B31} = {3F2A6C1E-7B4D-4E8A-9C15-2D6E8F0A1B31}
+		{7C5D1E90-4B3A-4D27-9F68-1A2E5C7B8D43} = {7C5D1E90-4B3A-4D27-9F68-1A2E5C7B8D43}
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LinuxDeploy.Tests", "tests\LinuxDeploy.Tests\LinuxDeploy.Tests.csproj", "{5E1B7C94-2A6D-4F38-B0C1-7D9E4A3F6B58}"
@@ -22,6 +25,10 @@ Global
 		{3F2A6C1E-7B4D-4E8A-9C15-2D6E8F0A1B31}.Debug|x64.Build.0 = Debug|x64
 		{3F2A6C1E-7B4D-4E8A-9C15-2D6E8F0A1B31}.Release|x64.ActiveCfg = Release|x64
 		{3F2A6C1E-7B4D-4E8A-9C15-2D6E8F0A1B31}.Release|x64.Build.0 = Release|x64
+		{7C5D1E90-4B3A-4D27-9F68-1A2E5C7B8D43}.Debug|x64.ActiveCfg = Debug|x64
+		{7C5D1E90-4B3A-4D27-9F68-1A2E5C7B8D43}.Debug|x64.Build.0 = Debug|x64
+		{7C5D1E90-4B3A-4D27-9F68-1A2E5C7B8D43}.Release|x64.ActiveCfg = Release|x64
+		{7C5D1E90-4B3A-4D27-9F68-1A2E5C7B8D43}.Release|x64.Build.0 = Release|x64
 		{A9D4E7B2-5C3F-4A16-8E27-6B1F0C9D3E42}.Debug|x64.ActiveCfg = Debug|x64
 		{A9D4E7B2-5C3F-4A16-8E27-6B1F0C9D3E42}.Debug|x64.Build.0 = Debug|x64
 		{A9D4E7B2-5C3F-4A16-8E27-6B1F0C9D3E42}.Release|x64.ActiveCfg = Release|x64

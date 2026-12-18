@@ -1,0 +1,55 @@
+/* The colours and proportions of the LinuxDeploy window on Windows 11. */
+@define-color ld_back #202020; @define-color ld_layer #272727; @define-color ld_card #323232; @define-color ld_line #1d1d1d;
+@define-color ld_text #ffffff; @define-color ld_soft rgba(255,255,255,0.72); @define-color ld_hover rgba(255,255,255,0.06);
+@define-color ld_accent #4cc2ff; @define-color ld_on_accent #000000; @define-color ld_key #3d3d3d;
+
+window.guide { background: @ld_back; color: @ld_text; font-size: 14px; }
+window.guide headerbar { background: @ld_back; color: @ld_text; box-shadow: none; border: none; min-height: 44px; padding: 0 8px 0 16px; }
+window.guide headerbar .title { font-size: 12px; font-weight: normal; }
+window.guide .layer { background: @ld_layer; border: 1px solid @ld_line; border-right: none; border-bottom: none; border-radius: 8px 0 0 0; }
+window.guide scrolledwindow, window.guide viewport { background: transparent; }
+
+window.guide .steps { background: transparent; padding: 4px; }
+window.guide .steps row { background: transparent; color: @ld_text; border-radius: 5px; min-height: 38px; margin: 2px 0; padding: 0; outline-offset: -2px; }
+window.guide .steps row:hover, window.guide .steps row:selected { background: @ld_hover; }
+window.guide .steps .pill { background: transparent; border-radius: 2px; min-width: 3px; margin: 11px 9px 11px 0; }
+window.guide .steps row:selected .pill { background: @ld_accent; }
+
+window.guide .page { padding: 28px 36px 24px 36px; }
+window.guide.narrow .page { padding: 20px 20px 20px 20px; }
+window.guide .headline { font-size: 28px; font-weight: 600; }
+window.guide.narrow .headline { font-size: 24px; }
+window.guide .heading { font-weight: 600; margin: 20px 0 4px 1px; }
+window.guide .hint { font-size: 12px; color: @ld_soft; }
+window.guide .card { background: @ld_card; border: 1px solid @ld_line; border-radius: 6px; padding: 14px 16px; }
+window.guide .command { font-family: monospace; font-size: 13px; }
+window.guide .key { background: @ld_key; border: 1px solid @ld_line; border-bottom-width: 2px; border-radius: 5px; padding: 3px 9px; font-size: 12px; min-width: 12px; }
+
+window.guide button.plain, window.guide button.plain:backdrop { background: @ld_key; color: @ld_text; border: 1px solid @ld_line; border-radius: 5px; box-shadow: none; text-shadow: none; min-height: 30px; padding: 0 16px; font-weight: normal; }
+window.guide button.plain:hover { background: shade(@ld_key, 1.12); }
+window.guide button.main, window.guide button.main:backdrop { background: @ld_accent; color: @ld_on_accent; border: none; }
+window.guide button.main:hover { background: shade(@ld_accent, 0.92); }
+window.guide button:focus-visible, window.guide checkbutton:focus-visible { outline: 2px solid @ld_text; outline-offset: 1px; }
+window.guide button:disabled { opacity: 0.4; }
+window.guide checkbutton check { border-radius: 4px; border: 1px solid @ld_soft; background: transparent; box-shadow: none; }
+window.guide checkbutton check:checked { background: @ld_accent; color: @ld_on_accent; border-color: @ld_accent; }
+
+window.guide button.tile { padding: 8px; }
+window.guide button.tile.chosen, window.guide button.tile.chosen:backdrop { box-shadow: inset 0 0 0 2px @ld_accent; }
+window.guide .tile .picture { border-radius: 4px; }
+window.guide flowboxchild { padding: 0; }
+
+window.guide button.dot, window.guide button.dot:backdrop { min-width: 26px; min-height: 26px; padding: 0; border-radius: 13px; border: 2px solid @ld_line; box-shadow: none; background-image: none; }
+window.guide button.dot:hover { border-color: @ld_text; }
+window.guide button.dot.green { background-color: #4fae84; } window.guide button.dot.teal { background-color: #45b0b8; }
+window.guide button.dot.blue { background-color: #5a94e6; } window.guide button.dot.violet { background-color: #9a7be8; }
+window.guide button.dot.pink { background-color: #e079b9; } window.guide button.dot.red { background-color: #e5695f; }
+window.guide button.dot.orange { background-color: #e8924a; } window.guide button.dot.yellow { background-color: #d9b93f; }
+
+window.guide .bootsample { background: #000000; border-radius: 5px; padding: 30px 0; }
+window.guide .bootsample progressbar trough { min-height: 3px; background: #3a3a3a; border: none; border-radius: 2px; }
+window.guide .bootsample progressbar progress { min-height: 3px; background: #ffffff; border: none; border-radius: 2px; }
+
+window.guide.tight .page { padding: 16px 12px 16px 12px; }
+window.guide.tight .card { padding: 12px 12px; }
+window.guide.tight button.plain { padding: 0 10px; }

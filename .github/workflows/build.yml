@@ -26,16 +26,29 @@ jobs:
 
       - uses: microsoft/setup-msbuild@v2
 
-      - name: Build
-        run: msbuild LinuxDeploy.sln /p:Configuration=${{ matrix.configuration }} /p:Platform=x64 /m /nologo /v:minimal
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal --component clippy; rustup default stable
 
-      - name: Run the tests
-        run: bin/${{ matrix.configuration }}/LinuxDeploy.Tests.exe
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            obj/LinuxDeploy.Ui
+          key: cargo-${{ matrix.configuration }}-${{ hashFiles('src/LinuxDeploy.Ui/Cargo.lock') }}
+
+      - name: Build and run the tests
+        shell: pwsh
+        run: tools/build.ps1 -Configuration ${{ matrix.configuration }} -Test -Package package
+
+      - name: Check the window's code
+        if: matrix.configuration == 'Debug'
+        working-directory: src/LinuxDeploy.Ui
+        run: cargo clippy --locked --target-dir ../../obj/LinuxDeploy.Ui -- -D warnings
 
       - name: Check that the three language files have the same keys
         shell: pwsh
         run: |
-          $dir = 'src/LinuxDeploy.App/Localization/Strings'
+          $dir = 'src/LinuxDeploy.Engine/Localization/Strings'
           $keys = @{}
           foreach ($lang in 'en', 'ko', 'ja') {
             $keys[$lang] = Get-Content "$dir/$lang.txt" -Encoding utf8 |
@@ -54,7 +67,7 @@ jobs:
         if: matrix.configuration == 'Release'
         shell: pwsh
         run: |
-          $process = Start-Process -FilePath bin/Release/LinuxDeploy.exe -ArgumentList '--preflight-report', 'report.txt' -Wait -PassThru
+          $process = Start-Process -FilePath bin/Release/LinuxDeploy.Engine.exe -ArgumentList '--preflight-report', 'report.txt' -Wait -PassThru
           Get-Content report.txt
           # 0 is ready and 1 is blocked; a hosted runner may be either. Anything else is a failure.
           if ($process.ExitCode -gt 1) { Write-Host "::error::exit code $($process.ExitCode)"; exit 1 }
@@ -63,7 +76,5 @@ jobs:
         if: matrix.configuration == 'Release'
         with:
           name: LinuxDeploy-${{ github.sha }}
-          path: |
-            bin/Release/LinuxDeploy.exe
-            bin/Release/LinuxDeploy.Core.dll
+          path: package
           if-no-files-found: error

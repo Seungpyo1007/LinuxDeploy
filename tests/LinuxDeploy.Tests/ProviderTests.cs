@@ -5,13 +5,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using LinuxDeploy.App.Install;
-using LinuxDeploy.App.Payload;
-using LinuxDeploy.App.Platform;
-using LinuxDeploy.App.Profiles;
-using LinuxDeploy.App.Providers;
-using LinuxDeploy.App.Providers.Arch;
-using LinuxDeploy.App.Security;
+using LinuxDeploy.Engine.Install;
+using LinuxDeploy.Engine.Payload;
+using LinuxDeploy.Engine.Platform;
+using LinuxDeploy.Engine.Profiles;
+using LinuxDeploy.Engine.Providers;
+using LinuxDeploy.Engine.Providers.Arch;
+using LinuxDeploy.Engine.Security;
 
 namespace LinuxDeploy.Tests
 {
@@ -337,7 +337,7 @@ namespace LinuxDeploy.Tests
             Check.True(config.Contains("LD_KEYMAP='us'\n") && config.Contains("LD_XKB='kr'\n"), "keyboard");
             Check.True(config.Contains("LD_ROOT_BYTES='" + (198 * SampleDisk.Gibibyte) + "'\n"), "root size");
             Check.True(config.Contains("LD_ROOT_PARTUUID='" + request.LinuxRoot.Id.ToString("D").ToLowerInvariant() + "'\n"), "root id");
-            Check.True(config.Contains("LD_PROFILE_PACKAGES='asusctl rog-control-center power-profiles-daemon'\n"), "profile packages");
+            Check.True(config.Contains("LD_PROFILE_PACKAGES='asusctl rog-control-center power-profiles-daemon iio-sensor-proxy'\n"), "profile packages");
             Check.True(config.Contains("LD_PROFILE_REPOS='g14|https://arch.asus-linux.org|8F654886F17D497FEFE3DB448B15A6B0E9A3FA35'\n"), "profile repository");
             Check.True(!config.Contains("LD_WIFI"), "Wi-Fi without consent");
             Check.True(!config.Contains("\r"), "carriage return");
@@ -464,16 +464,25 @@ namespace LinuxDeploy.Tests
                     Check.Equal(@"\EFI\BOOT\BOOTx64.EFI", content.BootLoaderPath, "loader path");
                     Check.True(content.Files.ContainsKey("linuxdeploy/install.sh"), "script");
                     Check.True(content.Files.ContainsKey("linuxdeploy/config.env"), "config");
+                    Check.True(content.Files.ContainsKey(ArchProvider.HardwarePath), "hardware check");
                     Check.True(!content.Files.Keys.Any(key => key.StartsWith("linuxdeploy/home/", StringComparison.Ordinal)),
                         "settings files for a desktop that needs none");
 
+                    byte[] program = content.Files["linuxdeploy/boot/menu.efi"];
+                    Check.True(program[0] == 'M' && program[1] == 'Z', "boot menu program");
+                    CheckPictures(content.Files["linuxdeploy/boot/menu.bin"]);
+
                     request.Plan.Desktop = "hyprland";
                     StagingContent hyprland = new ArchProvider(url => null).BuildStaging(request);
-                    Check.Equal("fuzzel/fuzzel.ini,hypr/hypridle.conf,hypr/hyprland.lua,hypr/hyprlock.conf,kitty/kitty.conf,waybar/config.jsonc,waybar/style.css",
+                    Check.Equal("fuzzel/fuzzel.ini,hypr/hypridle.conf,hypr/hyprland.lua,hypr/hyprlock.conf,hypr/rotate.sh,kitty/kitty.conf,waybar/config.jsonc,waybar/style.css",
                         string.Join(",", hyprland.Files.Keys
                             .Where(key => key.StartsWith("linuxdeploy/home/", StringComparison.Ordinal))
                             .Select(key => key.Substring("linuxdeploy/home/".Length))
                             .OrderBy(key => key, StringComparer.Ordinal)), "Hyprland settings files");
+                    Check.True(hyprland.Files.ContainsKey(ArchProvider.GuidePath + "linuxdeploy-guide"), "guide");
+                    request.Plan.Desktop = "none";
+                    Check.True(!new ArchProvider(url => null).BuildStaging(request).Files.Keys.Any(
+                        key => key.StartsWith(ArchProvider.GuidePath, StringComparison.Ordinal)), "a guide without a desktop to show it");
                     Check.True(!Encoding.UTF8.GetString(hyprland.Files["linuxdeploy/home/hypr/hyprland.lua"]).Contains("\r"),
                         "line endings");
                     Check.True(Encoding.ASCII.GetString(content.Files["loader/entries/01-archiso-x86_64-linux.conf"])
@@ -491,6 +500,26 @@ namespace LinuxDeploy.Tests
             request.ReadImageFile = path => new byte[0];
 
             Check.Throws<InstallException>(() => new ArchProvider(url => null).BuildStaging(request), "no loader entries");
+        }
+
+        // Reads the file the way the boot menu does.
+        private static void CheckPictures(byte[] file)
+        {
+            Check.Equal("LDMENU1\0", Encoding.ASCII.GetString(file, 0, 8), "first bytes");
+            Check.Equal(4, BitConverter.ToInt32(file, 8), "stored size");
+            int count = BitConverter.ToInt32(file, 12);
+            Check.Equal(18, count, "number of pictures");
+            int at = 16;
+            for (int i = 0; i < count; i++)
+            {
+                int id = BitConverter.ToInt32(file, at);
+                int size = BitConverter.ToInt32(file, at + 4) * BitConverter.ToInt32(file, at + 8) * BitConverter.ToInt32(file, at + 12);
+                at += 20;
+                Check.True(file.Skip(at).Take(size).Any(value => value != 0), "picture " + id + " is empty");
+                at += size;
+            }
+
+            Check.Equal(file.Length, at, "length");
         }
     }
 }

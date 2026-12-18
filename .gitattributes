@@ -4,3 +4,5 @@
 *.csproj text eol=crlf
 *.sh text eol=lf
 *.png binary
+src/LinuxDeploy.Engine/Providers/Arch/guide/* text eol=lf
+src/LinuxDeploy.Engine/Providers/Arch/login/* text eol=lf

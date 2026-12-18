@@ -7,6 +7,90 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0-preview] - 2026-12-18
+
+Installed on one real computer, an ASUS ROG Flow Z13 (2025), next to Windows.
+Installation stays locked until more computers have been tried: Install
+starts a practice run.
+
+### Added
+
+- A boot menu of its own, `LinuxDeploy.Boot`: a graphical screen to choose
+  Linux or Windows with the keyboard, a mouse or a finger, in the language
+  of the installation. It starts the Linux kernel directly. GRUB stays
+  behind it: Esc opens it, and it starts by itself when the menu cannot.
+- A guide to the first steps opens at the first login to Linux: opening
+  programs, shortcuts of the desktop, installing and updating programs, and
+  settings, with buttons to try them. On Hyprland it also changes the
+  wallpaper: three to choose from, or a picture of your own.
+- A login screen of its own on Hyprland, with an on-screen keyboard. The guide
+  also offers two that others made, and each setup brings the one that goes
+  with it.
+- The guide fits a narrow window, as next to other windows or on a screen
+  with another scale: nothing is cut off at its right edge any more.
+- The login screen appears out of black. The guide can replace the messages
+  of a starting Linux with an animation, the logo and a bar (off at first).
+- Two more designs of the login screen after Material 3, light and dark, in
+  eight colours or in the colour of the wallpaper.
+- The guide is called LinuxDeploy, with its icon, like the window in Windows.
+  Its language can be changed in its settings, and for all of Linux with
+  `linuxdeploy-language`.
+- One command brings a Linux that an earlier version installed up to date
+  (`tools/update-linux.sh`).
+- Three well-known Hyprland setups to choose from in the guide: end-4,
+  Caelestia and ML4W. The earlier settings are kept and come back with one
+  button (docs/LOOKS.md).
+- The messages of a starting Linux are shown after choosing it in the boot
+  menu, as Arch Linux is known for.
+- A page to choose programs: browsers, AI coding tools (Claude Code, Codex,
+  Gemini CLI, opencode, Qwen Code) and code editors. They are ready at the
+  first start. The list is a JSON file that can be extended
+  (docs/PROGRAMS.md).
+- The screen turns with the device on the ASUS ROG Flow Z13.
+- Drivers that fit the computer: Vulkan for the graphics card, the driver from
+  NVIDIA for cards from the GTX 16 and RTX 20 series on, support for
+  fingerprint readers and more. When the NVIDIA driver does not work on the
+  first start, the open source driver takes over.
+- `linuxdeploy-hardware` tells in Linux which parts have a driver, and makes
+  a report without personal data to share (docs/HARDWARE.md).
+- The check page says what to expect from the graphics card, Wi-Fi, sound and
+  other parts in Linux: confirmed on this model, should work, not known or
+  will not work. It warns when no network device is expected to work.
+
+### Changed
+
+- The window is new: built with WinUI 3, the controls of Windows 11, with
+  the steps on the left. It follows light and dark mode, scrolls with a
+  finger and opens in about half the time.
+- The program is two programs now. `LinuxDeploy.exe` is the window and
+  `LinuxDeploy.Engine.exe` does the work; the administrator prompt names
+  the second. The download grows to about 57 MB unpacked, because the parts
+  of WinUI come along.
+- `--preflight-report` moved to `LinuxDeploy.Engine.exe`.
+- A desktop no longer brings Firefox by itself; it is ticked on the new
+  page. It comes in the language of the installation.
+- When Windows cannot be made small enough, the message names the file in
+  the way, and says what helps: a restart, or turning off point-in-time restore.
+- Files of NTFS itself that keep Windows from shrinking, such as the map
+  of the file table, are moved out of the way with the interface Windows'
+  own defragmenter uses.
+
+### Fixed
+
+- The on-screen keyboard of the end-4 setup did not type until the computer
+  was restarted. After installing a setup the guide now restarts it.
+- Hyprland no longer opens a window with its release news after the first
+  start.
+- The Vulkan driver for the graphics card is installed, so games and
+  programs that need it can draw with the card.
+- Bluetooth works after the installation; Hyprland gets Blueman to pair
+  devices.
+- The clock in Windows is no longer off by the time zone after an
+  installation.
+- The installer saves how far it came at every step, so a computer that
+  was switched off halfway leaves a trace, and shows the time left while
+  it waits for the internet instead of looking frozen.
+
 ## [0.2.0-preview] - 2026-12-15
 
 Installing and removing work in a virtual machine with Windows 11. On a
@@ -112,6 +196,7 @@ First preview. Nothing is installed and nothing on the disk is changed.
   without opening a window.
 - `--lang` selects the interface language.
 
-[Unreleased]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.2.0-preview...develop
+[Unreleased]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.3.0-preview...develop
+[0.3.0-preview]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.2.0-preview...v0.3.0-preview
 [0.2.0-preview]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.1.0-preview...v0.2.0-preview
 [0.1.0-preview]: https://github.com/Seungpyo1007/LinuxDeploy/releases/tag/v0.1.0-preview

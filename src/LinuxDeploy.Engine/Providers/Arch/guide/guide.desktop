@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=LinuxDeploy
+GenericName=First steps in Linux
+GenericName[ko]=Linux 첫걸음
+GenericName[ja]=はじめての Linux
+Comment=Shortcuts, programs and settings in short
+Comment[ko]=단축키, 프로그램 설치, 설정을 짧게 알려 드려요
+Comment[ja]=ショートカット、アプリの追加、設定を短く説明します
+Keywords=tutorial;help;first steps;튜토리얼;안내;첫걸음;チュートリアル;はじめて;
+Exec=linuxdeploy-guide
+Icon=/usr/share/linuxdeploy/guide/icon.svg
+StartupWMClass=io.github.seungpyo1007.linuxdeploy.guide
+Categories=System;

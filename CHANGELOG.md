@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0-preview] - 2026-12-18
+
+Installed on one real computer, an ASUS ROG Flow Z13 (2025), next to Windows.
+Installation stays locked until more computers have been tried: Install
+starts a practice run.
+
 ### Added
 
 - A boot menu of its own, `LinuxDeploy.Boot`: a graphical screen to choose
@@ -190,6 +196,7 @@ First preview. Nothing is installed and nothing on the disk is changed.
   without opening a window.
 - `--lang` selects the interface language.
 
-[Unreleased]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.2.0-preview...develop
+[Unreleased]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.3.0-preview...develop
+[0.3.0-preview]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.2.0-preview...v0.3.0-preview
 [0.2.0-preview]: https://github.com/Seungpyo1007/LinuxDeploy/compare/v0.1.0-preview...v0.2.0-preview
 [0.1.0-preview]: https://github.com/Seungpyo1007/LinuxDeploy/releases/tag/v0.1.0-preview

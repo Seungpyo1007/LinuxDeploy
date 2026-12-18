@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A login screen of its own on Hyprland, with an on-screen keyboard. The guide
   also offers two that others made, and each setup brings the one that goes
   with it.
+- The guide fits a narrow window, as next to other windows or on a screen
+  with another scale: nothing is cut off at its right edge any more.
 - The login screen appears out of black. The guide can replace the messages
   of a starting Linux with an animation, the logo and a bar (off at first).
 - Two more designs of the login screen after Material 3, light and dark, in

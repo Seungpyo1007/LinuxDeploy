@@ -49,3 +49,7 @@ window.guide button.dot.orange { background-color: #e8924a; } window.guide butto
 window.guide .bootsample { background: #000000; border-radius: 5px; padding: 30px 0; }
 window.guide .bootsample progressbar trough { min-height: 3px; background: #3a3a3a; border: none; border-radius: 2px; }
 window.guide .bootsample progressbar progress { min-height: 3px; background: #ffffff; border: none; border-radius: 2px; }
+
+window.guide.tight .page { padding: 16px 12px 16px 12px; }
+window.guide.tight .card { padding: 12px 12px; }
+window.guide.tight button.plain { padding: 0 10px; }

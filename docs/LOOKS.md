@@ -70,6 +70,19 @@ HyDE is as well known as these, but its installer also changes GRUB, the
 login screen and the settings of pacman, which would get in the way of the
 boot menu and could not be taken back.
 
+## The start
+
+Linux starts with its messages, as Arch Linux is known for. LinuxDeploy's
+login screens then appear out of black instead of all at once.
+
+The guide's settings can replace the messages with an animation: the logo of
+Arch Linux and a bar on black, with Plymouth. The logo is taken from the
+installed system, so LinuxDeploy does not contain it. `linuxdeploy-boot-animation
+on` builds the start image anew and only then adds the parameters to the boot
+menu; when anything fails, it takes everything back. GRUB behind the menu is
+not changed and keeps starting Linux with the messages. Esc shows the
+messages during the animation.
+
 ## Pictures and licences
 
 The licence of a setup or a login screen covers its code. It does not say

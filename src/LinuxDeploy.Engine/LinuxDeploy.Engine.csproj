@@ -111,6 +111,9 @@
     <EmbeddedResource Include="Providers\Arch\guide\icon.svg">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/icon.svg</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\guide\linuxdeploy-boot-animation">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/linuxdeploy-boot-animation</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\guide\linuxdeploy-language">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/linuxdeploy-language</LogicalName>
     </EmbeddedResource>
@@ -128,6 +131,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\guide\linuxdeploy-login">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.guide/linuxdeploy-login</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Providers\Arch\login\Boot.qml">
+      <LogicalName>LinuxDeploy.Engine.Providers.Arch.login/Boot.qml</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Providers\Arch\login\Keyboard.qml">
       <LogicalName>LinuxDeploy.Engine.Providers.Arch.login/Keyboard.qml</LogicalName>

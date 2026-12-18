@@ -224,7 +224,7 @@ def main():
 
     tools = TOOLS[desktop()]
     look = current_look()
-    view = {}
+    view = {"rows": []}
     shortcuts = KEYS[look or desktop()]
     plain = Pango.AttrList()
     plain.insert(Pango.attr_insert_hyphens_new(False))
@@ -264,8 +264,13 @@ def main():
             line = text(command, "command")
             words.append(line)
         row.append(words)
-        for control in controls:
-            row.append(control)
+        if controls:
+            # In a narrow window the controls go below the words.
+            side = Gtk.Box(spacing=16)
+            for control in controls:
+                side.append(control)
+            row.append(side)
+            view["rows"].append(row)
         return row
 
     def shortcut(key):
@@ -400,6 +405,28 @@ def main():
         if exists("linuxdeploy-language") and (os.environ.get("LANG") or "en")[:2] != language():
             yield card(t("Set_System"), t("Set_System_Hint"),
                        button(t("Set_Apply"), lambda: start(in_terminal("linuxdeploy-language " + language()))))
+        if exists("linuxdeploy-boot-animation") and os.path.exists("/usr/share/pixmaps/archlinux-logo.svg"):
+            # What the start looks like with it, drawn here with the logo of this system.
+            sample = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=26, height_request=200)
+            sample.add_css_class("bootsample")
+            mark = Gtk.Picture.new_for_filename("/usr/share/pixmaps/archlinux-logo.svg")
+            mark.set_size_request(-1, 64)
+            mark.set_can_shrink(True)
+            mark.set_vexpand(True)
+            mark.set_valign(Gtk.Align.END)
+            sample.append(mark)
+            bar = Gtk.ProgressBar(fraction=0.62, width_request=110, halign=Gtk.Align.CENTER, vexpand=True, valign=Gtk.Align.START)
+            sample.append(bar)
+            switch = Gtk.Switch(active=os.path.exists("/etc/mkinitcpio.conf.d/linuxdeploy-animation.conf"), valign=Gtk.Align.CENTER)
+            switch.connect("notify::active", lambda item, _: start(
+                in_terminal("linuxdeploy-boot-animation " + ("on" if item.get_active() else "off"))))
+            row = card(t("Set_Animation"), t("Set_Animation_Hint"), switch)
+            row.remove_css_class("card")
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            box.add_css_class("card")
+            box.append(sample)
+            box.append(row)
+            yield box
         for key in ("Wifi", "Bluetooth", "Sound", "Settings"):
             command = tools.get(key.lower())
             if command and exists(command):
@@ -480,19 +507,22 @@ def main():
                 if name.startswith("material"):
                     # The same screen in another colour, or in that of the wallpaper.
                     choice = Gtk.Box(spacing=8)
+                    view["rows"].append(choice)
                     choice.append(text(t("Login_Colour"), "hint", False))
+                    dots = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=4, max_children_per_line=len(COLOURS),
+                                       column_spacing=8, row_spacing=8, halign=Gtk.Align.START, valign=Gtk.Align.CENTER)
                     for colour in COLOURS:
-                        dot = Gtk.Button(tooltip_text=t("Colour_" + colour), valign=Gtk.Align.CENTER)
+                        dot = Gtk.Button(tooltip_text=t("Colour_" + colour), valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
                         dot.add_css_class("dot")
                         dot.add_css_class(colour)
                         dot.connect("clicked", lambda _, n=name, c=colour: start(in_terminal("linuxdeploy-login set " + n + " " + c)))
-                        choice.append(dot)
+                        dots.append(dot)
+                    choice.append(dots)
                     wallpaper = None if look else current_wallpaper()
                     if wallpaper and os.path.exists(wallpaper):
                         match = button(t("Login_Wallpaper"), lambda n=name, w=wallpaper: start(
                             in_terminal("linuxdeploy-login set " + n + " " + shlex.quote(w))))
                         match.set_hexpand(True)
-                        match.set_halign(Gtk.Align.END)
                         choice.append(match)
                     box.append(choice)
                 yield box
@@ -561,6 +591,7 @@ def main():
 
         def fill(place=0):
             """Makes everything in the window, again after another language was chosen."""
+            view.update(rows=[], tight=None)
             names = []
             steps = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE, width_request=232)
             steps.add_css_class("steps")
@@ -591,7 +622,8 @@ def main():
 
             back = button(t("Back"), lambda: go(-1))
             forward = button(t("Next"), lambda: go(1), True)
-            always = Gtk.CheckButton(label=t("Always"), active=os.path.exists(ALWAYS), hexpand=True)
+            always = Gtk.CheckButton(active=os.path.exists(ALWAYS), hexpand=True)
+            always.set_child(text(t("Always")))
 
             def remember(item):
                 if item.get_active():
@@ -624,6 +656,17 @@ def main():
                         window.remove_css_class("narrow")
                     else:
                         window.add_css_class("narrow")
+                # In a still narrower one, as next to other windows, nothing may be wider than it.
+                tight = width < 640
+                if view.get("tight") != tight:
+                    view["tight"] = tight
+                    for row in view["rows"]:
+                        row.set_orientation(Gtk.Orientation.VERTICAL if tight else Gtk.Orientation.HORIZONTAL)
+                        row.get_last_child().set_halign(Gtk.Align.START if tight else Gtk.Align.END)
+                    for item in (back, forward):
+                        item.set_size_request(76 if tight else 112, -1)
+                    foot.set_margin_end(12 if tight else 24)
+                    (window.add_css_class if tight else window.remove_css_class)("tight")
 
             always.connect("toggled", remember)
             steps.connect("row-selected", show)

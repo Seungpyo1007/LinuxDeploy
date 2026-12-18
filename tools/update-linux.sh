@@ -91,7 +91,7 @@ run sudo install -d "$guide" /etc/xdg/autostart
 for file in "$source"/guide/*; do
     case "$(basename "$file")" in
         guide.desktop) run sudo install -Dm644 "$file" "/usr/share/applications/$entry" ;;
-        linuxdeploy-guide | linuxdeploy-language) run sudo install -m755 "$file" "$guide/" && run sudo ln -sf "$guide/$(basename "$file")" /usr/local/bin/ ;;
+        linuxdeploy-guide | linuxdeploy-language | linuxdeploy-boot-animation) run sudo install -m755 "$file" "$guide/" && run sudo ln -sf "$guide/$(basename "$file")" /usr/local/bin/ ;;
         linuxdeploy-look | linuxdeploy-login)
             if [ "$desktop" = hyprland ]; then
                 run sudo install -m755 "$file" "$guide/" && run sudo ln -sf "$guide/$(basename "$file")" /usr/local/bin/
@@ -103,6 +103,12 @@ done
 if [ "$desktop" = hyprland ]; then
     run sudo install -d /usr/share/sddm/themes/linuxdeploy /etc/sddm.conf.d
     run sudo install -m644 "$source"/login/* /usr/share/sddm/themes/linuxdeploy/
+    # A trial version read the messages of the start for the login screen.
+    sudo rm -f /etc/systemd/system/sddm.service.d/linuxdeploy.conf /usr/share/sddm/themes/linuxdeploy/boot-lines
+    sudo rmdir /etc/systemd/system/sddm.service.d 2> /dev/null
+    for name in material material-dark; do
+        if [ -d "/usr/share/sddm/themes/$name" ]; then run sudo ln -sf ../linuxdeploy/Boot.qml "/usr/share/sddm/themes/$name/"; fi
+    done
     # A login screen somebody chose stays.
     if [ ! -e /etc/sddm.conf.d/linuxdeploy.conf ]; then
         printf '[General]\nInputMethod=qtvirtualkeyboard\n\n[Theme]\nCurrent=linuxdeploy\n' \

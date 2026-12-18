@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# Shows an animation while Linux starts, in place of the messages: the logo
+# of Arch Linux and a bar, on black. Esc shows the messages at any time.
+#
+#   linuxdeploy-boot-animation on|off|state
+#
+# It needs the boot menu of LinuxDeploy. GRUB, which stays behind that menu,
+# is left as it is and keeps starting Linux with the messages.
+
+set -uo pipefail
+
+theme=/usr/share/plymouth/themes/linuxdeploy
+hooks=/etc/mkinitcpio.conf.d/linuxdeploy-animation.conf
+menu=/boot/EFI/LinuxDeploy/menu.conf
+logo=/usr/share/pixmaps/archlinux-logo.svg
+words=' quiet splash vt.global_cursor_default=0'
+
+case "${LINUXDEPLOY_LANGUAGE:-${LANG:-}}" in
+    ko*) t_on='켜질 때 애니메이션이 나오게 해요. 로그인 비밀번호를 물어봐요. 칠 때 화면에는 아무것도 안 나와요.' t_off='켜질 때 다시 메시지가 나오게 해요.'
+        t_done='바꿨어요. 다음에 켤 때부터 적용돼요.' t_failed='바꾸지 못했어요. 전과 같이 켜져요.' t_none='LinuxDeploy의 부팅 메뉴가 없어서 쓸 수 없어요.' ;;
+    ja*) t_on='起動時にアニメーションを表示します。ログインのパスワードを尋ねます。入力中は何も表示されません。' t_off='起動時にまたメッセージを表示します。'
+        t_done='変えました。次の起動から反映されます。' t_failed='変えられませんでした。これまでどおり起動します。' t_none='LinuxDeploy の起動メニューがないため使えません。' ;;
+    *) t_on='This shows an animation while Linux starts. It asks for your login password. Nothing appears while you type it.' t_off='This shows the messages again while Linux starts.'
+        t_done='Changed. It applies from the next start.' t_failed='It could not be changed. Linux starts as before.' t_none='This needs the boot menu of LinuxDeploy, which is not there.' ;;
+esac
+
+say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
+
+# The start without the animation: the settings are taken away first, so
+# that Linux starts whatever happens to the rest.
+turn_off() {
+    sudo sed -i "s/$words//" "$menu" || return 1
+    sudo rm -f "$hooks" || return 1
+    sudo mkinitcpio -P
+}
+
+write_theme() {
+    local work
+    work="$(mktemp -d)" || return 1
+    # The logo comes from this system. The bar is two plain colours.
+    python3 - "$logo" "$work" << 'PYTHON' || { rm -rf "$work"; return 1; }
+import sys
+
+import gi
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf
+
+GdkPixbuf.Pixbuf.new_from_file_at_scale(sys.argv[1], -1, 512, True).savev(sys.argv[2] + "/logo.png", "png", [], [])
+for name, colour in (("track", 0x3a3a3aff), ("fill", 0xffffffff)):
+    dot = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, 8, 8)
+    dot.fill(colour)
+    dot.savev(sys.argv[2] + "/" + name + ".png", "png", [], [])
+PYTHON
+    cat > "$work/linuxdeploy.plymouth" << PLYMOUTH
+[Plymouth Theme]
+Name=LinuxDeploy
+Description=The logo of Arch Linux and a bar, on black
+ModuleName=script
+
+[script]
+ImageDir=$theme
+ScriptFile=$theme/linuxdeploy.script
+PLYMOUTH
+    cat > "$work/linuxdeploy.script" << 'SCRIPT'
+# The logo a little above the middle and a thin bar below it, sized by the
+# height of the screen.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+width = Window.GetWidth();
+height = Window.GetHeight();
+size = Math.Int(height * 0.15);
+middle = Window.GetY() + height * 0.45;
+
+whole = Image("logo.png");
+logo.image = whole.Scale(Math.Int(whole.GetWidth() * size / whole.GetHeight()), size);
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetPosition(Window.GetX() + (width - logo.image.GetWidth()) / 2, middle - size / 2, 1);
+logo.sprite.SetOpacity(0);
+
+bar.width = Math.Int(height * 0.24);
+bar.height = Math.Max(3, Math.Int(height * 0.005));
+bar.x = Window.GetX() + (width - bar.width) / 2;
+bar.y = middle + size / 2 + Math.Int(height * 0.10);
+track.sprite = Sprite(Image("track.png").Scale(bar.width, bar.height));
+track.sprite.SetPosition(bar.x, bar.y, 1);
+track.sprite.SetOpacity(0);
+fill.image = Image("fill.png");
+fill.sprite = Sprite();
+fill.sprite.SetPosition(bar.x, bar.y, 2);
+
+light = 0;
+shown = 0;
+goal = 0;
+ticks = 0;
+
+fun progress(duration, part) {
+    if (part > goal) goal = part;
+}
+
+fun refresh() {
+    if (light < 1) {
+        light = Math.Min(1, light + 0.04);
+        logo.sprite.SetOpacity(light);
+        track.sprite.SetOpacity(light);
+    }
+    # How long a start takes is known only from the second one on, so the
+    # bar also moves with the time, ever more slowly.
+    ticks = ticks + 1;
+    timed = 0.9 * (1 - 1 / (1 + ticks / 200));
+    if (timed > goal) goal = timed;
+    shown = shown + (goal - shown) * 0.08;
+    part = Math.Int(bar.width * shown);
+    if (part > 0) {
+        fill.sprite.SetImage(fill.image.Scale(part, bar.height));
+        fill.sprite.SetOpacity(light);
+    }
+}
+
+fun quit() {
+    goal = 1;
+}
+
+Plymouth.SetBootProgressFunction(progress);
+Plymouth.SetRefreshFunction(refresh);
+Plymouth.SetQuitFunction(quit);
+SCRIPT
+    sudo rm -rf "$theme" && sudo install -d "$theme" && sudo install -m644 "$work"/* "$theme/"
+    local result=$?
+    rm -rf "$work"
+    return $result
+}
+
+turn_on() {
+    if ! pacman -Q plymouth > /dev/null 2>&1; then sudo pacman -Syu --needed --noconfirm plymouth || return 1; fi
+    write_theme || return 1
+    sudo plymouth-set-default-theme linuxdeploy || return 1
+    # The animation starts right after the first hook of the start.
+    sudo install -Dm644 /dev/stdin "$hooks" << 'HOOKS' || return 1
+# Written by linuxdeploy-boot-animation: shows the animation while Linux starts.
+_hooks=()
+for _hook in "${HOOKS[@]}"; do
+    _hooks+=("$_hook")
+    case "$_hook" in systemd | udev) _hooks+=(plymouth) ;; esac
+done
+HOOKS=("${_hooks[@]}")
+unset _hooks _hook
+HOOKS
+    sudo mkinitcpio -P || return 1
+    # Last, because only this makes the next start a different one.
+    sudo sed -i "/^options=/{/ splash/!s/\$/$words/}" "$menu"
+}
+
+case "${1:-}" in
+    state) if [ -e "$hooks" ]; then echo on; else echo off; fi; exit 0 ;;
+    on | off) ;;
+    *) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 1 ;;
+esac
+
+sudo -v || exit 1
+if ! sudo test -s "$menu" || [ ! -s "$logo" ]; then say "$t_none"; exit 1; fi
+if [ "$1" = on ]; then
+    say "$t_on"
+    if ! turn_on; then turn_off > /dev/null 2>&1; say "$t_failed"; exit 1; fi
+else
+    say "$t_off"
+    turn_off || { say "$t_failed"; exit 1; }
+fi
+say "$t_done"

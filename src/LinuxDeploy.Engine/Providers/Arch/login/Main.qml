@@ -71,8 +71,14 @@ Rectangle {
         renderType: Text.NativeRendering
     }
 
+    // The screen appears out of black. It works without.
+    Loader { id: intro; anchors.fill: parent; z: 1000; source: "Boot.qml" }
+    readonly property real arrive: intro.item ? Math.max(0, (intro.item.progress - 0.4) / 0.6) : 1
+
     // The time, above everything else.
     Column {
+        opacity: root.arrive
+        transform: Translate { y: (1 - root.arrive) * 40 * root.s }
         anchors.horizontalCenter: parent.horizontalCenter
         y: 74 * root.s
         visible: !panel.shown || root.height > root.width
@@ -108,6 +114,8 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         y: (panel.shown ? root.height - panel.height - height - 24 * root.s : 478 * root.s + (root.height - 800 * root.s) * 0.6)
         spacing: 9 * root.s
+        opacity: root.arrive
+        transform: Translate { y: (1 - root.arrive) * 40 * root.s }
         Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
         // Everybody who can log in; with one person just that one.
@@ -282,6 +290,7 @@ Rectangle {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 30 * root.s }
         spacing: 12 * root.s
         visible: !panel.shown
+        opacity: root.arrive
 
         Action {
             visible: sddm.canSuspend

@@ -72,7 +72,7 @@ jobs:
           # 0 is ready and 1 is blocked; a hosted runner may be either. Anything else is a failure.
           if ($process.ExitCode -gt 1) { Write-Host "::error::exit code $($process.ExitCode)"; exit 1 }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.configuration == 'Release'
         with:
           name: LinuxDeploy-${{ github.sha }}
